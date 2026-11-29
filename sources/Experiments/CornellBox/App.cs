@@ -22,11 +22,10 @@ internal static class App
     private static readonly IWindow window;
     private static readonly IInputContext input;
     private static readonly ImGuiHandler imGui;
+    private static readonly FrameGenerationSwapChain swapChain;
     private static readonly CameraHandler camera;
     private static readonly Renderer renderer;
 
-    private static SwapChain? swapChain;
-    private static FrameGenerationSwapChain? frameGenerationSwapChain;
     private static bool isFrameGenerationEnabled;
 
     static App()
@@ -80,7 +79,13 @@ internal static class App
         }, ImGuiColorSpace.Legacy);
 
         isFrameGenerationEnabled = Context.Capabilities.FrameGenerationSupported;
-        CreateSwapChain();
+
+        swapChain = Context.CreateFrameGenerationSwapChain(new()
+        {
+            Surface = CreateSurface(),
+            Format = ColorFormat,
+            IsVerticalSyncEnabled = true
+        });
 
         camera = new(input, new(0.0f, 244.0f, -935.0f), new(0.0f, 210.0f, 255.0f))
         {
@@ -89,7 +94,7 @@ internal static class App
             Speed = 280.0f
         };
 
-        renderer = new(frameGenerationSwapChain is not null);
+        renderer = new(isFrameGenerationEnabled);
     }
 
     public static GraphicsContext Context { get; }
@@ -120,7 +125,7 @@ internal static class App
 
         renderer.Dispose();
         camera.Dispose();
-        DestroySwapChain();
+        swapChain.Dispose();
         imGui.Dispose();
         input.Dispose();
         window.Dispose();
@@ -153,26 +158,24 @@ internal static class App
             return;
         }
 
-        Context.GraphicsQueue.Timeline.Signal().Wait();
-
         CommandBuffer commandBuffer = Context.GraphicsQueue.CommandBuffer();
 
         FrameGenerationSwapChainArgs args = renderer.Render(commandBuffer, camera, deltaSeconds);
 
-        Texture drawable = frameGenerationSwapChain?.Drawable ?? swapChain!.Drawable;
+        Texture drawable = swapChain.Drawable;
         commandBuffer.Transition(drawable, default, TextureLayout.Undefined, TextureLayout.ColorAttachment);
         Context.EndImGuiFrame(commandBuffer, ColorAttachment.Clear(drawable, default));
-        commandBuffer.Transition(drawable, default, TextureLayout.ColorAttachment, TextureLayout.Present);
+        commandBuffer.Transition(drawable, default, TextureLayout.ColorAttachment, TextureLayout.Sampled);
 
-        if (frameGenerationSwapChain is not null)
+        commandBuffer.Submit();
+
+        if (isFrameGenerationEnabled)
         {
-            commandBuffer.Submit();
-            frameGenerationSwapChain.Present(args);
+            swapChain.Present(args);
         }
         else
         {
-            commandBuffer.Submit().Wait();
-            swapChain!.Present();
+            swapChain.Present();
         }
     }
 
@@ -183,17 +186,15 @@ internal static class App
             return;
         }
 
-        frameGenerationSwapChain?.Resize(PhysicalWidth, PhysicalHeight);
-
         Context.GraphicsQueue.Timeline.Signal().Wait();
 
-        swapChain?.Resize(PhysicalWidth, PhysicalHeight);
-        renderer.Resize(frameGenerationSwapChain is not null);
+        swapChain.Resize(PhysicalWidth, PhysicalHeight);
+        renderer.Resize(isFrameGenerationEnabled);
     }
 
     private static void DrawOverlay()
     {
-        float framerate = ImGui.GetIO().Framerate * (frameGenerationSwapChain is not null ? 2.0f : 1.0f);
+        float framerate = ImGui.GetIO().Framerate * (isFrameGenerationEnabled ? 2.0f : 1.0f);
 
         ImGui.Text(Context.Capabilities.DeviceName);
         ImGui.Text($"GraphicsApi: {Context.GraphicsApi}");
@@ -246,22 +247,18 @@ internal static class App
 
         ImGui.BeginDisabled(!Context.Capabilities.FrameGenerationSupported);
 
-        bool hasFrameGenerationChanged = ImGui.Checkbox("Frame Generation", ref isFrameGenerationEnabled);
-
-        ImGui.EndDisabled();
-
-        if (hasFrameGenerationChanged)
+        if (ImGui.Checkbox("Frame Generation", ref isFrameGenerationEnabled))
         {
-            DestroySwapChain();
-            CreateSwapChain();
             hasRenderChanged = true;
         }
+
+        ImGui.EndDisabled();
 
         if (hasRenderChanged)
         {
             Context.GraphicsQueue.Timeline.Signal().Wait();
 
-            renderer.Resize(frameGenerationSwapChain is not null);
+            renderer.Resize(isFrameGenerationEnabled);
         }
     }
 
@@ -283,40 +280,5 @@ internal static class App
         }
 
         return Surface.Xlib(window.Native.X11!.Value.Display, (nint)window.Native.X11.Value.Window, PhysicalWidth, PhysicalHeight);
-    }
-
-    private static void CreateSwapChain()
-    {
-        Surface surface = CreateSurface();
-
-        if (isFrameGenerationEnabled)
-        {
-            frameGenerationSwapChain = Context.CreateFrameGenerationSwapChain(new()
-            {
-                Surface = surface,
-                Format = ColorFormat,
-                IsVerticalSyncEnabled = false
-            });
-        }
-        else
-        {
-            swapChain = Context.CreateSwapChain(new()
-            {
-                Surface = surface,
-                Format = ColorFormat,
-                IsVerticalSyncEnabled = false
-            });
-        }
-    }
-
-    private static void DestroySwapChain()
-    {
-        Context.GraphicsQueue.Timeline.Signal().Wait();
-
-        frameGenerationSwapChain?.Dispose();
-        frameGenerationSwapChain = null;
-
-        swapChain?.Dispose();
-        swapChain = null;
     }
 }
