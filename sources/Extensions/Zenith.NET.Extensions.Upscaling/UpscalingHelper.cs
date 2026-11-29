@@ -27,11 +27,6 @@ public static class UpscalingHelper
         return JitterPhaseCount(desc.RenderWidth, desc.RenderHeight, desc.OutputWidth, desc.OutputHeight);
     }
 
-    public static uint JitterPhaseCount(FrameGenerationDesc desc)
-    {
-        return JitterPhaseCount(desc.RenderWidth, desc.RenderHeight, desc.OutputWidth, desc.OutputHeight);
-    }
-
     public static Vector2 JitterOffset(uint frameIndex, uint phaseCount)
     {
         if (phaseCount is 0)
@@ -59,11 +54,6 @@ public static class UpscalingHelper
         return JitterOffset(frameIndex, JitterPhaseCount(desc));
     }
 
-    public static Vector2 JitterOffset(uint frameIndex, FrameGenerationDesc desc)
-    {
-        return JitterOffset(frameIndex, JitterPhaseCount(desc));
-    }
-
     public static Matrix4x4 JitterProjection(Matrix4x4 projection, Vector2 jitterOffset, uint renderWidth, uint renderHeight)
     {
         if (renderWidth is 0 || renderHeight is 0)
@@ -84,12 +74,7 @@ public static class UpscalingHelper
         return JitterProjection(projection, jitterOffset, desc.RenderWidth, desc.RenderHeight);
     }
 
-    public static Matrix4x4 JitterProjection(Matrix4x4 projection, Vector2 jitterOffset, FrameGenerationDesc desc)
-    {
-        return JitterProjection(projection, jitterOffset, desc.RenderWidth, desc.RenderHeight);
-    }
-
-    public static (uint Width, uint Height) RenderSize(uint outputWidth, uint outputHeight, UpscalingQuality quality)
+    internal static (uint Width, uint Height) RenderSize(uint outputWidth, uint outputHeight, UpscalingQuality quality)
     {
         float scale = quality switch
         {
@@ -131,6 +116,11 @@ public static class UpscalingHelper
         return UpscalingQuality.UltraPerformance;
     }
 
+    internal static bool IsOutputResolutionMotionVectors(Texture depth, Texture motionVectors)
+    {
+        return motionVectors.Desc.Width > depth.Desc.Width || motionVectors.Desc.Height > depth.Desc.Height;
+    }
+
     internal static bool IsFloat(PixelFormat pixelFormat)
     {
         return pixelFormat switch
@@ -169,11 +159,6 @@ public static class UpscalingHelper
     internal static bool IsDepthInfinite(Matrix4x4 projection)
     {
         return DecomposePerspective(projection).DepthInfinite;
-    }
-
-    internal static bool IsOutputResolutionMotionVectors(Texture motionVectors, uint renderWidth, uint renderHeight)
-    {
-        return motionVectors.Desc.Width > renderWidth || motionVectors.Desc.Height > renderHeight;
     }
 
     internal static (Vector3 Position, Vector3 Up, Vector3 Right, Vector3 Forward) DecomposeCamera(Matrix4x4 view, Matrix4x4 projection)

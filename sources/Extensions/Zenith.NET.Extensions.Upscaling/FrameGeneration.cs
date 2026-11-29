@@ -18,12 +18,7 @@ public abstract class FrameGeneration : GraphicsResource
     {
         commandBuffer.BeginDebugEvent("Frame Generation");
 
-        if (args.Hudless == args.Color)
-        {
-            args.Hudless = null;
-        }
-
-        Key newKey = new(Desc, args);
+        Key newKey = new(args);
 
         if (!key.Equals(newKey))
         {
@@ -57,7 +52,7 @@ public abstract class FrameGeneration : GraphicsResource
         Output.Dispose();
     }
 
-    private readonly struct Key(FrameGenerationDesc desc, FrameGenerationArgs args)
+    private readonly struct Key(FrameGenerationArgs args)
     {
         public readonly PixelFormat Color = args.Color.Desc.Format;
 
@@ -67,11 +62,11 @@ public abstract class FrameGeneration : GraphicsResource
 
         public readonly PixelFormat Hudless = args.Hudless?.Desc.Format ?? default;
 
+        public readonly bool OutputResolutionMotionVectors = UpscalingHelper.IsOutputResolutionMotionVectors(args.Depth, args.MotionVectors);
+
         public readonly bool DepthReversed = UpscalingHelper.IsDepthReversed(args.Projection);
 
         public readonly bool DepthInfinite = UpscalingHelper.IsDepthInfinite(args.Projection);
-
-        public readonly bool OutputResolutionMotionVectors = UpscalingHelper.IsOutputResolutionMotionVectors(args.MotionVectors, desc.RenderWidth, desc.RenderHeight);
 
         public bool Equals(Key other)
         {
@@ -79,9 +74,9 @@ public abstract class FrameGeneration : GraphicsResource
                    && Depth == other.Depth
                    && MotionVectors == other.MotionVectors
                    && Hudless == other.Hudless
+                   && OutputResolutionMotionVectors == other.OutputResolutionMotionVectors
                    && DepthReversed == other.DepthReversed
-                   && DepthInfinite == other.DepthInfinite
-                   && OutputResolutionMotionVectors == other.OutputResolutionMotionVectors;
+                   && DepthInfinite == other.DepthInfinite;
         }
     }
 }

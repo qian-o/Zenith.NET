@@ -273,6 +273,7 @@ file static unsafe class ParameterBuilder
                               desc.OutputWidth,
                               desc.OutputHeight,
                               args.Color.Desc.Format,
+                              args.Depth,
                               args.MotionVectors,
                               args.Exposure,
                               args.Projection);
@@ -296,6 +297,7 @@ file static unsafe class ParameterBuilder
                                                               desc.OutputWidth,
                                                               desc.OutputHeight,
                                                               PixelFormat.R16G16B16A16Float,
+                                                              args.Depth,
                                                               args.MotionVectors,
                                                               args.Exposure,
                                                               args.Projection);
@@ -307,7 +309,7 @@ file static unsafe class ParameterBuilder
     {
         return new()
         {
-            Flags = (uint)Flags(args.Color.Desc.Format, args.MotionVectors, args.Projection, desc.RenderWidth, desc.RenderHeight),
+            Flags = (uint)Flags(args.Color.Desc.Format, args.Depth, args.MotionVectors, args.Projection),
             DisplaySize = new()
             {
                 Width = desc.OutputWidth,
@@ -478,13 +480,14 @@ file static unsafe class ParameterBuilder
                                                               uint outputWidth,
                                                               uint outputHeight,
                                                               PixelFormat format,
+                                                              Texture depth,
                                                               Texture motionVectors,
                                                               Texture? exposure,
                                                               Matrix4x4 projection)
     {
         return new()
         {
-            Flags = (uint)Flags(format, motionVectors, exposure, projection, renderWidth, renderHeight),
+            Flags = (uint)Flags(format, depth, motionVectors, exposure, projection),
             MaxRenderSize = new()
             {
                 Width = renderWidth,
@@ -554,7 +557,7 @@ file static unsafe class ParameterBuilder
         };
     }
 
-    private static FSRApiCreateContextUpscaleFlags Flags(PixelFormat format, Texture motionVectors, Texture? exposure, Matrix4x4 projection, uint renderWidth, uint renderHeight)
+    private static FSRApiCreateContextUpscaleFlags Flags(PixelFormat format, Texture depth, Texture motionVectors, Texture? exposure, Matrix4x4 projection)
     {
         FSRApiCreateContextUpscaleFlags flags = default;
 
@@ -563,7 +566,7 @@ file static unsafe class ParameterBuilder
             flags |= FSRApiCreateContextUpscaleFlags.HighDynamicRange;
         }
 
-        if (UpscalingHelper.IsOutputResolutionMotionVectors(motionVectors, renderWidth, renderHeight))
+        if (UpscalingHelper.IsOutputResolutionMotionVectors(depth, motionVectors))
         {
             flags |= FSRApiCreateContextUpscaleFlags.DisplayResolutionMotionVectors;
         }
@@ -586,7 +589,7 @@ file static unsafe class ParameterBuilder
         return flags;
     }
 
-    private static FSRApiCreateContextFrameGenerationFlags Flags(PixelFormat format, Texture motionVectors, Matrix4x4 projection, uint renderWidth, uint renderHeight)
+    private static FSRApiCreateContextFrameGenerationFlags Flags(PixelFormat format, Texture depth, Texture motionVectors, Matrix4x4 projection)
     {
         FSRApiCreateContextFrameGenerationFlags flags = default;
 
@@ -595,7 +598,7 @@ file static unsafe class ParameterBuilder
             flags |= FSRApiCreateContextFrameGenerationFlags.HighDynamicRange;
         }
 
-        if (UpscalingHelper.IsOutputResolutionMotionVectors(motionVectors, renderWidth, renderHeight))
+        if (UpscalingHelper.IsOutputResolutionMotionVectors(depth, motionVectors))
         {
             flags |= FSRApiCreateContextFrameGenerationFlags.DisplayResolutionMotionVectors;
         }

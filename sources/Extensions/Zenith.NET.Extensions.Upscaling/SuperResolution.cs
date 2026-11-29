@@ -18,7 +18,7 @@ public abstract class SuperResolution : GraphicsResource
     {
         commandBuffer.BeginDebugEvent("Super Resolution");
 
-        Key newKey = new(Desc, args);
+        Key newKey = new(args);
 
         if (!key.Equals(newKey))
         {
@@ -52,7 +52,7 @@ public abstract class SuperResolution : GraphicsResource
         Output.Dispose();
     }
 
-    private readonly struct Key(SuperResolutionDesc desc, SuperResolutionArgs args)
+    private readonly struct Key(SuperResolutionArgs args)
     {
         public readonly PixelFormat Color = args.Color.Desc.Format;
 
@@ -64,11 +64,11 @@ public abstract class SuperResolution : GraphicsResource
 
         public readonly PixelFormat Exposure = args.Exposure?.Desc.Format ?? default;
 
+        public readonly bool OutputResolutionMotionVectors = UpscalingHelper.IsOutputResolutionMotionVectors(args.Depth, args.MotionVectors);
+
         public readonly bool DepthReversed = UpscalingHelper.IsDepthReversed(args.Projection);
 
         public readonly bool DepthInfinite = UpscalingHelper.IsDepthInfinite(args.Projection);
-
-        public readonly bool OutputResolutionMotionVectors = UpscalingHelper.IsOutputResolutionMotionVectors(args.MotionVectors, desc.RenderWidth, desc.RenderHeight);
 
         public bool Equals(Key other)
         {
@@ -77,9 +77,9 @@ public abstract class SuperResolution : GraphicsResource
                    && MotionVectors == other.MotionVectors
                    && ReactiveMask == other.ReactiveMask
                    && Exposure == other.Exposure
+                   && OutputResolutionMotionVectors == other.OutputResolutionMotionVectors
                    && DepthReversed == other.DepthReversed
-                   && DepthInfinite == other.DepthInfinite
-                   && OutputResolutionMotionVectors == other.OutputResolutionMotionVectors;
+                   && DepthInfinite == other.DepthInfinite;
         }
     }
 }
