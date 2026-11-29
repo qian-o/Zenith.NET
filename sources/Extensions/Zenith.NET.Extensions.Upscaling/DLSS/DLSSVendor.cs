@@ -314,7 +314,7 @@ file static class ParameterBuilder
                 TargetHeight = desc.OutputHeight,
                 PerfQualityValue = DLSSFormats.DLSS(UpscalingHelper.Quality(desc.RenderWidth, desc.RenderHeight, desc.OutputWidth, desc.OutputHeight))
             },
-            FeatureCreateFlags = (int)Flags(args.Color.Desc.Format, args.Exposure, args.Projection)
+            FeatureCreateFlags = (int)Flags(args.Color.Desc.Format, args.MotionVectors, args.Exposure, args.Projection, desc.RenderWidth, desc.RenderHeight)
         };
     }
 
@@ -330,7 +330,7 @@ file static class ParameterBuilder
             TargetWidth = desc.OutputWidth,
             TargetHeight = desc.OutputHeight,
             PerfQualityValue = DLSSFormats.DLSS(UpscalingHelper.Quality(desc.RenderWidth, desc.RenderHeight, desc.OutputWidth, desc.OutputHeight)),
-            FeatureCreateFlags = (int)Flags(args.Color.Desc.Format, args.Exposure, args.Projection)
+            FeatureCreateFlags = (int)Flags(args.Color.Desc.Format, args.MotionVectors, args.Exposure, args.Projection, desc.RenderWidth, desc.RenderHeight)
         };
     }
 
@@ -405,9 +405,14 @@ file static class ParameterBuilder
         };
     }
 
-    private static NGXDLSSFeatureFlags Flags(PixelFormat format, Texture? exposure, Matrix4x4 projection)
+    private static NGXDLSSFeatureFlags Flags(PixelFormat format, Texture motionVectors, Texture? exposure, Matrix4x4 projection, uint renderWidth, uint renderHeight)
     {
-        NGXDLSSFeatureFlags flags = NGXDLSSFeatureFlags.MvLowRes;
+        NGXDLSSFeatureFlags flags = NGXDLSSFeatureFlags.None;
+
+        if (!UpscalingHelper.IsOutputResolutionMotionVectors(motionVectors, renderWidth, renderHeight))
+        {
+            flags |= NGXDLSSFeatureFlags.MvLowRes;
+        }
 
         if (UpscalingHelper.IsFloat(format))
         {

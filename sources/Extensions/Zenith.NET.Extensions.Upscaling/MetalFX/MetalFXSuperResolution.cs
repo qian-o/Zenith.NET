@@ -22,6 +22,7 @@ internal class MetalFXSuperResolution(MetalFXVendor vendor, SuperResolutionDesc 
             OutputHeight = Desc.OutputHeight,
             IsAutoExposureEnabled = args.Exposure is null,
             RequiresSynchronousInitialization = true,
+            IsOutputResolutionMotionVectorsEnabled = UpscalingHelper.IsOutputResolutionMotionVectors(args.MotionVectors, Desc.RenderWidth, Desc.RenderHeight),
             IsReactiveMaskTextureEnabled = args.ReactiveMask is not null,
             ReactiveMaskTextureFormat = MetalFXFormats.Metal(args.ReactiveMask?.Desc.Format)
         };

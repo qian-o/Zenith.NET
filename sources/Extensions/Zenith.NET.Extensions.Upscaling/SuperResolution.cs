@@ -18,7 +18,7 @@ public abstract class SuperResolution : GraphicsResource
     {
         commandBuffer.BeginDebugEvent("Super Resolution");
 
-        Key newKey = new(args);
+        Key newKey = new(Desc, args);
 
         if (!key.Equals(newKey))
         {
@@ -52,7 +52,7 @@ public abstract class SuperResolution : GraphicsResource
         Output.Dispose();
     }
 
-    private readonly struct Key(SuperResolutionArgs args)
+    private readonly struct Key(SuperResolutionDesc desc, SuperResolutionArgs args)
     {
         public readonly PixelFormat Color = args.Color.Desc.Format;
 
@@ -68,6 +68,8 @@ public abstract class SuperResolution : GraphicsResource
 
         public readonly bool DepthInfinite = UpscalingHelper.IsDepthInfinite(args.Projection);
 
+        public readonly bool OutputResolutionMotionVectors = UpscalingHelper.IsOutputResolutionMotionVectors(args.MotionVectors, desc.RenderWidth, desc.RenderHeight);
+
         public bool Equals(Key other)
         {
             return Color == other.Color
@@ -76,7 +78,8 @@ public abstract class SuperResolution : GraphicsResource
                    && ReactiveMask == other.ReactiveMask
                    && Exposure == other.Exposure
                    && DepthReversed == other.DepthReversed
-                   && DepthInfinite == other.DepthInfinite;
+                   && DepthInfinite == other.DepthInfinite
+                   && OutputResolutionMotionVectors == other.OutputResolutionMotionVectors;
         }
     }
 }

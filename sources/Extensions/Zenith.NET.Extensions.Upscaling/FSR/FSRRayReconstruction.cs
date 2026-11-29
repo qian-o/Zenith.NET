@@ -37,7 +37,7 @@ internal unsafe class FSRRayReconstruction(FSRVendor vendor, RayReconstructionDe
             frameIndex = 0;
         }
 
-        (float nearPlane, float farPlane, _, _, _, bool depthInfinite) = UpscalingHelper.DecomposePerspective(args.Projection);
+        (float nearPlane, float farPlane, _, _, _, _) = UpscalingHelper.DecomposePerspective(args.Projection);
 
         PrepareConstants prepareConstants = new()
         {
@@ -49,7 +49,7 @@ internal unsafe class FSRRayReconstruction(FSRVendor vendor, RayReconstructionDe
             M34 = args.Projection.M34,
             M43 = args.Projection.M43,
             MinLinearDepth = nearPlane,
-            MaxLinearDepth = depthInfinite ? 1e6f : farPlane,
+            MaxLinearDepth = farPlane,
             Color = args.Color.SampledHandle,
             Depth = args.Depth.SampledHandle,
             MotionVectors = args.MotionVectors.SampledHandle,
@@ -66,6 +66,7 @@ internal unsafe class FSRRayReconstruction(FSRVendor vendor, RayReconstructionDe
             SpecularRadiance = specularInput.StorageHandle
         };
 
+        commandBuffer.Barrier(BarrierStages.ComputeShading, BarrierStages.Copy);
         commandBuffer.Upload(constants, 0, new()
         {
             Pointer = (nint)(&prepareConstants),

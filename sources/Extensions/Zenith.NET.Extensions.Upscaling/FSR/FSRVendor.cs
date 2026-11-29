@@ -59,12 +59,18 @@ internal unsafe class FSRVendor : Vendor
     {
         FSRCreateContextDescUpscale createDesc = ParameterBuilder.CreationParams(desc, args);
 
+        createDesc.AddNext(out FSRCreateContextDescUpscaleVersion versionDesc);
+        versionDesc.Version = (uint)Fsr.UpscalerVersion;
+
         return CreateContext(ref createDesc);
     }
 
     public void CreateFeature(RayReconstructionDesc desc, RayReconstructionArgs args, out FSRContext denoiser, out FSRContext upscaler)
     {
         (FSRCreateContextDescDenoiser denoiserDesc, FSRCreateContextDescUpscale upscalerDesc) = ParameterBuilder.CreationParams(desc, args);
+
+        upscalerDesc.AddNext(out FSRCreateContextDescUpscaleVersion versionDesc);
+        versionDesc.Version = (uint)Fsr.UpscalerVersion;
 
         denoiser = CreateContext(ref denoiserDesc);
         upscaler = CreateContext(ref upscalerDesc);
@@ -73,6 +79,9 @@ internal unsafe class FSRVendor : Vendor
     public FSRContext CreateFeature(FrameGenerationDesc desc, FrameGenerationArgs args)
     {
         FSRCreateContextDescFrameGeneration createDesc = ParameterBuilder.CreationParams(desc, args);
+
+        createDesc.AddNext(out FSRCreateContextDescFrameGenerationVersion versionDesc);
+        versionDesc.Version = (uint)Fsr.FrameGenerationVersion;
 
         if (args.Hudless is not null)
         {
@@ -259,7 +268,14 @@ file static unsafe class ParameterBuilder
 {
     public static FSRCreateContextDescUpscale CreationParams(SuperResolutionDesc desc, SuperResolutionArgs args)
     {
-        return CreationParams(desc.RenderWidth, desc.RenderHeight, desc.OutputWidth, desc.OutputHeight, args.Color.Desc.Format, args.Exposure, args.Projection);
+        return CreationParams(desc.RenderWidth,
+                              desc.RenderHeight,
+                              desc.OutputWidth,
+                              desc.OutputHeight,
+                              args.Color.Desc.Format,
+                              args.MotionVectors,
+                              args.Exposure,
+                              args.Projection);
     }
 
     public static (FSRCreateContextDescDenoiser Denoiser, FSRCreateContextDescUpscale Upscaler) CreationParams(RayReconstructionDesc desc, RayReconstructionArgs args)
@@ -275,7 +291,14 @@ file static unsafe class ParameterBuilder
             SignalFlags = (uint)(FSRApiDenoiserSignalFlags.IndirectDiffuse | FSRApiDenoiserSignalFlags.IndirectSpecular)
         };
 
-        FSRCreateContextDescUpscale upscaler = CreationParams(desc.RenderWidth, desc.RenderHeight, desc.OutputWidth, desc.OutputHeight, PixelFormat.R16G16B16A16Float, args.Exposure, args.Projection);
+        FSRCreateContextDescUpscale upscaler = CreationParams(desc.RenderWidth,
+                                                              desc.RenderHeight,
+                                                              desc.OutputWidth,
+                                                              desc.OutputHeight,
+                                                              PixelFormat.R16G16B16A16Float,
+                                                              args.MotionVectors,
+                                                              args.Exposure,
+                                                              args.Projection);
 
         return (denoiser, upscaler);
     }
@@ -284,7 +307,7 @@ file static unsafe class ParameterBuilder
     {
         return new()
         {
-            Flags = (uint)Flags(args.Color.Desc.Format, args.Projection),
+            Flags = (uint)Flags(args.Color.Desc.Format, args.MotionVectors, args.Projection, desc.RenderWidth, desc.RenderHeight),
             DisplaySize = new()
             {
                 Width = desc.OutputWidth,
@@ -335,7 +358,7 @@ file static unsafe class ParameterBuilder
 
     public static FSRDispatchDescDenoiser EvaluationParams(CommandBuffer commandBuffer, RayReconstructionArgs args, Texture linearDepth, Texture motionVectors, Texture normals, Vector3 cameraPositionDelta, uint frameIndex)
     {
-        (float nearPlane, float farPlane, _, _, _, bool depthInfinite) = UpscalingHelper.DecomposePerspective(args.Projection);
+        (float nearPlane, float farPlane, _, _, _, _) = UpscalingHelper.DecomposePerspective(args.Projection);
 
         return new()
         {
@@ -367,7 +390,7 @@ file static unsafe class ParameterBuilder
             LinearDepthBounds = new()
             {
                 Min = nearPlane,
-                Max = depthInfinite ? 1e6f : farPlane
+                Max = farPlane
             },
             RenderSize = new()
             {
@@ -393,7 +416,7 @@ file static unsafe class ParameterBuilder
         FSRConfigureDescFrameGeneration configure = new()
         {
             FrameGenerationEnabled = true,
-            HUDLessColor = args.Hudless is not null && args.Hudless != args.Color ? args.Hudless.FSR() : default,
+            HUDLessColor = args.Hudless?.FSR() ?? default,
             Flags = (uint)FSRApiDispatchFrameGenerationFlags.NoSwapChainContextNotify,
             GenerationRect = generationRect,
             FrameID = frameId
@@ -444,15 +467,24 @@ file static unsafe class ParameterBuilder
             FrameID = frameId
         };
         dispatch.Outputs[0] = output.FSR();
+        dispatch.MinMaxLuminance[0] = 0.0f;
+        dispatch.MinMaxLuminance[1] = 1000.0f;
 
         return (configure, prepare, dispatch);
     }
 
-    private static FSRCreateContextDescUpscale CreationParams(uint renderWidth, uint renderHeight, uint outputWidth, uint outputHeight, PixelFormat format, Texture? exposure, Matrix4x4 projection)
+    private static FSRCreateContextDescUpscale CreationParams(uint renderWidth,
+                                                              uint renderHeight,
+                                                              uint outputWidth,
+                                                              uint outputHeight,
+                                                              PixelFormat format,
+                                                              Texture motionVectors,
+                                                              Texture? exposure,
+                                                              Matrix4x4 projection)
     {
         return new()
         {
-            Flags = (uint)Flags(format, exposure, projection),
+            Flags = (uint)Flags(format, motionVectors, exposure, projection, renderWidth, renderHeight),
             MaxRenderSize = new()
             {
                 Width = renderWidth,
@@ -522,13 +554,18 @@ file static unsafe class ParameterBuilder
         };
     }
 
-    private static FSRApiCreateContextUpscaleFlags Flags(PixelFormat format, Texture? exposure, Matrix4x4 projection)
+    private static FSRApiCreateContextUpscaleFlags Flags(PixelFormat format, Texture motionVectors, Texture? exposure, Matrix4x4 projection, uint renderWidth, uint renderHeight)
     {
         FSRApiCreateContextUpscaleFlags flags = default;
 
         if (UpscalingHelper.IsFloat(format))
         {
             flags |= FSRApiCreateContextUpscaleFlags.HighDynamicRange;
+        }
+
+        if (UpscalingHelper.IsOutputResolutionMotionVectors(motionVectors, renderWidth, renderHeight))
+        {
+            flags |= FSRApiCreateContextUpscaleFlags.DisplayResolutionMotionVectors;
         }
 
         if (exposure is null)
@@ -549,13 +586,18 @@ file static unsafe class ParameterBuilder
         return flags;
     }
 
-    private static FSRApiCreateContextFrameGenerationFlags Flags(PixelFormat format, Matrix4x4 projection)
+    private static FSRApiCreateContextFrameGenerationFlags Flags(PixelFormat format, Texture motionVectors, Matrix4x4 projection, uint renderWidth, uint renderHeight)
     {
         FSRApiCreateContextFrameGenerationFlags flags = default;
 
         if (UpscalingHelper.IsHdr(format))
         {
             flags |= FSRApiCreateContextFrameGenerationFlags.HighDynamicRange;
+        }
+
+        if (UpscalingHelper.IsOutputResolutionMotionVectors(motionVectors, renderWidth, renderHeight))
+        {
+            flags |= FSRApiCreateContextFrameGenerationFlags.DisplayResolutionMotionVectors;
         }
 
         if (UpscalingHelper.IsDepthReversed(projection))
