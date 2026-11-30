@@ -258,7 +258,7 @@ void TraceReflectionCS(uint3 dispatchThreadId: SV_DispatchThreadID)
     }
 
     float4 albedoMat = reflection.AlbedoAndMaterial.Load(int3(pixel, 0));
-    uint materialId = min(uint(round(albedoMat.a * 255.0)), MaxMaterialId);
+    uint materialId = DecodeMaterialId(albedoMat.a);
     SceneMaterial material = reflection.Materials[materialId];
 
     if (material.Transmission > 0.5)
@@ -505,7 +505,7 @@ void FilterReflectionCS(uint3 dispatchThreadId: SV_DispatchThreadID)
     }
 
     float4 albedoMat = reflection.AlbedoAndMaterial.Load(int3(pixel, 0));
-    uint materialId = min(uint(round(albedoMat.a * 255.0)), MaxMaterialId);
+    uint materialId = DecodeMaterialId(albedoMat.a);
     SceneMaterial material = reflection.Materials[materialId];
     if (material.Transmission > 0.5)
     {
@@ -574,7 +574,7 @@ void FilterReflectionCS(uint3 dispatchThreadId: SV_DispatchThreadID)
             }
 
             float4 sampleAlbedoMat = reflection.AlbedoAndMaterial.Load(int3(samplePixel, 0));
-            uint sampleMatId = min(uint(round(sampleAlbedoMat.a * 255.0)), MaxMaterialId);
+            uint sampleMatId = DecodeMaterialId(sampleAlbedoMat.a);
             SceneMaterial sampleMat = reflection.Materials[sampleMatId];
             if (sampleMat.Transmission > 0.5)
             {

@@ -9,6 +9,8 @@ static const float MinimumRoughness = 0.035;
 static const uint InvalidIndex = 0xFFFFFFFFu;
 static const uint RayMaskOpaque = 0x01u;
 static const uint RayMaskAll = 0xFFu;
+static const uint DarkBronzeMaterialId = 4u;
+static const uint BrushedGoldMaterialId = 6u;
 static const uint CeilingLightMaterialId = 14u;
 static const uint LimestoneMaterialId = 18u;
 static const uint TerracottaMaterialId = 19u;
@@ -31,6 +33,8 @@ static const uint PatternFluted = 5u;
 static const float3 CeilingLightCenter = float3(0.0, 553.5, 275.0);
 static const float2 CeilingLightHalfSize = float2(93.0, 83.0);
 static const float CeilingLightArea = 30876.0;
+static const float SkylightMullionWidth = 2.30;
+static const float RecessedStripWidth = 0.90;
 
 static const uint EnvFlagIsPaused = 1u << 0;
 static const uint EnvFlagIsLunarDisk = 1u << 1;
@@ -307,6 +311,21 @@ float3 ReconstructWorldPosition(float2 uv, float deviceDepth, float4x4 inverseVi
     float4 worldPos = mul(float4(ndc, deviceDepth, 1.0), inverseViewProjection);
 
     return worldPos.xyz / worldPos.w;
+}
+
+float EncodeMaterialId(uint materialId)
+{
+    return float(materialId) * (1.0 / 255.0);
+}
+
+uint DecodeMaterialId(float encodedMaterial)
+{
+    return min(uint(round(encodedMaterial * 255.0)), MaxMaterialId);
+}
+
+float ComputePixelFootprint(float linearDepth, float4x4 inverseProjection, float renderHeight)
+{
+    return linearDepth * (2.0 * abs(inverseProjection[1][1])) / max(renderHeight, 1.0);
 }
 
 float3 OffsetRayOrigin(float3 position, float3 geometricNormal, float3 direction)
@@ -774,8 +793,25 @@ float3 EvaluateProceduralNormal(uint materialId, SceneMaterial material, float3 
     return worldNormal;
 }
 
-float3 EvaluateMaterialEmission(uint materialId, SceneMaterial material, SceneEnvironment env, float3 worldPos)
+bool IsSkylightInteriorMullion(uint materialId, float3 worldPos)
 {
+    if (materialId != DarkBronzeMaterialId && materialId != BrushedGoldMaterialId)
+    {
+        return false;
+    }
+
+    float2 relXZ = abs(worldPos.xz - CeilingLightCenter.xz);
+
+    return relXZ.x < CeilingLightHalfSize.x - 1.5 && relXZ.y < CeilingLightHalfSize.y - 1.5 &&
+           worldPos.y > CeilingLightCenter.y + 0.2 && worldPos.y < CeilingLightCenter.y + 1.5;
+}
+
+float3 EvaluateMaterialEmission(uint materialId, SceneMaterial material, SceneEnvironment env, float3 worldPos,
+                                float pixelFootprint = 0.0, float3 viewDir = float3(0.0, 1.0, 0.0))
+{
+    float ceilingFootprint = pixelFootprint / max(abs(viewDir.y), 0.04);
+    float mullionResolve = saturate(SkylightMullionWidth / max(ceilingFootprint, SkylightMullionWidth));
+
     if (materialId == CeilingLightMaterialId)
     {
         float2 paneUv = float2((worldPos.x + 93.0) * (3.0 / 186.0), (worldPos.z - 192.0) * (3.0 / 166.0));
@@ -784,20 +820,29 @@ float3 EvaluateMaterialEmission(uint materialId, SceneMaterial material, SceneEn
         float outerEdge = max(abs(worldPos.x) / 93.0, abs(worldPos.z - 275.0) / 83.0);
         float outerVignette = 1.0 - 0.12 * smoothstep(0.65, 1.0, outerEdge);
 
-        return env.CeilingLightRadiance * (1.55 * paneCushion * outerVignette);
+        return env.CeilingLightRadiance * (1.55 * paneCushion * outerVignette * lerp(0.90, 1.0, mullionResolve));
+    }
+
+    if (IsSkylightInteriorMullion(materialId, worldPos))
+    {
+        return env.CeilingLightRadiance * (1.25 * (1.0 - mullionResolve));
     }
 
     if (materialId == LanternCoreMaterialId)
     {
         float coreAxial = saturate(1.0 - abs(worldPos.y - 133.5) * 0.11);
         float3 coreTint = lerp(float3(1.00, 0.58, 0.22), float3(1.00, 0.76, 0.42), coreAxial);
+        float distancePrefilter = lerp(1.0, 0.45, smoothstep(2.0, 7.5, pixelFootprint));
 
-        return coreTint * (material.Emission * env.NightLightIntensity * lerp(0.72, 1.16, coreAxial));
+        return coreTint *
+               (material.Emission * env.NightLightIntensity * lerp(0.72, 1.16, coreAxial) * distancePrefilter);
     }
 
     if (materialId == RecessedStripMaterialId)
     {
-        return float3(1.00, 0.72, 0.36) * (material.Emission * env.NightLightIntensity);
+        float stripCoverage = max(RecessedStripWidth / max(pixelFootprint, RecessedStripWidth), 0.22);
+
+        return float3(1.00, 0.72, 0.36) * (material.Emission * env.NightLightIntensity * stripCoverage);
     }
 
     return material.Albedo * material.Emission;
@@ -1465,6 +1510,26 @@ bool IsOccludedByOuterPoolPier(float3 startPos, float3 endPos)
     return t > 0.02 && dot(diff, diff) < (radius - 0.15) * (radius - 0.15);
 }
 
+float3 ComputePoolSunEntry(float3 cavityPos, float3 waterNormal, float3 sunDir)
+{
+    float3 refractedDown = refract(-sunDir, waterNormal, 1.0 / 1.333);
+    float3 sunUnderDir = normalize(float3(-refractedDown.x, max(-refractedDown.y, 0.25), -refractedDown.z));
+
+    return cavityPos + sunUnderDir * ((WaterSurfaceY - cavityPos.y) / sunUnderDir.y);
+}
+
+bool TryComputePoolSunEntry(float3 cavityPos, float2 minXZ, float2 maxXZ, float3 waterNormal, float3 sunDir,
+                            out float3 entryPos)
+{
+    entryPos = ComputePoolSunEntry(cavityPos, waterNormal, sunDir);
+    if (entryPos.x <= minXZ.x || entryPos.x >= maxXZ.x || entryPos.z <= minXZ.y || entryPos.z >= maxXZ.y)
+    {
+        return false;
+    }
+
+    return !IsOccludedByOuterPoolPier(cavityPos, entryPos);
+}
+
 float3 EvaluatePoolBasinShading(SceneEnvironment env, float3 cavityPos, float3 cavityNormal, float2 minXZ, float2 maxXZ,
                                 float tCavity, float sunVis, float ao, float3 ambientIrr, float3 extraIrr, bool hitPier,
                                 bool fullStoneDetail)
@@ -1637,6 +1702,17 @@ float3 EvaluateWaterAnalyticalSubsurface(SceneEnvironment env, float3 waterPos, 
     IntersectPoolBasin(waterPos, float3(0.0, 1.0, 0.0), viewDir, -0.08, refrDir, minXZ, maxXZ, tCavity, cavityPos,
                        cavityNormal, hitPier);
 
-    return EvaluatePoolBasinShading(env, cavityPos, cavityNormal, minXZ, maxXZ, tCavity, sunVis, 1.0, ambientIrr, 0.0,
-                                    hitPier, false);
+    float effectiveSunVis = 0.0;
+    if (sunVis > 0.001 && env.KeyLightDirection.y > 0.02 && dot(cavityNormal, env.KeyLightDirection) > 0.0)
+    {
+        float3 entryPos = ComputePoolSunEntry(cavityPos, float3(0.0, 1.0, 0.0), env.KeyLightDirection);
+        float rimMargin = min(min(entryPos.x - minXZ.x, maxXZ.x - entryPos.x),
+                              min(entryPos.z - minXZ.y, maxXZ.y - entryPos.z));
+        float basinVis =
+            smoothstep(-0.5, 3.5, rimMargin) * (IsOccludedByOuterPoolPier(cavityPos, entryPos) ? 0.0 : 1.0);
+        effectiveSunVis = sunVis * basinVis;
+    }
+
+    return EvaluatePoolBasinShading(env, cavityPos, cavityNormal, minXZ, maxXZ, tCavity, effectiveSunVis, 1.0,
+                                    ambientIrr, 0.0, hitPier, false);
 }

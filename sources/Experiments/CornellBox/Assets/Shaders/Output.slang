@@ -2,6 +2,7 @@
 
 static const uint FlagFirstMip = 1u << 0;
 static const uint FlagOutputLuminance = 1u << 1;
+static const uint FlagUseHistory = 1u << 2;
 
 struct OutputConstants
 {
@@ -12,6 +13,8 @@ struct OutputConstants
     DescriptorHandle<Texture2D<float4>> PrimaryTexture;
 
     DescriptorHandle<Texture2D<float4>> SecondaryTexture;
+
+    DescriptorHandle<Texture2D<float2>> MotionVectors;
 
     DescriptorHandle<WTexture2D<float4>> Destination;
 
@@ -83,7 +86,7 @@ float PerceptualLuminance(float3 color)
 
 float3 SoftThreshold(float3 color, float threshold, float knee)
 {
-    float3 clamped = min(max(color, 0.0), float3(64.0));
+    float3 clamped = min(max(color, 0.0), float3(max(threshold * 18.0, 16.0)));
     float brightness = max(clamped.r, max(clamped.g, clamped.b));
     float soft = clamp(brightness - (threshold - knee), 0.0, 2.0 * knee);
     soft = (soft * soft) / max(4.0 * knee, 1e-4);
@@ -92,9 +95,11 @@ float3 SoftThreshold(float3 color, float threshold, float knee)
     return clamped * max(contribution, 0.0);
 }
 
-float KarisWeight(float3 boxAverage)
+float KarisWeight(float3 boxAverage, float threshold)
 {
-    return 1.0 / (1.0 + Luminance(boxAverage) * 0.06);
+    float exposureScale = 1.30 / max(threshold, 1e-4);
+
+    return 1.0 / (1.0 + Luminance(boxAverage) * exposureScale);
 }
 
 float3 SampleBloomSource(float2 uv)
@@ -145,13 +150,27 @@ void BloomDownsampleCS(uint3 dispatchThreadId: SV_DispatchThreadID)
     float3 result;
     if ((output.Flags & FlagFirstMip) != 0u)
     {
-        float wCenter = 0.500 * KarisWeight(grpCenter);
-        float wTL = 0.125 * KarisWeight(grpTL);
-        float wTR = 0.125 * KarisWeight(grpTR);
-        float wBL = 0.125 * KarisWeight(grpBL);
-        float wBR = 0.125 * KarisWeight(grpBR);
+        float wCenter = 0.500 * KarisWeight(grpCenter, output.ParameterA);
+        float wTL = 0.125 * KarisWeight(grpTL, output.ParameterA);
+        float wTR = 0.125 * KarisWeight(grpTR, output.ParameterA);
+        float wBL = 0.125 * KarisWeight(grpBL, output.ParameterA);
+        float wBR = 0.125 * KarisWeight(grpBR, output.ParameterA);
         float wSum = max(wCenter + wTL + wTR + wBL + wBR, 1e-5);
         result = (grpCenter * wCenter + grpTL * wTL + grpTR * wTR + grpBL * wBL + grpBR * wBR) / wSum;
+
+        if ((output.Flags & FlagUseHistory) != 0u)
+        {
+            float2 motionVector = output.MotionVectors.SampleLevel(output.LinearSampler, uv, 0);
+            float2 prevUv = uv + motionVector;
+            if (all(prevUv >= 0.0) && all(prevUv <= 1.0))
+            {
+                float3 boxMin = min(grpCenter, min(min(grpTL, grpTR), min(grpBL, grpBR)));
+                float3 boxMax = max(grpCenter, max(max(grpTL, grpTR), max(grpBL, grpBR)));
+                float3 prevBloom = max(output.SecondaryTexture.SampleLevel(output.LinearSampler, prevUv, 0).rgb, 0.0);
+                float3 clampedPrev = clamp(prevBloom, boxMin * 0.80, boxMax * 1.15);
+                result = lerp(result, clampedPrev, 0.85);
+            }
+        }
     }
     else
     {

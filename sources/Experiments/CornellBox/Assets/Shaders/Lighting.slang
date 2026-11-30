@@ -197,8 +197,8 @@ float3 EvaluateGlassCaustics(SceneEnvironment env, float3 worldPos, float3 norma
     return diffuseReflectance * causticIrradiance;
 }
 
-float3 EvaluateWaterSubsurface(SceneEnvironment env, float3 worldPos, float3 normal, float3 viewDir, float ao,
-                               float nightVis, float3 ddgiIrradiance)
+float3 EvaluateWaterSubsurface(SceneEnvironment env, float3 worldPos, float3 normal, float3 viewDir,
+                               float floorSunVis, float ao, float nightVis, float3 ddgiIrradiance)
 {
     float3 refrDir;
     float2 minXZ;
@@ -210,20 +210,6 @@ float3 EvaluateWaterSubsurface(SceneEnvironment env, float3 worldPos, float3 nor
     IntersectPoolBasin(worldPos, normal, viewDir, -0.05, refrDir, minXZ, maxXZ, tCavity, cavityPos, cavityNormal,
                        hitPier);
 
-    float3 keyDir = env.KeyLightDirection;
-    float floorSunVis = 0.0;
-    float sunNdotL = saturate(dot(cavityNormal, keyDir));
-    if (keyDir.y > 0.02 && sunNdotL > 0.0)
-    {
-        float3 sunUnderDir = normalize(float3(keyDir.x * 0.75, max(keyDir.y, 0.25), keyDir.z * 0.75));
-        float3 entryPos = cavityPos + sunUnderDir * ((WaterSurfaceY + 0.12 - cavityPos.y) / sunUnderDir.y);
-        if (!IsOccludedByOuterPoolPier(cavityPos, entryPos) &&
-            TraceVisibilityRay(lighting.Scene, entryPos, keyDir, RayMaxDistance))
-        {
-            floorSunVis = 1.0;
-        }
-    }
-
     float3 lanternFloor =
         EvaluateNightLightsSecondary(env, float3(cavityPos.x, WaterSurfaceY + 0.2, cavityPos.z), cavityNormal,
                                      float3(1.0)) *
@@ -233,9 +219,9 @@ float3 EvaluateWaterSubsurface(SceneEnvironment env, float3 worldPos, float3 nor
                                     ddgiIrradiance, lanternFloor, hitPier, true);
 }
 
-float3 ShadeOpaqueSurface(uint materialId, float3 position, float3 shadingNormal, float3 viewDir, float3 albedo,
-                          float roughness, SceneMaterial material, float sunVis, float areaVis, float ao,
-                          float nightVis, out float3 outDdgiIrradiance)
+float3 ShadeOpaqueSurface(uint materialId, float3 position, float3 shadingNormal, float3 viewDir,
+                          float pixelFootprint, float3 albedo, float roughness, SceneMaterial material, float sunVis,
+                          float areaVis, float waterSunVis, float ao, float nightVis, out float3 outDdgiIrradiance)
 {
     float metallic = saturate(material.Metallic);
     float clearcoat = saturate(material.Clearcoat);
@@ -270,13 +256,14 @@ float3 ShadeOpaqueSurface(uint materialId, float3 position, float3 shadingNormal
                                              lighting.IrradianceAtlas, lighting.DistanceAtlas, lighting.ProbeOffsets,
                                              lighting.LinearSampler);
     float3 indirectDiffuse = hasDiffuse ? kd * surfaceAlbedo * outDdgiIrradiance * lerp(1.0, ao, 0.92) : 0.0;
-    float3 emission = EvaluateMaterialEmission(materialId, material, lighting.Environment, position);
+    float3 emission =
+        EvaluateMaterialEmission(materialId, material, lighting.Environment, position, pixelFootprint, viewDir);
     float3 caustics = EvaluateGlassCaustics(lighting.Environment, position, shadingNormal, sunVis, areaVis,
                                             kd * surfaceAlbedo);
-    float3 subsurface = isPrimaryWater
-                            ? (1.0 - F) * EvaluateWaterSubsurface(lighting.Environment, position, shadingNormal,
-                                                                  viewDir, ao, nightVis, outDdgiIrradiance)
-                            : 0.0;
+    float3 subsurface = isPrimaryWater ? (1.0 - F) * EvaluateWaterSubsurface(lighting.Environment, position,
+                                                                             shadingNormal, viewDir, waterSunVis, ao,
+                                                                             nightVis, outDdgiIrradiance)
+                                       : 0.0;
 
     return max(sunDirect + ceilingDiffuse + indirectDiffuse + caustics, 0.0) + nightDirect + subsurface + emission;
 }
@@ -474,7 +461,7 @@ void LightingCS(uint3 dispatchThreadId: SV_DispatchThreadID)
 
     float4 albedoMat = lighting.AlbedoAndMaterial.Load(int3(pixel, 0));
     float3 albedo = albedoMat.rgb * albedoMat.rgb;
-    uint materialId = min(uint(round(albedoMat.a * 255.0)), MaxMaterialId);
+    uint materialId = DecodeMaterialId(albedoMat.a);
     SceneMaterial material = lighting.Materials[materialId];
 
     float4 normalRough = lighting.NormalAndRoughness.Load(int3(pixel, 0));
@@ -514,8 +501,10 @@ void LightingCS(uint3 dispatchThreadId: SV_DispatchThreadID)
     }
 
     float4 shadowAO = lighting.ShadowAO.Load(int3(pixel, 0));
+    bool isWater = materialId == WaterMaterialId;
     float sunVis = shadowAO.r;
-    float areaVis = shadowAO.g;
+    float areaVis = isWater ? 0.0 : shadowAO.g;
+    float waterSunVis = isWater ? shadowAO.g : 0.0;
     float ao = shadowAO.b;
     float nightVis = shadowAO.a;
 
@@ -527,9 +516,12 @@ void LightingCS(uint3 dispatchThreadId: SV_DispatchThreadID)
     float traceRoughness =
         ComputeDominantReflectionRoughness(material, effectiveRoughness, clearcoatRoughness, usesClearcoatLobe);
 
+    float pixelFootprint =
+        ComputePixelFootprint(linearDepth, lighting.InverseJitteredProjection, lighting.RenderSize.y);
     float3 ddgiIrradiance;
-    float3 directAndDiffuse = ShadeOpaqueSurface(materialId, worldPos, normal, viewDir, albedo, baseRoughness, material,
-                                                 sunVis, areaVis, ao, nightVis, ddgiIrradiance);
+    float3 directAndDiffuse = ShadeOpaqueSurface(materialId, worldPos, normal, viewDir, pixelFootprint, albedo,
+                                                 baseRoughness, material, sunVis, areaVis, waterSunVis, ao, nightVis,
+                                                 ddgiIrradiance);
 
     float NdotV = saturate(dot(normal, viewDir));
     float3 F0 = lerp(ComputeDielectricF0(material.Ior), albedo, metallic);
@@ -594,8 +586,7 @@ void LightingCS(uint3 dispatchThreadId: SV_DispatchThreadID)
         analyticAreaSpec = baseAreaSpec + coatAreaSpec;
     }
 
-    float specOcc =
-        materialId == WaterMaterialId ? lerp(1.0, ao, 0.25) : ComputeSpecularOcclusion(NdotV, ao, traceRoughness);
+    float specOcc = isWater ? lerp(1.0, ao, 0.25) : ComputeSpecularOcclusion(NdotV, ao, traceRoughness);
     float3 specularRadiance =
         (baseEnv * (envBaseSpec * (1.0 - envCoatSpec.r)) + coatEnv * envCoatSpec) * specOcc + analyticAreaSpec;
 
@@ -607,7 +598,7 @@ void LightingCS(uint3 dispatchThreadId: SV_DispatchThreadID)
         float specStrength = saturate(max(totalSpecAlbedo.r, max(totalSpecAlbedo.g, totalSpecAlbedo.b)) * 3.5);
         reactivity = max(reactivity, reflMeta.g * rayWeight * specStrength);
 
-        if (materialId == WaterMaterialId && !lighting.Environment.IsPaused)
+        if (isWater && !lighting.Environment.IsPaused)
         {
             reactivity = max(reactivity, 0.60);
         }

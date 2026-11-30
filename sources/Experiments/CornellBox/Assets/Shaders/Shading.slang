@@ -560,7 +560,8 @@ float3 ShadeSecondaryHit(GeometryHit hit, float3 rayDir, float hitDistance, bool
     float3 normal = dot(hit.Normal, rayDir) > 0.0 ? -hit.Normal : hit.Normal;
     float3 geoNormal = dot(hit.GeometricNormal, rayDir) > 0.0 ? -hit.GeometricNormal : hit.GeometricNormal;
     float cosInc = max(abs(dot(geoNormal, rayDir)), 0.22);
-    float coneWidth = hitDistance * 0.0020 / cosInc;
+    float rayFootprint = hitDistance * 0.0020;
+    float coneWidth = rayFootprint / cosInc;
     float detailFade = saturate(1.0 - coneWidth * 0.16);
 
     if (material.PatternType != PatternSolid)
@@ -674,7 +675,8 @@ float3 ShadeSecondaryHit(GeometryHit hit, float3 rayDir, float hitDistance, bool
     float3 indirectDiffuse = hasDiffuse ? kd * surfaceAlbedo * ddgiIrr : 0.0;
     float3 waterSubsurface =
         isWater ? (1.0 - F) * EvaluateWaterAnalyticalSubsurface(env, hit.Position, viewDir, sunVis, ddgiIrr) : 0.0;
-    float3 emission = EvaluateMaterialEmission(hit.MaterialId, material, env, hit.Position);
+    float3 emission =
+        EvaluateMaterialEmission(hit.MaterialId, material, env, hit.Position, rayFootprint, viewDir);
 
     if (hit.MaterialId == RecessedStripMaterialId)
     {

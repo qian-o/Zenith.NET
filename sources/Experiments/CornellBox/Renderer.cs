@@ -118,7 +118,7 @@ internal class Renderer : DisposableObject
             color = upscalingPass.Color;
         }
 
-        outputPass.Record(commandBuffer, color, in frame);
+        outputPass.Record(commandBuffer, gBufferPass, color, in frame);
 
         previousViewProjection = frame.ViewProjection;
         previousCameraPosition = frame.CameraPosition;

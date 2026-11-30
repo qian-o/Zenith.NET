@@ -198,7 +198,7 @@ GBufferFSOutput MainFS(MeshVSOutput input)
     float filteredRoughness = clamp(sqrt(roughness * roughness + kernelRoughness2), MinimumRoughness, 1.0);
 
     GBufferFSOutput output;
-    output.AlbedoAndMaterial = float4(sqrt(saturate(albedo)), float(input.MaterialId) * (1.0 / 255.0));
+    output.AlbedoAndMaterial = float4(sqrt(saturate(albedo)), EncodeMaterialId(input.MaterialId));
     output.NormalAndRoughness = float4(normal, input.IsDynamic != 0u ? -filteredRoughness : filteredRoughness);
     output.Depth = saturate(input.Position.z);
     output.MotionVectors = ComputeMotionVector(input.CurrentClip, input.PreviousClip);

@@ -13,6 +13,7 @@ internal unsafe class OutputPass : DisposableObject
     private const int ConstantSlotCount = (BloomLevelCount * 2) + 1;
     private const uint FlagFirstMip = 1 << 0;
     private const uint FlagOutputLuminance = 1 << 1;
+    private const uint FlagUseHistory = 1 << 2;
 
     private readonly Buffer constantBuffer;
     private readonly ComputePipeline bloomDownsamplePipeline;
@@ -27,6 +28,7 @@ internal unsafe class OutputPass : DisposableObject
     private uint width;
     private uint height;
     private Texture? toneMappedColor;
+    private Texture bloomHistory = null!;
 
     public OutputPass()
     {
@@ -56,7 +58,7 @@ internal unsafe class OutputPass : DisposableObject
 
     public Texture Color { get; private set; } = null!;
 
-    public void Record(CommandBuffer commandBuffer, Texture input, in FrameContext frame)
+    public void Record(CommandBuffer commandBuffer, GBufferPass gBuffer, Texture input, in FrameContext frame)
     {
         commandBuffer.BeginDebugEvent("Output");
 
@@ -66,22 +68,26 @@ internal unsafe class OutputPass : DisposableObject
         float inverseExposure = 1.0f / MathF.Max(frame.Environment.Exposure, 0.1f);
         float threshold = 1.30f * inverseExposure;
         float knee = 0.45f * inverseExposure;
+        bool useBloomHistory = !frame.ResetLighting;
+        uint firstMipFlags = FlagFirstMip | (useBloomHistory ? FlagUseHistory : 0);
 
         Texture src = input;
         for (int i = 0; i < BloomLevelCount; i++)
         {
+            bool useHistory = i is 0 && useBloomHistory;
             Texture dst = downsampleMips[i];
             slots[i] = new()
             {
                 Width = dst.Desc.Width,
                 Height = dst.Desc.Height,
                 FrameIndex = frame.FrameIndex,
-                Flags = i is 0 ? FlagFirstMip : 0,
+                Flags = i is 0 ? firstMipFlags : 0,
                 TexelSize = new(1.0f / src.Desc.Width, 1.0f / src.Desc.Height),
                 ParameterA = threshold,
                 ParameterB = knee,
                 PrimaryTexture = src.SampledHandle,
-                SecondaryTexture = default,
+                SecondaryTexture = useHistory ? bloomHistory.SampledHandle : default,
+                MotionVectors = useHistory ? gBuffer.MotionVectors.SampledHandle : default,
                 Destination = dst.StorageHandle,
                 LinearSampler = linearSampler.Handle
             };
@@ -105,6 +111,7 @@ internal unsafe class OutputPass : DisposableObject
                 ParameterB = 0.0f,
                 PrimaryTexture = upsampleSrc.SampledHandle,
                 SecondaryTexture = detail.SampledHandle,
+                MotionVectors = default,
                 Destination = dst.StorageHandle,
                 LinearSampler = linearSampler.Handle
             };
@@ -125,6 +132,7 @@ internal unsafe class OutputPass : DisposableObject
             ParameterB = 0.065f,
             PrimaryTexture = input.SampledHandle,
             SecondaryTexture = upsampleMips[0].SampledHandle,
+            MotionVectors = default,
             Destination = default,
             LinearSampler = linearSampler.Handle
         };
@@ -144,6 +152,7 @@ internal unsafe class OutputPass : DisposableObject
                 ParameterB = 0.0f,
                 PrimaryTexture = toneMappedColor.SampledHandle,
                 SecondaryTexture = default,
+                MotionVectors = default,
                 Destination = default,
                 LinearSampler = linearSampler.Handle
             };
@@ -197,6 +206,8 @@ internal unsafe class OutputPass : DisposableObject
         {
             DrawFullscreen(commandBuffer, antialiasingPipeline, Color, (ConstantSlotCount - 1) * strideInBytes);
         }
+
+        (bloomHistory, downsampleMips[0]) = (downsampleMips[0], bloomHistory);
 
         commandBuffer.EndDebugEvent();
     }
@@ -256,10 +267,15 @@ internal unsafe class OutputPass : DisposableObject
                 upsampleMips[i] = CreateBloomTexture(mipWidth, mipHeight);
             }
         }
+
+        bloomHistory = CreateBloomTexture(downsampleMips[0].Desc.Width, downsampleMips[0].Desc.Height);
     }
 
     private void DestroyResources()
     {
+        bloomHistory?.Dispose();
+        bloomHistory = null!;
+
         for (int i = upsampleMips.Length - 1; i >= 0; i--)
         {
             upsampleMips[i]?.Dispose();
@@ -354,8 +370,11 @@ file struct OutputConstants
     public ResourceHandle SecondaryTexture;
 
     [FieldOffset(48)]
-    public ResourceHandle Destination;
+    public ResourceHandle MotionVectors;
 
     [FieldOffset(56)]
+    public ResourceHandle Destination;
+
+    [FieldOffset(64)]
     public ResourceHandle LinearSampler;
 }

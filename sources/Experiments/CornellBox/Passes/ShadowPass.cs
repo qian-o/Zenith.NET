@@ -75,8 +75,9 @@ internal unsafe class ShadowPass : DisposableObject
             KeyLightDirection = frame.Environment.KeyLightDirection,
             SoftKeyCosRadius = frame.Environment.SoftKeyCosRadius,
             Scene = scene.AccelerationStructure,
-            Depth = gBuffer.Depth.SampledHandle,
+            AlbedoAndMaterial = gBuffer.AlbedoAndMaterial.SampledHandle,
             NormalAndRoughness = gBuffer.NormalAndRoughness.SampledHandle,
+            Depth = gBuffer.Depth.SampledHandle,
             MotionVectors = gBuffer.MotionVectors.SampledHandle,
             PreviousLinearDepth = frame.Reset ? default : previousLinearDepth.SampledHandle,
             CurrentLinearDepth = currentLinearDepth.StorageHandle,
@@ -270,35 +271,38 @@ file struct ShadowConstants
     public ResourceHandle Scene;
 
     [FieldOffset(152)]
-    public ResourceHandle Depth;
+    public ResourceHandle AlbedoAndMaterial;
 
     [FieldOffset(160)]
     public ResourceHandle NormalAndRoughness;
 
     [FieldOffset(168)]
-    public ResourceHandle MotionVectors;
+    public ResourceHandle Depth;
 
     [FieldOffset(176)]
-    public ResourceHandle PreviousLinearDepth;
+    public ResourceHandle MotionVectors;
 
     [FieldOffset(184)]
-    public ResourceHandle CurrentLinearDepth;
+    public ResourceHandle PreviousLinearDepth;
 
     [FieldOffset(192)]
-    public ResourceHandle PreviousHistory;
+    public ResourceHandle CurrentLinearDepth;
 
     [FieldOffset(200)]
-    public ResourceHandle CurrentHistory;
+    public ResourceHandle PreviousHistory;
 
     [FieldOffset(208)]
-    public ResourceHandle FilterInput;
+    public ResourceHandle CurrentHistory;
 
     [FieldOffset(216)]
-    public ResourceHandle FilterOutput;
+    public ResourceHandle FilterInput;
 
     [FieldOffset(224)]
-    public ResourceHandle PreviousHistoryLength;
+    public ResourceHandle FilterOutput;
 
     [FieldOffset(232)]
+    public ResourceHandle PreviousHistoryLength;
+
+    [FieldOffset(240)]
     public ResourceHandle CurrentHistoryLength;
 }
