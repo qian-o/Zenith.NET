@@ -160,6 +160,7 @@ void UpdateProbesCS(uint3 groupId: SV_GroupID, uint3 localId: SV_GroupThreadID)
         sharedBasisBitangent = basisBitangent;
         sharedBasisAxis = basisAxis;
     }
+
     GroupMemoryBarrierWithGroupSync();
 
     float3 probePos = GetProbeWorldPosition(probeIndex) + sharedProbeOffset;
@@ -200,7 +201,9 @@ void UpdateProbesCS(uint3 groupId: SV_GroupID, uint3 localId: SV_GroupThreadID)
             SceneMaterial material = giProbe.Materials[hit.MaterialId];
             float3 albedo = material.Albedo;
             float roughness = max(material.Roughness, MinimumRoughness);
-            EvaluateProceduralPattern(material, hit.ObjectPosition, hit.LocalNormal, 0.0, albedo, roughness);
+            float probeFw = clamp((hitDistance * 0.025) / max(material.PatternScale, 0.001), 0.02, 0.5);
+            EvaluateProceduralPattern(material, hit.ObjectPosition, hit.LocalNormal, float2(probeFw, probeFw), albedo,
+                                      roughness);
 
             float3 hitNormal = dot(hit.Normal, hit.GeometricNormal) < 0.0 ? -hit.Normal : hit.Normal;
             float3 keyDir = giProbe.Environment.KeyLightDirection;
@@ -251,7 +254,7 @@ void UpdateProbesCS(uint3 groupId: SV_GroupID, uint3 localId: SV_GroupThreadID)
             {
                 float3 waterSub = EvaluateWaterAnalyticalSubsurface(giProbe.Environment, hit.Position, -rayDir, sunVis,
                                                                     indirect);
-                float3 waterRefl = EvaluateSkyAmbient(reflect(rayDir, hitNormal), giProbe.Environment) * 0.04;
+                float3 waterRefl = EvaluateSkyAmbient(reflect(rayDir, hitNormal), giProbe.Environment) * 0.02;
                 rayRadiance = min(waterSub + waterRefl, float3(24.0));
             }
             else
@@ -343,8 +346,10 @@ void UpdateProbesCS(uint3 groupId: SV_GroupID, uint3 localId: SV_GroupThreadID)
                 wSum += w;
             }
         }
+
         sharedIrrTile[innerIrr.y][innerIrr.x] = wSum > 1e-4 ? (irrSum / wSum) : 0.0;
     }
+
     GroupMemoryBarrierWithGroupSync();
 
     int2 localIrr = int2(tid & 7u, tid >> 3u);
@@ -359,6 +364,7 @@ void UpdateProbesCS(uint3 groupId: SV_GroupID, uint3 localId: SV_GroupThreadID)
         blendedIrr = lerp(currIrr, prevIrr.rgb, giProbe.Hysteresis);
         blendedValidity = lerp(currValidity, prevIrr.w, giProbe.Hysteresis);
     }
+
     giProbe.CurrentIrradianceAtlas.Store(irrPixel, float4(blendedIrr, blendedValidity));
 
     for (uint i = tid; i < 196u; i += 64u)
@@ -385,8 +391,10 @@ void UpdateProbesCS(uint3 groupId: SV_GroupID, uint3 localId: SV_GroupThreadID)
                 }
             }
         }
+
         sharedDistTile[innerDist.y][innerDist.x] = wSum > 1e-5 ? (distSum / wSum) : float2(1.0, 1.0);
     }
+
     GroupMemoryBarrierWithGroupSync();
 
     for (uint j = tid; j < 256u; j += 64u)
@@ -401,6 +409,7 @@ void UpdateProbesCS(uint3 groupId: SV_GroupID, uint3 localId: SV_GroupThreadID)
             float2 prevDist = giProbe.PreviousDistanceAtlas.Load(int3(distPixel, 0)).xy;
             blendedDist = lerp(currDist, prevDist, giProbe.Hysteresis);
         }
+
         giProbe.CurrentDistanceAtlas.Store(distPixel, blendedDist);
     }
 }

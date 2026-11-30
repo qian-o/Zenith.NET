@@ -3,53 +3,6 @@
 static const float MaxReflectionRoughness = 0.58;
 static const float MirrorRoughnessThreshold = 0.048;
 
-float ValueNoise3D(float3 p)
-{
-    float3 fl = floor(p);
-    int3 cell = int3(fl);
-    float3 f = p - fl;
-    float3 u = f * f * (3.0 - 2.0 * f);
-
-    uint bx0 = uint(cell.x) * 374761393u;
-    uint bx1 = uint(cell.x + 1) * 374761393u;
-    uint by0 = uint(cell.y) * 668265263u;
-    uint by1 = uint(cell.y + 1) * 668265263u;
-    uint bz0 = uint(cell.z) * 1442695041u;
-    uint bz1 = uint(cell.z + 1) * 1442695041u;
-
-    float v000 = float(PCGHash(bx0 + by0 + bz0) & 0xFFFFu) * (1.0 / 65535.0);
-    float v100 = float(PCGHash(bx1 + by0 + bz0) & 0xFFFFu) * (1.0 / 65535.0);
-    float v010 = float(PCGHash(bx0 + by1 + bz0) & 0xFFFFu) * (1.0 / 65535.0);
-    float v110 = float(PCGHash(bx1 + by1 + bz0) & 0xFFFFu) * (1.0 / 65535.0);
-    float v001 = float(PCGHash(bx0 + by0 + bz1) & 0xFFFFu) * (1.0 / 65535.0);
-    float v101 = float(PCGHash(bx1 + by0 + bz1) & 0xFFFFu) * (1.0 / 65535.0);
-    float v011 = float(PCGHash(bx0 + by1 + bz1) & 0xFFFFu) * (1.0 / 65535.0);
-    float v111 = float(PCGHash(bx1 + by1 + bz1) & 0xFFFFu) * (1.0 / 65535.0);
-
-    float z0 = lerp(lerp(v000, v100, u.x), lerp(v010, v110, u.x), u.y);
-    float z1 = lerp(lerp(v001, v101, u.x), lerp(v011, v111, u.x), u.y);
-
-    return lerp(z0, z1, u.z);
-}
-
-float FbmNoise3D(float3 p)
-{
-    static const float3x3 OctaveTransform =
-        float3x3(1.3533, -1.3533, 0.6767, 0.6767, 1.3533, 1.3533, 1.3533, 0.6767, -1.3533);
-
-    float sum = 0.0;
-    float amp = 0.5;
-    float3 q = p;
-    for (int i = 0; i < 3; i++)
-    {
-        sum += ValueNoise3D(q) * amp;
-        q = mul(OctaveTransform, q);
-        amp *= 0.5;
-    }
-
-    return sum;
-}
-
 float3 EvaluateStarLayer(float3 dir, float gridScale, float densityThreshold, float intensityScale,
                          float elapsedSeconds)
 {
@@ -100,7 +53,7 @@ float3 EvaluateStarLayer(float3 dir, float gridScale, float densityThreshold, fl
     return starColor * (falloff * (0.20 + 2.40 * mag) * twinkle * intensityScale);
 }
 
-float3 EvaluateSky(float3 direction, SceneEnvironment env, float starVisibility, bool includeSolarDisk)
+float3 EvaluateSky(float3 direction, SceneEnvironment env, float starVisibility = 1.0, bool includeSolarDisk = true)
 {
     float3 keyDir = env.KeyLightDirection;
     float keyAlign = saturate(dot(direction, keyDir));
@@ -201,11 +154,14 @@ float3 EvaluateSky(float3 direction, SceneEnvironment env, float starVisibility,
                     lerp(env.SkyZenithColor * 0.72 + float3(0.10, 0.15, 0.24), env.SkyHorizonColor * 0.52, 0.40);
                 cloudLit = lerp(cloudShadow, cloudBase + env.KeyLightIrradiance * (0.12 + 0.20 * silver), cloudTop);
             }
+
             gradient = lerp(gradient, cloudLit, cloudAlpha);
         }
     }
 
-    if (direction.y < 0.085)
+    float3 horizonHaze = gradient;
+
+    if (direction.y > -0.006 && direction.y < 0.085)
     {
         float2 horizDir = normalize(direction.xz + float2(1e-6, 0.0));
         float distantRidge = 0.022 + 0.048 * (FbmNoise2D(horizDir * 2.4 + float2(-1.9, 0.9)) / 0.875);
@@ -214,9 +170,9 @@ float3 EvaluateSky(float3 direction, SceneEnvironment env, float starVisibility,
         float ridgeHeight = max(distantRidge, max(farRidge, nearRidge));
         if (direction.y < ridgeHeight)
         {
-            float ridgeMask = smoothstep(ridgeHeight + 0.002, ridgeHeight - 0.003, direction.y);
-            float nearMask = smoothstep(nearRidge + 0.0025, nearRidge - 0.0025, direction.y);
-            float midMask = smoothstep(farRidge + 0.0025, farRidge - 0.0025, direction.y);
+            float ridgeMask = 1.0 - smoothstep(ridgeHeight - 0.003, ridgeHeight + 0.002, direction.y);
+            float nearMask = 1.0 - smoothstep(nearRidge - 0.0025, nearRidge + 0.0025, direction.y);
+            float midMask = 1.0 - smoothstep(farRidge - 0.0025, farRidge + 0.0025, direction.y);
 
             float3 dayRidge = lerp(lerp(float3(0.24, 0.36, 0.54), float3(0.16, 0.26, 0.42), midMask),
                                    float3(0.09, 0.17, 0.30), nearMask);
@@ -228,19 +184,55 @@ float3 EvaluateSky(float3 direction, SceneEnvironment env, float starVisibility,
                 env.IsLunarDisk ? nightRidge : lerp(duskRidge, dayRidge, saturate(env.SunAtmosphereFactor * 1.15));
 
             float mistBlend = lerp(lerp(0.68, 0.45, midMask), 0.22, nearMask);
-            mistBlend = saturate(mistBlend + smoothstep(0.020, -0.015, direction.y) * 0.20);
+            mistBlend = saturate(mistBlend + (1.0 - smoothstep(-0.015, 0.020, direction.y)) * 0.20);
             float downDarken = lerp(1.0, 0.35, saturate(-direction.y * 2.5));
             float3 ridgeColor = lerp(ridgeAlbedo * downDarken, env.SkyHorizonColor * downDarken, mistBlend);
             gradient = lerp(gradient, ridgeColor, ridgeMask);
         }
     }
 
-    return gradient;
-}
+    if (direction.y < 0.001)
+    {
+        float seaDist = clamp(1.0 / max(-direction.y, 0.002), 1.0, 260.0);
+        float2 seaUV = direction.xz * seaDist;
+        float waveFade = (1.0 - smoothstep(35.0, 180.0, seaDist)) * (1.0 - smoothstep(-0.014, -0.001, direction.y));
+        float eps = 0.08;
+        float2 windA = seaUV * 0.55 + float2(env.ElapsedSeconds * 0.06, -env.ElapsedSeconds * 0.04);
+        float2 windB = seaUV * 1.45 + float2(-env.ElapsedSeconds * 0.08, env.ElapsedSeconds * 0.07);
+        float h0 = FbmNoise2D(windA) + 0.45 * ValueNoise2D(windB);
+        float hX = FbmNoise2D(windA + float2(eps, 0.0)) + 0.45 * ValueNoise2D(windB + float2(eps * 2.0, 0.0));
+        float hZ = FbmNoise2D(windA + float2(0.0, eps)) + 0.45 * ValueNoise2D(windB + float2(0.0, eps * 2.0));
+        float2 seaSlope = float2(hX - h0, hZ - h0) * ((0.095 / eps) * waveFade);
+        float3 seaN = normalize(float3(-seaSlope.x, 1.0, -seaSlope.y));
 
-float3 EvaluateSkyFull(float3 direction, SceneEnvironment env)
-{
-    return EvaluateSky(direction, env, 1.0, true);
+        float3 V = -direction;
+        float NdotV = saturate(dot(seaN, V));
+        float seaFresnel = 0.02 + 0.98 * pow(1.0 - NdotV, 5.0);
+        float3 seaRefl = EvaluateSkyAmbient(reflect(direction, seaN), env);
+
+        float3 daySea = float3(0.012, 0.052, 0.115);
+        float3 duskSea = float3(0.038, 0.032, 0.068);
+        float3 nightSea = float3(0.002, 0.005, 0.014);
+        float3 waterBody =
+            env.IsLunarDisk ? nightSea : lerp(duskSea, daySea, saturate(env.SunAtmosphereFactor * 1.15));
+
+        float seaRough = lerp(0.10, 0.26, smoothstep(6.0, 90.0, seaDist));
+        float3 L = env.KeyLightDirection;
+        float3 H = normalize(V + L);
+        float NdotL = saturate(dot(seaN, L));
+        float NdotH = saturate(dot(seaN, H));
+        float alpha = seaRough * seaRough;
+        float a2 = alpha * alpha;
+        float denom = NdotH * NdotH * (a2 - 1.0) + 1.0;
+        float glitterD = a2 / max(PI * denom * denom, 1e-5);
+        float3 glitter = min(env.KeyLightIrradiance * (glitterD * seaFresnel * NdotL * 0.22), float3(4.5));
+
+        float seaMist = smoothstep(22.0, 220.0, seaDist);
+        float3 seaColor = lerp(lerp(waterBody, seaRefl, seaFresnel) + glitter, horizonHaze, seaMist * 0.62);
+        gradient = lerp(gradient, seaColor, 1.0 - smoothstep(-0.0045, 0.001, direction.y));
+    }
+
+    return gradient;
 }
 
 float DistributionGGX(float NdotH, float roughness)
@@ -283,7 +275,7 @@ float3 ComputeDielectricF0(float ior)
     return float3(r0 * r0);
 }
 
-float3 EstimateEnvSpecularAlbedo(float3 specularColor, float roughness, float NdotV)
+float3 EvaluateEnvBrdf(float3 F0, float roughness, float metallic, float NdotV)
 {
     float alpha = roughness * roughness;
     float NoV = saturate(abs(NdotV));
@@ -293,11 +285,18 @@ float3 EstimateEnvSpecularAlbedo(float3 specularColor, float roughness, float Nd
     float3x3 M2 = float3x3(1.0, 2.92338, 59.4188, 20.3225, -27.0302, 222.592, 121.563, 626.13, 316.627);
     float2x2 M3 = float2x2(0.0365463, 3.32707, 9.0632, -9.04756);
     float3x3 M4 = float3x3(1.0, 3.59685, -1.36772, 9.04401, -16.3174, 9.22949, 5.56589, 19.7886, -20.2123);
-    float bias = dot(mul(M1, X.xy), Y.xy) / max(dot(mul(M2, X.xyw), Y.xyw), 1e-4);
-    float scale = dot(mul(M3, X.xy), Y.xy) / max(dot(mul(M4, X.xzw), Y.xyw), 1e-4);
-    bias *= saturate(specularColor.g * 50.0);
+    float rawBias = max(0.0, dot(mul(M1, X.xy), Y.xy) / max(dot(mul(M2, X.xyw), Y.xyw), 1e-4));
+    float scale = max(0.0, dot(mul(M3, X.xy), Y.xy) / max(dot(mul(M4, X.xzw), Y.xyw), 1e-4));
+    float bias = rawBias * saturate(F0.g * 50.0);
+    float3 envSpec = F0 * scale + bias;
+    if (metallic <= 0.0)
+    {
+        return envSpec;
+    }
 
-    return specularColor * max(0.0, scale) + max(0.0, bias);
+    float whiteEss = max(scale + rawBias, 0.1);
+
+    return envSpec * (1.0 + F0 * (1.0 / whiteEss - 1.0) * metallic);
 }
 
 float ComputeSpecularOcclusion(float NdotV, float ao, float roughness)
@@ -374,16 +373,16 @@ float3 EvaluateDirectLightBrdf(float3 L, float NdotL, float NdotV, float3 normal
     float3 diffuse = (1.0 - F) * (1.0 - metallic) * albedo * (InvPI * orenNayar);
 
     float3 coatSpec = 0.0;
+    float Fc = 0.0;
     if (clearcoat > 0.0)
     {
         float Dc = DistributionGGX(NdotH, clearcoatRoughness);
         float Visc = VisibilitySmithGGX(NdotV, NdotL, clearcoatRoughness);
-        float Fc = (0.04 + 0.96 * pow(saturate(1.0 - HdotV), 5.0)) * clearcoat;
+        Fc = (0.04 + 0.96 * pow(saturate(1.0 - HdotV), 5.0)) * clearcoat;
         coatSpec = float3(Dc * Visc * Fc);
-        diffuse *= (1.0 - Fc * 0.5);
     }
 
-    return diffuse + (specular + coatSpec) * specularScale;
+    return (diffuse + specular * specularScale) * (1.0 - Fc) + coatSpec * specularScale;
 }
 
 float3 EvaluateDirectSunPBR(SceneEnvironment env, float3 albedo, float3 F0, float roughness, float metallic,
@@ -472,20 +471,6 @@ float3 EvaluateAreaLightSpecular(SceneEnvironment env, float3 worldPos, float3 n
     return specWeight * F * env.CeilingLightRadiance;
 }
 
-float3 EvaluateSingleLanternBrdf(float3 L, float NdotL, float atten, float dist, float3 shadingNormal, float3 viewDir,
-                                 float NdotV, float3 F0, float3 albedo, float roughness, float metallic,
-                                 float clearcoat, float clearcoatRoughness)
-{
-    float lightSinTheta = saturate(11.5 / dist);
-    float effRough = clamp(sqrt(roughness * roughness + 0.5 * lightSinTheta), MinimumRoughness, 1.0);
-    float effCoatRough =
-        clamp(sqrt(clearcoatRoughness * clearcoatRoughness + 0.5 * lightSinTheta), MinimumRoughness, 1.0);
-    float3 brdf = EvaluateDirectLightBrdf(L, NdotL, NdotV, shadingNormal, viewDir, F0, albedo, roughness, effRough,
-                                          metallic, clearcoat, effCoatRough);
-
-    return brdf * (NdotL * atten);
-}
-
 float3 EvaluateNightLightsPBR(SceneEnvironment env, float3 worldPos, float3 shadingNormal, float3 viewDir,
                               float3 albedo, float3 F0, float roughness, float metallic, float clearcoat,
                               float clearcoatRoughness, float nightVis)
@@ -518,8 +503,13 @@ float3 EvaluateNightLightsPBR(SceneEnvironment env, float3 worldPos, float3 shad
                 continue;
             }
 
-            lanternSum += EvaluateSingleLanternBrdf(L, NdotL, atten, dist, shadingNormal, viewDir, NdotV, F0, albedo,
-                                                    roughness, metallic, clearcoat, clearcoatRoughness);
+            float lightSinTheta = saturate(11.5 / dist);
+            float effRough = clamp(sqrt(roughness * roughness + 0.5 * lightSinTheta), MinimumRoughness, 1.0);
+            float effCoatRough =
+                clamp(sqrt(clearcoatRoughness * clearcoatRoughness + 0.5 * lightSinTheta), MinimumRoughness, 1.0);
+            float3 brdf = EvaluateDirectLightBrdf(L, NdotL, NdotV, shadingNormal, viewDir, F0, albedo, roughness,
+                                                  effRough, metallic, clearcoat, effCoatRough);
+            lanternSum += brdf * (NdotL * atten);
         }
 
         accumLight = lanternSum * (nightVis * lanternColor);
@@ -546,6 +536,19 @@ float3 ApplyAerialPerspective(float3 color, float distanceValue, SceneEnvironmen
     float3 hazeColor = lerp(env.SkyHorizonColor, env.SkyZenithColor, 0.20) * (env.IsLunarDisk ? 0.80 : 0.85);
 
     return lerp(color, hazeColor, fogAmount);
+}
+
+float3 BlendExteriorSkyFallback(float3 worldPos, float3 reflDir, float3 ddgiIrr, float skyScale, SceneEnvironment env)
+{
+    if (reflDir.y <= 0.03 || IsInsideSanctuaryShell(worldPos))
+    {
+        return ddgiIrr;
+    }
+
+    float skyRefLuma = max(Luminance(lerp(env.SkyHorizonColor, env.SkyZenithColor, 0.5)), 1e-4);
+    float skyOpen = saturate(Luminance(ddgiIrr) / (skyRefLuma * 0.30));
+
+    return max(ddgiIrr, EvaluateSkyAmbient(reflDir, env) * (skyOpen * skyScale));
 }
 
 float3 ShadeSecondaryHit(GeometryHit hit, float3 rayDir, float hitDistance, bool includeEmissiveSpecular,
@@ -644,8 +647,11 @@ float3 ShadeSecondaryHit(GeometryHit hit, float3 rayDir, float hitDistance, bool
 
     float NdotV = saturate(dot(normal, viewDir));
     float3 F = FresnelSchlick(NdotV, F0);
+    float3 envSpec = EvaluateEnvBrdf(F0, roughness, metallic, NdotV);
+    float coatSpec =
+        clearcoat > 0.0 ? EvaluateEnvBrdf(float3(0.04), clearcoatRoughness, 0.0, NdotV).r * clearcoat : 0.0;
+    float3 kd = saturate(1.0 - envSpec) * (1.0 - metallic) * (1.0 - coatSpec);
     float Fc = clearcoat > 0.0 ? (0.04 + 0.96 * pow(1.0 - NdotV, 5.0)) * clearcoat : 0.0;
-    float3 kd = (1.0 - F) * (1.0 - metallic) * (1.0 - Fc * 0.5);
     bool hasDiffuse = any(kd * surfaceAlbedo > 1e-4);
 
     float3 ceilingDirect = 0.0;
@@ -692,17 +698,10 @@ float3 ShadeSecondaryHit(GeometryHit hit, float3 rayDir, float hitDistance, bool
         float3 envDir = normalize(lerp(reflDir, normal, effEnvRough * effEnvRough));
         float3 envIrr = SampleDDGIIrradiance(hit.Position, envDir, viewDir, env, irradianceAtlas, distanceAtlas,
                                              probeOffsets, linearSampler);
-        float3 envSky =
-            envDir.y > 0.03 && !IsInsideSanctuaryShell(hit.Position) ? EvaluateSkyAmbient(reflDir, env) : 0.0;
-        float3 envRadiance = max(envIrr, envSky * 0.72);
+        float3 envRadiance = BlendExteriorSkyFallback(hit.Position, reflDir, envIrr, 0.72, env);
 
-        float3 coatAlbedo = clearcoat > 0.0
-                                ? EstimateEnvSpecularAlbedo(float3(0.04, 0.04, 0.04), clearcoatRoughness, NdotV) *
-                                      clearcoat
-                                : 0.0;
-        float3 baseAlbedo =
-            (metallic > 0.15 || hit.MaterialId == WaterMaterialId) ? EstimateEnvSpecularAlbedo(F0, roughness, NdotV)
-                                                                   : 0.0;
+        float3 coatAlbedo = float3(coatSpec);
+        float3 baseAlbedo = (metallic > 0.15 || hit.MaterialId == WaterMaterialId) ? envSpec : 0.0;
         float3 specScale = baseAlbedo * (1.0 - coatAlbedo.r) + coatAlbedo;
         color += envRadiance * specScale;
     }
@@ -797,10 +796,7 @@ float3 TraceGlassRefraction(float3 entryPos, float3 frontNormal, float3 incident
                 float3 intReflDir = reflect(currDir, exitNormal);
                 float3 intEnv = SampleDDGIIrradiance(hit.Position, intReflDir, -currDir, env, irradianceAtlas,
                                                      distanceAtlas, probeOffsets, linearSampler);
-                if (!IsInsideSanctuaryShell(hit.Position))
-                {
-                    intEnv = max(intEnv, EvaluateSkyAmbient(intReflDir, env));
-                }
+                intEnv = BlendExteriorSkyFallback(hit.Position, intReflDir, intEnv, 1.0, env);
 
                 internalReflection = transmittance * internalFresnel * intEnv;
                 transmittance *= 1.0 - internalFresnel;
@@ -808,6 +804,11 @@ float3 TraceGlassRefraction(float3 entryPos, float3 frontNormal, float3 incident
 
             currDir = refractedExit;
             insideGlass = !insideGlass;
+            if (insideGlass)
+            {
+                absorbCoeff = max(1.0 - hitMat.Albedo, 0.01) * 0.014;
+            }
+
             stepOrigin = hit.Position - exitGeo * RayOffset;
         }
     }
@@ -839,5 +840,5 @@ float3 TraceGlassRefraction(float3 entryPos, float3 frontNormal, float3 incident
                                                                       probeOffsets, linearSampler);
     }
 
-    return internalReflection + transmittance * EvaluateSkyFull(currDir, env);
+    return internalReflection + transmittance * EvaluateSky(currDir, env);
 }

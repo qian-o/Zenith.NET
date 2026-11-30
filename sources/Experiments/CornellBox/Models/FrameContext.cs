@@ -14,13 +14,7 @@ internal readonly struct FrameContext
 
     public Matrix4x4 PreviousViewProjection { get; init; }
 
-    public Matrix4x4 JitteredViewProjection { get; init; }
-
-    public Matrix4x4 InverseView { get; init; }
-
-    public Matrix4x4 InverseProjection { get; init; }
-
-    public Matrix4x4 InverseJitteredProjection { get; init; }
+    public Matrix4x4 InverseViewProjection { get; init; }
 
     public Matrix4x4 InverseJitteredViewProjection { get; init; }
 
@@ -35,6 +29,10 @@ internal readonly struct FrameContext
     public Vector2 JitterDelta { get; init; }
 
     public Vector2 PreviousJitterUV { get; init; }
+
+    public Vector2 ClipJitter { get; init; }
+
+    public float PixelFootprintScale { get; init; }
 
     public float DeltaTimeInSeconds { get; init; }
 
@@ -69,26 +67,12 @@ internal readonly struct FrameContext
         Vector2 inverseRenderSize = new(1.0f / renderWidth, 1.0f / renderHeight);
         Vector2 jitterDelta = (jitterOffset - effectivePreviousJitterOffset) * inverseRenderSize;
         Vector2 previousJitterUV = effectivePreviousJitterOffset * inverseRenderSize;
+        Vector2 clipJitter = isUpscalingEnabled ? new(-2.0f * jitterOffset.X * inverseRenderSize.X, 2.0f * jitterOffset.Y * inverseRenderSize.Y) : Vector2.Zero;
+        float pixelFootprintScale = 2.0f / (MathF.Abs(projection.M22) * Math.Max(renderHeight, 1u));
 
-        Matrix4x4.Invert(view, out Matrix4x4 inverseView);
-        Matrix4x4.Invert(projection, out Matrix4x4 inverseProjection);
+        Matrix4x4.Invert(viewProjection, out Matrix4x4 inverseViewProjection);
 
-        Matrix4x4 jitteredViewProjection;
-        Matrix4x4 inverseJitteredProjection;
-
-        if (isUpscalingEnabled)
-        {
-            Matrix4x4 jitteredProjection = UpscalingHelper.JitterProjection(projection, jitterOffset, renderWidth, renderHeight);
-            jitteredViewProjection = view * jitteredProjection;
-            Matrix4x4.Invert(jitteredProjection, out inverseJitteredProjection);
-        }
-        else
-        {
-            jitteredViewProjection = viewProjection;
-            inverseJitteredProjection = inverseProjection;
-        }
-
-        Matrix4x4.Invert(jitteredViewProjection, out Matrix4x4 inverseJitteredViewProjection);
+        Matrix4x4 inverseJitteredViewProjection = isUpscalingEnabled ? Matrix4x4.CreateTranslation(-clipJitter.X, -clipJitter.Y, 0.0f) * inverseViewProjection : inverseViewProjection;
 
         return new()
         {
@@ -96,10 +80,7 @@ internal readonly struct FrameContext
             Projection = projection,
             ViewProjection = viewProjection,
             PreviousViewProjection = effectivePreviousViewProjection,
-            JitteredViewProjection = jitteredViewProjection,
-            InverseView = inverseView,
-            InverseProjection = inverseProjection,
-            InverseJitteredProjection = inverseJitteredProjection,
+            InverseViewProjection = inverseViewProjection,
             InverseJitteredViewProjection = inverseJitteredViewProjection,
             Environment = environment,
             CameraPosition = camera.Position,
@@ -107,6 +88,8 @@ internal readonly struct FrameContext
             JitterOffset = jitterOffset,
             JitterDelta = jitterDelta,
             PreviousJitterUV = previousJitterUV,
+            ClipJitter = clipJitter,
+            PixelFootprintScale = pixelFootprintScale,
             DeltaTimeInSeconds = deltaTimeInSeconds,
             FrameIndex = frameIndex,
             Reset = reset,

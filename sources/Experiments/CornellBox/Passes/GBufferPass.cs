@@ -128,13 +128,11 @@ internal unsafe class GBufferPass : DisposableObject
 
         GBufferConstants baseConstants = new()
         {
-            JitteredViewProjection = frame.JitteredViewProjection,
             ViewProjection = frame.ViewProjection,
             PreviousViewProjection = frame.PreviousViewProjection,
-            InverseView = frame.InverseView,
-            InverseJitteredProjection = frame.InverseJitteredProjection,
-            InverseProjection = frame.InverseProjection,
+            InverseViewProjection = frame.InverseViewProjection,
             CameraPosition = frame.CameraPosition,
+            ClipJitter = frame.ClipJitter,
             ElapsedSeconds = frame.Environment.ElapsedSeconds,
             Materials = scene.Materials,
             Instances = scene.Instances,
@@ -388,42 +386,36 @@ internal unsafe class GBufferPass : DisposableObject
     }
 }
 
-[StructLayout(LayoutKind.Explicit, Size = 512)]
+[StructLayout(LayoutKind.Explicit, Size = 256)]
 file struct GBufferConstants
 {
     [FieldOffset(0)]
-    public Matrix4x4 JitteredViewProjection;
-
-    [FieldOffset(64)]
     public Matrix4x4 ViewProjection;
 
-    [FieldOffset(128)]
+    [FieldOffset(64)]
     public Matrix4x4 PreviousViewProjection;
 
+    [FieldOffset(128)]
+    public Matrix4x4 InverseViewProjection;
+
     [FieldOffset(192)]
-    public Matrix4x4 InverseView;
-
-    [FieldOffset(256)]
-    public Matrix4x4 InverseJitteredProjection;
-
-    [FieldOffset(320)]
-    public Matrix4x4 InverseProjection;
-
-    [FieldOffset(384)]
     public Vector3 CameraPosition;
 
-    [FieldOffset(396)]
+    [FieldOffset(204)]
     public uint BaseInstance;
 
-    [FieldOffset(400)]
+    [FieldOffset(208)]
+    public Vector2 ClipJitter;
+
+    [FieldOffset(216)]
     public float ElapsedSeconds;
 
-    [FieldOffset(416)]
+    [FieldOffset(224)]
     public ResourceHandle Materials;
 
-    [FieldOffset(424)]
+    [FieldOffset(232)]
     public ResourceHandle Instances;
 
-    [FieldOffset(432)]
+    [FieldOffset(240)]
     public ResourceHandle StaticDepth;
 }

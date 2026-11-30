@@ -2,21 +2,15 @@
 
 struct GBufferConstants
 {
-    float4x4 JitteredViewProjection;
-
     float4x4 ViewProjection;
 
     float4x4 PreviousViewProjection;
 
-    float4x4 InverseView;
-
-    float4x4 InverseJitteredProjection;
-
-    float4x4 InverseProjection;
+    float4x4 InverseViewProjection;
 
     private float4 CameraPositionAndBaseInstance;
 
-    private float4 Timing;
+    private float4 ClipJitterAndTiming;
 
     DescriptorHandle<StructuredBuffer<SceneMaterial>> Materials;
 
@@ -38,10 +32,17 @@ struct GBufferConstants
         }
     }
 
+    property float2 ClipJitter
+    {
+        get {
+            return ClipJitterAndTiming.xy;
+        }
+    }
+
     property float ElapsedSeconds
     {
         get {
-            return Timing.x;
+            return ClipJitterAndTiming.z;
         }
     }
 };
@@ -114,7 +115,8 @@ SkyVSOutput SkyVS(uint vertexId: SV_VertexID)
 [shader("fragment")]
 GBufferFSOutput SkyMotionFS(SkyVSOutput input)
 {
-    float3 direction = GetCameraRayDirection(input.UV, gBuffer.InverseJitteredProjection, gBuffer.InverseView);
+    float3 direction = GetCameraRayDirection(input.UV - gBuffer.ClipJitter * float2(0.5, -0.5),
+                                             gBuffer.InverseViewProjection, gBuffer.CameraPosition);
     float4 currentClip = mul(float4(direction, 0.0), gBuffer.ViewProjection);
     float4 previousClip = mul(float4(direction, 0.0), gBuffer.PreviousViewProjection);
 
@@ -135,18 +137,20 @@ MeshVSOutput MainVS(MeshVSInput input, uint instanceId: SV_InstanceID)
     float3 localNormal = input.NormalAndMaterial.xyz;
 
     float4 worldPos = mul(float4(localPos, 1.0), instance.ObjectToWorld);
-    float4 previousWorldPos = mul(float4(localPos, 1.0), instance.PreviousObjectToWorld);
+    float4 previousWorldPos =
+        instance.IsDynamic != 0u ? mul(float4(localPos, 1.0), instance.PreviousObjectToWorld) : worldPos;
     float3 worldNormal = normalize(mul(float4(localNormal, 0.0), instance.ObjectToWorld).xyz);
 
+    float4 currentClip = mul(worldPos, gBuffer.ViewProjection);
     float3 worldDelta = worldPos.xyz - previousWorldPos.xyz;
 
     MeshVSOutput output;
-    output.Position = mul(worldPos, gBuffer.JitteredViewProjection);
+    output.Position = float4(currentClip.xy + gBuffer.ClipJitter * currentClip.w, currentClip.zw);
     output.WorldPosition = worldPos.xyz;
     output.WorldNormal = worldNormal;
     output.ObjectPosition = localPos;
     output.ObjectNormal = localNormal;
-    output.CurrentClip = mul(worldPos, gBuffer.ViewProjection);
+    output.CurrentClip = currentClip;
     output.PreviousClip = mul(previousWorldPos, gBuffer.PreviousViewProjection);
     output.MaterialId =
         instance.MaterialOverride != InvalidIndex ? instance.MaterialOverride : asuint(input.NormalAndMaterial.w);
@@ -173,14 +177,16 @@ GBufferFSOutput MainFS(MeshVSOutput input)
     float3 dpObj = fwidth(input.ObjectPosition);
     float3 dpWorld = fwidth(input.WorldPosition);
     float waterFootprint = max(dpWorld.x, dpWorld.z);
-    float detailFade = input.MaterialId == WaterMaterialId ? 1.0
-                                                           : saturate(1.0 - max(dpObj.x, max(dpObj.y, dpObj.z)) * 0.25);
+    float worldFootprint = max(dpWorld.x, max(dpWorld.y, dpWorld.z));
+    float detailFade = input.MaterialId == WaterMaterialId ? 1.0 : saturate(1.0 - worldFootprint * 0.25);
 
     if (material.PatternType != PatternSolid)
     {
-        float3 dp = dpObj / max(material.PatternScale, 0.001);
-        float fw = clamp(max(dp.x, max(dp.y, dp.z)), 1e-4, 0.5);
-        EvaluateProceduralPattern(material, input.ObjectPosition, objectNormal, float2(fw, fw), albedo, roughness);
+        float3 an = abs(objectNormal);
+        float2 duv = (an.y >= max(an.x, an.z) ? dpObj.xz : (an.x >= an.z ? dpObj.zy : dpObj.xy)) /
+                     max(material.PatternScale, 0.001);
+        EvaluateProceduralPattern(material, input.ObjectPosition, objectNormal, clamp(duv, 1e-4, 0.5), albedo,
+                                  roughness);
     }
     else
     {
@@ -225,7 +231,7 @@ struct MotionDepthFSOutput
 [shader("fragment")]
 MotionDepthFSOutput SkyMotionDepthFS(SkyVSOutput input)
 {
-    float3 direction = GetCameraRayDirection(input.UV, gBuffer.InverseProjection, gBuffer.InverseView);
+    float3 direction = GetCameraRayDirection(input.UV, gBuffer.InverseViewProjection, gBuffer.CameraPosition);
     float4 currentClip = mul(float4(direction, 0.0), gBuffer.ViewProjection);
     float4 previousClip = mul(float4(direction, 0.0), gBuffer.PreviousViewProjection);
 
@@ -243,7 +249,8 @@ MotionDepthVSOutput MotionDepthVS(PositionVSInput input, uint instanceId: SV_Ins
     float3 localPos = input.Position.xyz;
 
     float4 worldPos = mul(float4(localPos, 1.0), instance.ObjectToWorld);
-    float4 previousWorldPos = mul(float4(localPos, 1.0), instance.PreviousObjectToWorld);
+    float4 previousWorldPos =
+        instance.IsDynamic != 0u ? mul(float4(localPos, 1.0), instance.PreviousObjectToWorld) : worldPos;
     float4 currentClip = mul(worldPos, gBuffer.ViewProjection);
 
     MotionDepthVSOutput output;

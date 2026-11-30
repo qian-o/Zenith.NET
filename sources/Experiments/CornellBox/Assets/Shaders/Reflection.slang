@@ -208,11 +208,6 @@ float EvaluateDirectionalCurvature(uint2 nPixel, float3 worldPos, float3 normal,
     }
 
     float nDeviceDepth = reflection.Depth.Load(int3(nPixel, 0));
-    if (nDeviceDepth >= 0.999999)
-    {
-        return 0.0;
-    }
-
     float2 nUv = (float2(nPixel) + 0.5) / renderSize;
     float3 nWorldPos = ReconstructWorldPosition(nUv, nDeviceDepth, reflection.InverseJitteredViewProjection);
     float3 nNormal = normalize(reflection.NormalAndRoughness.Load(int3(nPixel, 0)).xyz);
@@ -356,10 +351,8 @@ void TraceReflectionCS(uint3 dispatchThreadId: SV_DispatchThreadID)
             float3 reflectedGlass = SampleDDGIIrradiance(
                 rHit.Position, secondaryRefl, -reflDir, reflection.Environment, reflection.IrradianceAtlas,
                 reflection.DistanceAtlas, reflection.ProbeOffsets, reflection.LinearSampler);
-            if (secondaryRefl.y > 0.03 && !IsInsideSanctuaryShell(rHit.Position))
-            {
-                reflectedGlass = max(reflectedGlass, EvaluateSkyAmbient(secondaryRefl, reflection.Environment));
-            }
+            reflectedGlass = BlendExteriorSkyFallback(rHit.Position, secondaryRefl, reflectedGlass, 1.0,
+                                                      reflection.Environment);
 
             tracedRadiance = lerp(refractedGlass, reflectedGlass, rFresnel);
         }
@@ -391,12 +384,13 @@ void TraceReflectionCS(uint3 dispatchThreadId: SV_DispatchThreadID)
     float2 motionVector = reflection.MotionVectors.Load(int3(pixel, 0));
     float2 mvPixels = motionVector * renderSize;
     bool movingDynamic = isDynamic && dot(mvPixels, mvPixels) > 0.0025;
+    float3 virtualVelocity = hitDynamic ? reflect(hitVelocity, normal) : 0.0;
 
     if (hitDynamic)
     {
         float3 virtualNow = worldPos - viewDir * hitDist;
         float4 clipNow = mul(float4(virtualNow, 1.0), reflection.PreviousViewProjection);
-        float4 clipPrev = mul(float4(virtualNow - hitVelocity, 1.0), reflection.PreviousViewProjection);
+        float4 clipPrev = mul(float4(virtualNow - virtualVelocity, 1.0), reflection.PreviousViewProjection);
         if (clipNow.w > 1e-4 && clipPrev.w > 1e-4)
         {
             float2 ndcDelta = (clipPrev.xy / clipPrev.w) - (clipNow.xy / clipNow.w);
@@ -431,7 +425,8 @@ void TraceReflectionCS(uint3 dispatchThreadId: SV_DispatchThreadID)
         {
             float kappa = EstimateConvexCurvature(pixel, worldPos, normal, linearDepth, renderSize);
             float virtualDist = hitDist / (1.0 + 2.0 * kappa * hitDist / max(abs(dot(normal, viewDir)), 0.15));
-            float3 virtualPos = worldPos - viewDir * virtualDist - hitVelocity;
+            float3 virtualPos =
+                worldPos - viewDir * virtualDist - virtualVelocity * (virtualDist / max(hitDist, 1e-4));
             float4 prevVirtualClip = mul(float4(virtualPos, 1.0), reflection.PreviousViewProjection);
             if (prevVirtualClip.w > 1e-4)
             {
@@ -473,6 +468,9 @@ void TraceReflectionCS(uint3 dispatchThreadId: SV_DispatchThreadID)
             {
                 maxHist = min(maxHist, 4.5);
             }
+
+            maxHist = min(maxHist, lerp(16.0, 3.0, saturate(prevMeta.y * 1.5)));
+            reflDynamicReactivity = max(reflDynamicReactivity, prevMeta.y * 0.55);
 
             histLen = min(prevMeta.x + 1.0, maxHist);
             float alpha = 1.0 / histLen;
@@ -544,8 +542,7 @@ void FilterReflectionCS(uint3 dispatchThreadId: SV_DispatchThreadID)
 
     float histLen = reflection.PreviousHistoryMetadata.Load(int3(pixel, 0)).x;
     float2 uv = (float2(pixel) + 0.5) / float2(reflection.Width, reflection.Height);
-    float3 rayDir = normalize(
-        ReconstructWorldPosition(uv, 0.5, reflection.InverseJitteredViewProjection) - reflection.CameraPosition);
+    float3 rayDir = GetCameraRayDirection(uv, reflection.InverseJitteredViewProjection, reflection.CameraPosition);
     float slopeFactor = clamp(1.0 / max(abs(dot(centerNormal, rayDir)), 0.16), 1.0, 5.0);
     float depthScale = max(centerDepth * 0.012 * slopeFactor * float(step), 1.0);
     float centerLogLuma = log2(1.0 + max(Luminance(centerValue.rgb), 0.0));
@@ -575,6 +572,11 @@ void FilterReflectionCS(uint3 dispatchThreadId: SV_DispatchThreadID)
 
             float4 sampleAlbedoMat = reflection.AlbedoAndMaterial.Load(int3(samplePixel, 0));
             uint sampleMatId = DecodeMaterialId(sampleAlbedoMat.a);
+            if ((sampleMatId == WaterMaterialId) != (materialId == WaterMaterialId))
+            {
+                continue;
+            }
+
             SceneMaterial sampleMat = reflection.Materials[sampleMatId];
             if (sampleMat.Transmission > 0.5)
             {

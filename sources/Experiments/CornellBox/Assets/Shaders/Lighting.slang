@@ -7,10 +7,6 @@ struct LightingConstants
 {
     float4x4 InverseJitteredViewProjection;
 
-    float4x4 InverseJitteredProjection;
-
-    float4x4 InverseView;
-
     private float4 CameraPositionAndFlags;
 
     private float4 RenderConfig;
@@ -77,13 +73,28 @@ struct LightingConstants
             return RenderConfig.xy;
         }
     }
+
+    property float PixelFootprintScale
+    {
+        get {
+            return RenderConfig.z;
+        }
+    }
 };
 
 ConstantBuffer<LightingConstants> lighting;
 
-static const float3 EmeraldUrnCapsuleA = float3(-548.0, 106.0, 425.0);
-static const float3 EmeraldUrnCapsuleB = float3(-548.0, 224.0, 425.0);
+static const float3 EmeraldUrnCapsuleA = float3(-548.0, 125.2, 425.0);
+static const float3 EmeraldUrnCapsuleB = float3(-548.0, 207.6, 425.0);
 static const float EmeraldUrnCapsuleRadius = 38.0;
+
+static const float AstrolabeCrystalRadius = 20.5;
+
+static const float3 EastPrismCapsuleA = float3(548.0, 54.8, -364.0);
+static const float3 EastPrismCapsuleB = float3(548.0, 104.8, -364.0);
+static const float3 WestPrismCapsuleA = float3(-548.0, 54.8, -364.0);
+static const float3 WestPrismCapsuleB = float3(-548.0, 104.8, -364.0);
+static const float ForecourtPrismRadius = 19.0;
 
 float3 ClosestPointOnSegmentToRay(float3 origin, float3 dir, float3 segA, float3 segB)
 {
@@ -99,34 +110,55 @@ float3 ClosestPointOnSegmentToRay(float3 origin, float3 dir, float3 segA, float3
     return segA + v * s;
 }
 
-float ComputeRefractiveSunTransmittance(float3 lightDir, float3 worldPos)
+float EvaluateCapsuleSunTransmittance(float3 lightDir, float3 worldPos, float3 segA, float3 segB, float radius)
 {
+    float3 lensCenter = ClosestPointOnSegmentToRay(worldPos, lightDir, segA, segB);
+    float3 toLens = lensCenter - worldPos;
+    float lensProj = dot(toLens, lightDir);
+    if (lensProj > 2.0)
+    {
+        float perpSq = max(dot(toLens, toLens) - lensProj * lensProj, 0.0);
+        float r2 = perpSq / (radius * radius);
+        if (r2 < 1.0)
+        {
+            return lerp(0.22, 1.0, smoothstep(0.06, 0.92, r2));
+        }
+    }
+
+    return 1.0;
+}
+
+float ComputeRefractiveSunTransmittance(float3 lightDir, float3 worldPos, float elapsedSeconds)
+{
+    float eastY = 114.0 + 3.0 * sin(elapsedSeconds * 1.04 + 0.65);
+    float westY = 114.0 + 3.0 * sin(elapsedSeconds * 1.04 + 2.25);
+    float3 eastCrystalA = float3(965.0, eastY - 1.0, -116.0);
+    float3 eastCrystalB = float3(965.0, eastY + 1.0, -116.0);
+    float3 westCrystalA = float3(-965.0, westY - 1.0, -116.0);
+    float3 westCrystalB = float3(-965.0, westY + 1.0, -116.0);
+
     float transmittance = 1.0;
-
-    float3 toSphere = GlassSphereCenter - worldPos;
-    float sphereProj = dot(toSphere, lightDir);
-    if (sphereProj > 2.0)
-    {
-        float perpSq = max(dot(toSphere, toSphere) - sphereProj * sphereProj, 0.0);
-        float r2 = perpSq / (GlassSphereRadius * GlassSphereRadius);
-        if (r2 < 1.0)
-        {
-            transmittance = min(transmittance, lerp(0.22, 1.0, smoothstep(0.06, 0.92, r2)));
-        }
-    }
-
-    float3 urnLens = ClosestPointOnSegmentToRay(worldPos, lightDir, EmeraldUrnCapsuleA, EmeraldUrnCapsuleB);
-    float3 toUrn = urnLens - worldPos;
-    float urnProj = dot(toUrn, lightDir);
-    if (urnProj > 2.0)
-    {
-        float perpSq = max(dot(toUrn, toUrn) - urnProj * urnProj, 0.0);
-        float r2 = perpSq / (EmeraldUrnCapsuleRadius * EmeraldUrnCapsuleRadius);
-        if (r2 < 1.0)
-        {
-            transmittance = min(transmittance, lerp(0.22, 1.0, smoothstep(0.06, 0.92, r2)));
-        }
-    }
+    transmittance = min(
+        transmittance,
+        EvaluateCapsuleSunTransmittance(lightDir, worldPos, GlassSphereCenter, GlassSphereCenter, GlassSphereRadius));
+    transmittance = min(
+        transmittance,
+        EvaluateCapsuleSunTransmittance(lightDir, worldPos, EmeraldUrnCapsuleA, EmeraldUrnCapsuleB,
+                                        EmeraldUrnCapsuleRadius));
+    transmittance = min(
+        transmittance,
+        EvaluateCapsuleSunTransmittance(lightDir, worldPos, eastCrystalA, eastCrystalB, AstrolabeCrystalRadius));
+    transmittance = min(
+        transmittance,
+        EvaluateCapsuleSunTransmittance(lightDir, worldPos, westCrystalA, westCrystalB, AstrolabeCrystalRadius));
+    transmittance = min(
+        transmittance,
+        EvaluateCapsuleSunTransmittance(lightDir, worldPos, EastPrismCapsuleA, EastPrismCapsuleB,
+                                        ForecourtPrismRadius));
+    transmittance = min(
+        transmittance,
+        EvaluateCapsuleSunTransmittance(lightDir, worldPos, WestPrismCapsuleA, WestPrismCapsuleB,
+                                        ForecourtPrismRadius));
 
     return transmittance;
 }
@@ -185,13 +217,37 @@ float3 EvaluateGlassCaustics(SceneEnvironment env, float3 worldPos, float3 norma
     {
         float3 keyDir = env.KeyLightDirection;
         float3 sunIrr = env.KeyLightIrradiance * (sunVis * InvPI);
+        float eastY = 114.0 + 3.0 * sin(env.ElapsedSeconds * 1.04 + 0.65);
+        float westY = 114.0 + 3.0 * sin(env.ElapsedSeconds * 1.04 + 2.25);
+        float3 eastCrystalA = float3(965.0, eastY - 1.0, -116.0);
+        float3 eastCrystalB = float3(965.0, eastY + 1.0, -116.0);
+        float3 westCrystalA = float3(-965.0, westY - 1.0, -116.0);
+        float3 westCrystalB = float3(-965.0, westY + 1.0, -116.0);
+
         float3 urnLens = ClosestPointOnSegmentToRay(worldPos, keyDir, EmeraldUrnCapsuleA, EmeraldUrnCapsuleB);
+        float3 eastCrystalLens = ClosestPointOnSegmentToRay(worldPos, keyDir, eastCrystalA, eastCrystalB);
+        float3 westCrystalLens = ClosestPointOnSegmentToRay(worldPos, keyDir, westCrystalA, westCrystalB);
+        float3 eastPrismLens = ClosestPointOnSegmentToRay(worldPos, keyDir, EastPrismCapsuleA, EastPrismCapsuleB);
+        float3 westPrismLens = ClosestPointOnSegmentToRay(worldPos, keyDir, WestPrismCapsuleA, WestPrismCapsuleB);
+
         causticIrradiance +=
             EvaluateSphereLensCaustic(keyDir, worldPos, normal, GlassSphereCenter, GlassSphereRadius,
                                       float3(0.98, 0.99, 1.02), sunIrr, 2.50, 0.54, 8.0, 24.0, 140.0, 360.0);
         causticIrradiance +=
             EvaluateSphereLensCaustic(keyDir, worldPos, normal, urnLens, EmeraldUrnCapsuleRadius,
                                       float3(0.36, 0.94, 0.64), sunIrr, 2.30, 0.58, 6.0, 22.0, 180.0, 380.0);
+        causticIrradiance +=
+            EvaluateSphereLensCaustic(keyDir, worldPos, normal, eastCrystalLens, AstrolabeCrystalRadius,
+                                      float3(0.98, 0.99, 1.02), sunIrr, 2.15, 0.48, 6.0, 20.0, 120.0, 260.0);
+        causticIrradiance +=
+            EvaluateSphereLensCaustic(keyDir, worldPos, normal, westCrystalLens, AstrolabeCrystalRadius,
+                                      float3(0.36, 0.94, 0.64), sunIrr, 2.15, 0.48, 6.0, 20.0, 120.0, 260.0);
+        causticIrradiance +=
+            EvaluateSphereLensCaustic(keyDir, worldPos, normal, eastPrismLens, ForecourtPrismRadius,
+                                      float3(0.36, 0.94, 0.64), sunIrr, 2.20, 0.50, 6.0, 18.0, 110.0, 240.0);
+        causticIrradiance +=
+            EvaluateSphereLensCaustic(keyDir, worldPos, normal, westPrismLens, ForecourtPrismRadius,
+                                      float3(0.98, 0.99, 1.02), sunIrr, 2.20, 0.50, 6.0, 18.0, 110.0, 240.0);
     }
 
     return diffuseReflectance * causticIrradiance;
@@ -220,27 +276,29 @@ float3 EvaluateWaterSubsurface(SceneEnvironment env, float3 worldPos, float3 nor
 }
 
 float3 ShadeOpaqueSurface(uint materialId, float3 position, float3 shadingNormal, float3 viewDir,
-                          float pixelFootprint, float3 albedo, float roughness, SceneMaterial material, float sunVis,
-                          float areaVis, float waterSunVis, float ao, float nightVis, out float3 outDdgiIrradiance)
+                          float pixelFootprint, float3 albedo, float roughness, SceneMaterial material, float3 F0,
+                          float3 envBaseSpec, float envCoatSpecScalar, float sunVis, float areaVis, float waterSunVis,
+                          float ao, float nightVis, out float3 outDdgiIrradiance)
 {
     float metallic = saturate(material.Metallic);
     float clearcoat = saturate(material.Clearcoat);
     float clearcoatRoughness = max(material.ClearcoatRoughness, MinimumRoughness);
-    float3 F0 = lerp(ComputeDielectricF0(material.Ior), albedo, metallic);
     bool isPrimaryWater = materialId == WaterMaterialId;
     float3 surfaceAlbedo = isPrimaryWater ? 0.0 : albedo;
 
-    float sunSpecScale = ComputeRefractiveSunTransmittance(lighting.Environment.KeyLightDirection, position);
-    float3 sunDirect = sunVis > 0.0
-                           ? EvaluateDirectSunPBR(lighting.Environment, surfaceAlbedo, F0, roughness, metallic,
-                                                  clearcoat, clearcoatRoughness, shadingNormal, viewDir, sunSpecScale) *
-                                 sunVis
-                           : 0.0;
+    float3 sunDirect = 0.0;
+    if (sunVis > 0.0 && dot(shadingNormal, lighting.Environment.KeyLightDirection) > 0.0)
+    {
+        float sunSpecScale = ComputeRefractiveSunTransmittance(lighting.Environment.KeyLightDirection, position,
+                                                               lighting.Environment.ElapsedSeconds);
+        sunDirect = EvaluateDirectSunPBR(lighting.Environment, surfaceAlbedo, F0, roughness, metallic, clearcoat,
+                                         clearcoatRoughness, shadingNormal, viewDir, sunSpecScale) *
+                    sunVis;
+    }
 
     float NdotV = saturate(dot(shadingNormal, viewDir));
     float3 F = FresnelSchlick(NdotV, F0);
-    float Fc = clearcoat > 0.0 ? (0.04 + 0.96 * pow(1.0 - NdotV, 5.0)) * clearcoat : 0.0;
-    float3 kd = (1.0 - F) * (1.0 - metallic) * (1.0 - Fc * 0.5);
+    float3 kd = saturate(1.0 - envBaseSpec) * (1.0 - metallic) * (1.0 - envCoatSpecScalar);
     bool hasDiffuse = any(kd * surfaceAlbedo > 1e-4);
 
     float3 ceilingDiffuse = (hasDiffuse && areaVis > 0.0)
@@ -447,8 +505,8 @@ void LightingCS(uint3 dispatchThreadId: SV_DispatchThreadID)
 
     if (deviceDepth >= 0.999999)
     {
-        float3 rayDir = GetCameraRayDirection(uv, lighting.InverseJitteredProjection, lighting.InverseView);
-        float3 skyColor = min(EvaluateSkyFull(rayDir, lighting.Environment), float3(32.0));
+        float3 rayDir = GetCameraRayDirection(uv, lighting.InverseJitteredViewProjection, lighting.CameraPosition);
+        float3 skyColor = min(EvaluateSky(rayDir, lighting.Environment), float3(32.0));
         lighting.Color.Store(pixel, float4(skyColor, 1.0));
 
         if ((lighting.Flags & FlagHasReactiveMask) != 0u)
@@ -479,7 +537,8 @@ void LightingCS(uint3 dispatchThreadId: SV_DispatchThreadID)
         (computeReactive || material.Transmission > 0.5) ? lighting.MotionVectors.Load(int3(pixel, 0)) : 0.0;
     float pixelSpeed = length(motionVector * lighting.RenderSize);
     float reactivity = computeReactive ? EvaluateReactivity(pixel, motionVector, linearDepth, isDynamic) : 0.0;
-    if (computeReactive && !lighting.Environment.IsPaused && pixelSpeed < 0.25 && material.Transmission <= 0.5)
+    if (computeReactive && (lighting.Flags & FlagReset) == 0u && !lighting.Environment.IsPaused && pixelSpeed < 0.25 &&
+        material.Transmission <= 0.5)
     {
         float lightHist = lighting.ShadowHistoryLength.Load(int3(pixel, 0)).y;
         reactivity = max(reactivity, (1.0 - saturate((lightHist - 1.0) / 3.5)) * 0.42);
@@ -516,60 +575,37 @@ void LightingCS(uint3 dispatchThreadId: SV_DispatchThreadID)
     float traceRoughness =
         ComputeDominantReflectionRoughness(material, effectiveRoughness, clearcoatRoughness, usesClearcoatLobe);
 
-    float pixelFootprint =
-        ComputePixelFootprint(linearDepth, lighting.InverseJitteredProjection, lighting.RenderSize.y);
-    float3 ddgiIrradiance;
-    float3 directAndDiffuse = ShadeOpaqueSurface(materialId, worldPos, normal, viewDir, pixelFootprint, albedo,
-                                                 baseRoughness, material, sunVis, areaVis, waterSunVis, ao, nightVis,
-                                                 ddgiIrradiance);
-
+    float pixelFootprint = linearDepth * lighting.PixelFootprintScale;
     float NdotV = saturate(dot(normal, viewDir));
     float3 F0 = lerp(ComputeDielectricF0(material.Ior), albedo, metallic);
-    float3 envBaseSpec = EstimateEnvSpecularAlbedo(F0, baseRoughness, NdotV);
-    envBaseSpec *= 1.0 + F0 * saturate(1.0 / max(envBaseSpec, 0.04) - 1.0) * (metallic * 0.35);
+    float3 envBaseSpec = EvaluateEnvBrdf(F0, baseRoughness, metallic, NdotV);
     float3 envCoatSpec =
-        clearcoat > 0.0 ? EstimateEnvSpecularAlbedo(float3(0.04, 0.04, 0.04), clearcoatRoughness, NdotV) * clearcoat
-                        : 0.0;
+        clearcoat > 0.0 ? EvaluateEnvBrdf(float3(0.04), clearcoatRoughness, 0.0, NdotV) * clearcoat : 0.0;
     float3 totalSpecAlbedo = envBaseSpec * (1.0 - envCoatSpec.r) + envCoatSpec;
 
-    float3 reflDir = reflect(-viewDir, normal);
-    float3 roughSpecDir = normalize(lerp(reflDir, normal, baseRoughness * baseRoughness));
-    float3 roughSpecIrr =
-        baseRoughness < 0.85
-            ? SampleDDGIIrradiance(worldPos, roughSpecDir, viewDir, lighting.Environment, lighting.IrradianceAtlas,
-                                   lighting.DistanceAtlas, lighting.ProbeOffsets, lighting.LinearSampler)
-            : ddgiIrradiance;
+    float3 ddgiIrradiance;
+    float3 directAndDiffuse = ShadeOpaqueSurface(materialId, worldPos, normal, viewDir, pixelFootprint, albedo,
+                                                 baseRoughness, material, F0, envBaseSpec, envCoatSpec.r, sunVis,
+                                                 areaVis, waterSunVis, ao, nightVis, ddgiIrradiance);
 
     float4 reflSample = lighting.Reflection.Load(int3(pixel, 0));
     float2 reflMeta = lighting.ReflectionMetadata.Load(int3(pixel, 0));
     float rayWeight = 1.0 - smoothstep(0.42, MaxReflectionRoughness, traceRoughness);
+    float baseRayCoverage = usesClearcoatLobe ? (1.0 - smoothstep(0.18, 0.42, baseRoughness)) * rayWeight : rayWeight;
+    float coatRayCoverage = clearcoat > 0.0 ? rayWeight : 0.0;
 
-    float3 baseEnv = roughSpecIrr;
-    float3 coatEnv = ddgiIrradiance;
-    float baseRayCoverage = 0.0;
-    float coatRayCoverage = 0.0;
-
-    if (rayWeight > 0.001)
+    float3 roughSpecIrr = ddgiIrradiance;
+    if (baseRayCoverage < 0.999 && baseRoughness < 0.85)
     {
-        if (usesClearcoatLobe)
-        {
-            coatEnv = lerp(ddgiIrradiance, reflSample.rgb, rayWeight);
-            coatRayCoverage = rayWeight;
-            float baseBlend = (1.0 - smoothstep(0.18, 0.42, baseRoughness)) * rayWeight;
-            baseEnv = lerp(roughSpecIrr, reflSample.rgb, baseBlend);
-            baseRayCoverage = baseBlend;
-        }
-        else
-        {
-            baseEnv = lerp(roughSpecIrr, reflSample.rgb, rayWeight);
-            baseRayCoverage = rayWeight;
-            if (clearcoat > 0.0)
-            {
-                coatEnv = lerp(ddgiIrradiance, reflSample.rgb, rayWeight);
-                coatRayCoverage = rayWeight;
-            }
-        }
+        float3 reflDir = reflect(-viewDir, normal);
+        float3 roughSpecDir = normalize(lerp(reflDir, normal, baseRoughness * baseRoughness));
+        roughSpecIrr = SampleDDGIIrradiance(worldPos, roughSpecDir, viewDir, lighting.Environment,
+                                            lighting.IrradianceAtlas, lighting.DistanceAtlas, lighting.ProbeOffsets,
+                                            lighting.LinearSampler);
     }
+
+    float3 baseEnv = lerp(roughSpecIrr, reflSample.rgb, baseRayCoverage);
+    float3 coatEnv = lerp(ddgiIrradiance, reflSample.rgb, coatRayCoverage);
 
     float baseAreaScale = areaVis * (1.0 - baseRayCoverage);
     float coatAreaScale = areaVis * (1.0 - coatRayCoverage);

@@ -95,10 +95,8 @@ float3 SoftThreshold(float3 color, float threshold, float knee)
     return clamped * max(contribution, 0.0);
 }
 
-float KarisWeight(float3 boxAverage, float threshold)
+float KarisWeight(float3 boxAverage, float exposureScale)
 {
-    float exposureScale = 1.30 / max(threshold, 1e-4);
-
     return 1.0 / (1.0 + Luminance(boxAverage) * exposureScale);
 }
 
@@ -150,11 +148,12 @@ void BloomDownsampleCS(uint3 dispatchThreadId: SV_DispatchThreadID)
     float3 result;
     if ((output.Flags & FlagFirstMip) != 0u)
     {
-        float wCenter = 0.500 * KarisWeight(grpCenter, output.ParameterA);
-        float wTL = 0.125 * KarisWeight(grpTL, output.ParameterA);
-        float wTR = 0.125 * KarisWeight(grpTR, output.ParameterA);
-        float wBL = 0.125 * KarisWeight(grpBL, output.ParameterA);
-        float wBR = 0.125 * KarisWeight(grpBR, output.ParameterA);
+        float exposureScale = 1.30 / max(output.ParameterA, 1e-4);
+        float wCenter = 0.500 * KarisWeight(grpCenter, exposureScale);
+        float wTL = 0.125 * KarisWeight(grpTL, exposureScale);
+        float wTR = 0.125 * KarisWeight(grpTR, exposureScale);
+        float wBL = 0.125 * KarisWeight(grpBL, exposureScale);
+        float wBR = 0.125 * KarisWeight(grpBR, exposureScale);
         float wSum = max(wCenter + wTL + wTR + wBL + wBR, 1e-5);
         result = (grpCenter * wCenter + grpTL * wTL + grpTR * wTR + grpBL * wBL + grpBR * wBR) / wSum;
 
@@ -166,9 +165,10 @@ void BloomDownsampleCS(uint3 dispatchThreadId: SV_DispatchThreadID)
             {
                 float3 boxMin = min(grpCenter, min(min(grpTL, grpTR), min(grpBL, grpBR)));
                 float3 boxMax = max(grpCenter, max(max(grpTL, grpTR), max(grpBL, grpBR)));
+                float3 upperBound = min(boxMax * 1.08, result * 1.45 + 0.04);
                 float3 prevBloom = max(output.SecondaryTexture.SampleLevel(output.LinearSampler, prevUv, 0).rgb, 0.0);
-                float3 clampedPrev = clamp(prevBloom, boxMin * 0.80, boxMax * 1.15);
-                result = lerp(result, clampedPrev, 0.85);
+                float3 clampedPrev = clamp(prevBloom, min(boxMin * 0.80, upperBound), upperBound);
+                result = lerp(result, clampedPrev, 0.68);
             }
         }
     }

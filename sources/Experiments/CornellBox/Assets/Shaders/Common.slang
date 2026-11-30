@@ -13,12 +13,10 @@ static const uint DarkBronzeMaterialId = 4u;
 static const uint BrushedGoldMaterialId = 6u;
 static const uint CeilingLightMaterialId = 14u;
 static const uint LimestoneMaterialId = 18u;
-static const uint TerracottaMaterialId = 19u;
-static const uint FoliageMaterialId = 20u;
-static const uint WaterMaterialId = 21u;
-static const uint LanternCoreMaterialId = 22u;
-static const uint RecessedStripMaterialId = 23u;
-static const uint MaxMaterialId = 24u;
+static const uint WaterMaterialId = 19u;
+static const uint LanternCoreMaterialId = 20u;
+static const uint RecessedStripMaterialId = 21u;
+static const uint MaxMaterialId = 22u;
 
 static const float3 GlassSphereCenter = float3(-168.0, 190.0, 195.0);
 static const float GlassSphereRadius = 48.0;
@@ -31,6 +29,7 @@ static const uint PatternMarble = 4u;
 static const uint PatternFluted = 5u;
 
 static const float3 CeilingLightCenter = float3(0.0, 553.5, 275.0);
+static const float CeilingLightSurfaceY = 554.8;
 static const float2 CeilingLightHalfSize = float2(93.0, 83.0);
 static const float CeilingLightArea = 30876.0;
 static const float SkylightMullionWidth = 2.30;
@@ -274,10 +273,12 @@ int2 OctBorderToInterior(int2 localTexel, int interiorSize)
     {
         return int2(inner.x < 0 ? interiorSize - 1 : 0, inner.y < 0 ? interiorSize - 1 : 0);
     }
+
     if (flipX)
     {
         return int2(inner.x < 0 ? 0 : interiorSize - 1, interiorSize - 1 - inner.y);
     }
+
     if (flipY)
     {
         return int2(interiorSize - 1 - inner.x, inner.y < 0 ? 0 : interiorSize - 1);
@@ -296,21 +297,17 @@ float2 ComputeMotionVector(float4 currentClip, float4 previousClip)
     return (previousNdc - currentNdc) * float2(0.5, -0.5);
 }
 
-float3 GetCameraRayDirection(float2 uv, float4x4 inverseProjection, float4x4 inverseView)
-{
-    float2 ndc = float2(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0);
-    float4 viewTarget = mul(float4(ndc, 1.0, 1.0), inverseProjection);
-    float3 viewDir = viewTarget.xyz / max(abs(viewTarget.w), 1e-5);
-
-    return normalize(mul(float4(viewDir, 0.0), inverseView).xyz);
-}
-
 float3 ReconstructWorldPosition(float2 uv, float deviceDepth, float4x4 inverseViewProjection)
 {
     float2 ndc = float2(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0);
     float4 worldPos = mul(float4(ndc, deviceDepth, 1.0), inverseViewProjection);
 
     return worldPos.xyz / worldPos.w;
+}
+
+float3 GetCameraRayDirection(float2 uv, float4x4 inverseViewProjection, float3 cameraPosition)
+{
+    return normalize(ReconstructWorldPosition(uv, 0.5, inverseViewProjection) - cameraPosition);
 }
 
 float EncodeMaterialId(uint materialId)
@@ -321,11 +318,6 @@ float EncodeMaterialId(uint materialId)
 uint DecodeMaterialId(float encodedMaterial)
 {
     return min(uint(round(encodedMaterial * 255.0)), MaxMaterialId);
-}
-
-float ComputePixelFootprint(float linearDepth, float4x4 inverseProjection, float renderHeight)
-{
-    return linearDepth * (2.0 * abs(inverseProjection[1][1])) / max(renderHeight, 1.0);
 }
 
 float3 OffsetRayOrigin(float3 position, float3 geometricNormal, float3 direction)
@@ -408,6 +400,53 @@ float FbmNoise2D(float2 p)
     return sum;
 }
 
+float ValueNoise3D(float3 p)
+{
+    float3 fl = floor(p);
+    int3 cell = int3(fl);
+    float3 f = p - fl;
+    float3 u = f * f * (3.0 - 2.0 * f);
+
+    uint bx0 = uint(cell.x) * 374761393u;
+    uint bx1 = uint(cell.x + 1) * 374761393u;
+    uint by0 = uint(cell.y) * 668265263u;
+    uint by1 = uint(cell.y + 1) * 668265263u;
+    uint bz0 = uint(cell.z) * 1442695041u;
+    uint bz1 = uint(cell.z + 1) * 1442695041u;
+
+    float v000 = float(PCGHash(bx0 + by0 + bz0) & 0xFFFFu) * (1.0 / 65535.0);
+    float v100 = float(PCGHash(bx1 + by0 + bz0) & 0xFFFFu) * (1.0 / 65535.0);
+    float v010 = float(PCGHash(bx0 + by1 + bz0) & 0xFFFFu) * (1.0 / 65535.0);
+    float v110 = float(PCGHash(bx1 + by1 + bz0) & 0xFFFFu) * (1.0 / 65535.0);
+    float v001 = float(PCGHash(bx0 + by0 + bz1) & 0xFFFFu) * (1.0 / 65535.0);
+    float v101 = float(PCGHash(bx1 + by0 + bz1) & 0xFFFFu) * (1.0 / 65535.0);
+    float v011 = float(PCGHash(bx0 + by1 + bz1) & 0xFFFFu) * (1.0 / 65535.0);
+    float v111 = float(PCGHash(bx1 + by1 + bz1) & 0xFFFFu) * (1.0 / 65535.0);
+
+    float z0 = lerp(lerp(v000, v100, u.x), lerp(v010, v110, u.x), u.y);
+    float z1 = lerp(lerp(v001, v101, u.x), lerp(v011, v111, u.x), u.y);
+
+    return lerp(z0, z1, u.z);
+}
+
+float FbmNoise3D(float3 p)
+{
+    static const float3x3 OctaveTransform =
+        float3x3(1.3533, -1.3533, 0.6767, 0.6767, 1.3533, 1.3533, 1.3533, 0.6767, -1.3533);
+
+    float sum = 0.0;
+    float amp = 0.5;
+    float3 q = p;
+    for (int i = 0; i < 3; i++)
+    {
+        sum += ValueNoise3D(q) * amp;
+        q = mul(OctaveTransform, q);
+        amp *= 0.5;
+    }
+
+    return sum;
+}
+
 float3 EvaluateSkyAmbient(float3 direction, SceneEnvironment env)
 {
     float3 keyDir = env.KeyLightDirection;
@@ -447,11 +486,8 @@ float3 EvaluateSkyAmbient(float3 direction, SceneEnvironment env)
     return gradient;
 }
 
-float3 EvaluateMarbleColor(float2 uv, float contrast, float3 baseAlbedo)
+float3 ShadeMarbleVeins(float wave, float contrast, float3 baseAlbedo)
 {
-    float warp = FbmNoise2D(uv * 1.35);
-    float fine = FbmNoise2D(uv * 4.2 + warp * 1.45);
-    float wave = abs(sin((uv.x * 1.15 + uv.y * 0.68 + warp * 1.55 + fine * 0.55) * PI));
     float broadMist = pow(saturate(1.0 - wave), 3.5) * contrast;
     float primaryVein = pow(saturate(1.0 - wave), 13.0) * contrast;
     float goldThread = pow(saturate(1.0 - abs(wave - 0.14) * 8.5), 9.0) * contrast;
@@ -469,6 +505,15 @@ float3 EvaluateMarbleColor(float2 uv, float contrast, float3 baseAlbedo)
     return lerp(color, float3(0.80, 0.62, 0.28), goldThread * 0.38);
 }
 
+float3 EvaluateMarbleColor(float2 uv, float contrast, float3 baseAlbedo)
+{
+    float warp = FbmNoise2D(uv * 1.35);
+    float fine = FbmNoise2D(uv * 4.2 + warp * 1.45);
+    float wave = abs(sin((uv.x * 1.15 + uv.y * 0.68 + warp * 1.55 + fine * 0.55) * PI));
+
+    return ShadeMarbleVeins(wave, contrast, baseAlbedo);
+}
+
 void EvaluateProceduralPattern(SceneMaterial material, float3 objectPos, float3 objectNormal, float2 filterWidth,
                                inout float3 albedo, inout float roughness)
 {
@@ -479,13 +524,19 @@ void EvaluateProceduralPattern(SceneMaterial material, float3 objectPos, float3 
 
     float2 uv = TriplanarCoords(objectPos, objectNormal, material.PatternScale);
     float fwMax = max(filterWidth.x, filterWidth.y);
+    float fwMean = sqrt(max(filterWidth.x, 1e-4) * max(filterWidth.y, 1e-4));
 
     if (material.PatternType == PatternChecker)
     {
-        float veinContrast = fwMax > 0.0 ? saturate(1.0 - fwMax * 2.0) : 1.0;
-        float3 lightTile = EvaluateMarbleColor(uv * 0.42 + float2(1.3, 2.7), veinContrast * 0.45, material.Albedo);
-        float3 darkTile =
-            EvaluateMarbleColor(uv * 0.48 + float2(4.1, -1.9), veinContrast * 0.42, float3(0.065, 0.070, 0.080));
+        int2 cell = int2(floor(uv));
+        uint h = PCGHash(uint(cell.x) * 73856093u ^ uint(cell.y) * 19349663u);
+        float2 tileShift =
+            float2(float(h & 0xFFu) * (1.0 / 255.0), float((h >> 8u) & 0xFFu) * (1.0 / 255.0)) * 5.3 +
+            float2(1.3, 2.7);
+        float veinContrast = fwMax > 0.0 ? saturate(1.0 - fwMean * 3.2) : 1.0;
+        float3 lightTile = EvaluateMarbleColor(uv * 0.42 + tileShift, veinContrast * 0.45, material.Albedo);
+        float3 darkTile = EvaluateMarbleColor(uv * 0.48 + tileShift + float2(2.8, -4.6), veinContrast * 0.42,
+                                              float3(0.065, 0.070, 0.080));
         float3 brassSeam = float3(0.66, 0.50, 0.22);
 
         if (fwMax > 0.0)
@@ -506,7 +557,6 @@ void EvaluateProceduralPattern(SceneMaterial material, float3 objectPos, float3 
         }
         else
         {
-            int2 cell = int2(floor(uv));
             float2 localTile = abs(frac(uv) - 0.5);
             bool isSeam = max(localTile.x, localTile.y) > 0.484;
             bool alt = ((cell.x + cell.y) & 1) != 0;
@@ -539,14 +589,19 @@ void EvaluateProceduralPattern(SceneMaterial material, float3 objectPos, float3 
         if (fwMax > 0.0)
         {
             float2 w = max(filterWidth, 1e-4);
-            float detailFade = saturate(1.0 - fwMax * 2.0);
+            float detailFade = saturate(1.0 - fwMean * 2.0);
             float tone = lerp(0.97, tileTone * subtleGrain, detailFade);
+            float inset = max(smoothstep(0.39, 0.41, tile.x), smoothstep(0.39, 0.41, tile.y)) *
+                          (1.0 - smoothstep(0.445, 0.465, max(tile.x, tile.y))) * detailFade;
             float grout = max(smoothstep(0.474 - w.x * 0.5, 0.474 + w.x * 0.5, tile.x),
                               smoothstep(0.474 - w.y * 0.5, 0.474 + w.y * 0.5, tile.y));
             grout = lerp(0.055, grout, saturate(1.0 - fwMax * 1.5));
             float baseTileRough = lerp(roughness, tileRoughness, detailFade);
-            albedo = lerp(material.Albedo * tone, material.Albedo * 0.28, grout);
-            roughness = lerp(baseTileRough, clamp(baseTileRough + 0.24, MinimumRoughness, 1.0), grout);
+            float3 framedTile =
+                lerp(material.Albedo * tone, material.Albedo * (tone * float3(1.045, 1.030, 0.995)), inset);
+            albedo = lerp(framedTile, material.Albedo * 0.28, grout);
+            roughness = lerp(clamp(baseTileRough - 0.025 * inset, MinimumRoughness, 1.0),
+                             clamp(baseTileRough + 0.24, MinimumRoughness, 1.0), grout);
         }
         else
         {
@@ -569,7 +624,7 @@ void EvaluateProceduralPattern(SceneMaterial material, float3 objectPos, float3 
         float rings = 0.5 + 0.5 * sin((uv.x * 3.5 + fiber * 2.8) * PI);
         if (fwMax > 0.0)
         {
-            rings = lerp(0.5, rings, saturate(1.0 - fwMax * 1.8));
+            rings = lerp(0.5, rings, saturate(1.0 - filterWidth.x * 1.8));
         }
 
         albedo = material.Albedo * lerp(0.76, 1.12, rings);
@@ -577,23 +632,15 @@ void EvaluateProceduralPattern(SceneMaterial material, float3 objectPos, float3 
     }
     else if (material.PatternType == PatternMarble)
     {
-        float contrast = fwMax > 0.0 ? saturate(1.0 - fwMax * 1.6) : 1.0;
-        float3 absN = abs(objectNormal);
-        if (absN.y < 0.85 && min(absN.x, absN.z) > 0.18)
-        {
-            float invScale = 1.0 / max(material.PatternScale, 0.001);
-            float wx = pow(absN.x, 4.0);
-            float wz = pow(absN.z, 4.0);
-            wx /= max(wx + wz, 1e-4);
-
-            float3 cx = EvaluateMarbleColor(objectPos.zy * invScale, contrast, material.Albedo);
-            float3 cz = EvaluateMarbleColor(objectPos.xy * invScale, contrast, material.Albedo);
-            albedo = lerp(cz, cx, wx);
-        }
-        else
-        {
-            albedo = EvaluateMarbleColor(uv, contrast, material.Albedo);
-        }
+        float contrast = fwMax > 0.0 ? saturate(1.0 - fwMean * 1.6) : 1.0;
+        float3 p = objectPos / max(material.PatternScale, 0.001);
+        float warp = FbmNoise3D(p * 1.15);
+        float fine = ValueNoise3D(p * 3.8 + warp * 1.45);
+        float wave = abs(sin((p.x * 0.96 + p.y * 0.62 + p.z * 0.81 + warp * 1.65 + fine * 0.36) * PI));
+        albedo = ShadeMarbleVeins(wave, contrast, material.Albedo);
+        float3 veinDelta = abs(albedo - material.Albedo);
+        float veinAmt = saturate(dot(veinDelta, float3(0.3333)) * 2.2);
+        roughness = clamp(roughness + veinAmt * 0.038 * contrast, MinimumRoughness, 1.0);
     }
     else if (material.PatternType == PatternFluted)
     {
@@ -624,26 +671,29 @@ void EvaluateSolidMaterialDetail(uint materialId, float3 objectPos, float3 objec
         return;
     }
 
-    if (materialId == TerracottaMaterialId)
+    if (materialId == LimestoneMaterialId)
     {
-        float wheel = 0.5 + 0.5 * sin(objectPos.y * 0.55);
-        float grain = ValueNoise2D(TriplanarCoords(objectPos, objectNormal, 14.0) * 3.5);
-        float dampBase = lerp(0.88, 1.0, smoothstep(0.0, 14.0, objectPos.y));
-        float rimPatina = lerp(1.0, 0.94, smoothstep(74.0, 86.0, objectPos.y));
-        float tone = lerp(0.94, 1.06, wheel * 0.45 + grain * 0.55) * dampBase * rimPatina;
-        albedo *= lerp(1.0, tone, detailFade);
-        roughness = clamp(roughness + lerp(-0.02, 0.04, 1.0 - wheel) * detailFade, MinimumRoughness, 1.0);
+        float2 uv = TriplanarCoords(objectPos, objectNormal, 42.0);
+        float strata = 0.5 + 0.5 * sin(objectPos.y * 0.22 + ValueNoise2D(uv * 1.4) * 2.4);
+        float grain = ValueNoise2D(uv * 3.8);
+        float mottle = FbmNoise2D(uv * 0.85) / 0.875;
+        float tone = lerp(0.95, 1.05, strata * 0.42 + grain * 0.30 + mottle * 0.28);
+        albedo = lerp(albedo, albedo * tone, detailFade);
+        roughness = clamp(roughness + (0.5 - strata * 0.65 - grain * 0.35) * 0.06 * detailFade, 0.30, 0.56);
     }
-    else if (materialId == FoliageMaterialId)
+    else if (materialId == DarkBronzeMaterialId)
     {
-        float cluster = FbmNoise2D(TriplanarCoords(objectPos, objectNormal, 8.5)) / 0.875;
-        float fineLeaf = ValueNoise2D(TriplanarCoords(objectPos, objectNormal, 3.2));
-        float crown = smoothstep(95.0, 195.0, objectPos.y);
-        float leafMix = saturate(cluster * 0.55 + fineLeaf * 0.30 + crown * 0.25);
-        float3 deepLeaf = albedo * float3(0.74, 0.78, 0.72);
-        float3 tipLeaf = albedo * float3(1.16, 1.24, 0.92);
-        albedo = lerp(albedo, lerp(deepLeaf, tipLeaf, leafMix), detailFade);
-        roughness = clamp(roughness - (leafMix - 0.5) * 0.08 * detailFade, MinimumRoughness, 1.0);
+        float2 uv = TriplanarCoords(objectPos, objectNormal, 28.0);
+        float patina = lerp(ValueNoise2D(uv * 2.2), FbmNoise2D(uv * 1.1) / 0.875, 0.5);
+        albedo *= lerp(1.0, lerp(0.968, 1.032, patina), detailFade);
+        roughness = clamp(roughness + (0.5 - patina) * 0.040 * detailFade, MinimumRoughness, 0.45);
+    }
+    else if (materialId == BrushedGoldMaterialId)
+    {
+        float2 uv = TriplanarCoords(objectPos, objectNormal, 18.0);
+        float brush = ValueNoise2D(float2(uv.x * 16.0, uv.y * 1.8));
+        albedo *= lerp(1.0, lerp(0.982, 1.018, brush), detailFade);
+        roughness = clamp(roughness + (0.5 - brush) * 0.028 * detailFade, MinimumRoughness, 0.40);
     }
 }
 
@@ -679,19 +729,18 @@ float3 EvaluateWaterNormal(float3 worldPos, float3 worldNormal, float elapsedSec
     if (capFade > 0.01)
     {
         float2 p = float2(xz.x * 0.032, xz.y * 0.095);
-        float2 driftA = float2(elapsedSeconds * 0.18, elapsedSeconds * 0.22);
-        float2 driftB = float2(-elapsedSeconds * 0.14, elapsedSeconds * 0.28);
+        float2 pA = p + float2(elapsedSeconds * 0.18, elapsedSeconds * 0.22);
+        float2 pB = p * 2.1 + float2(-elapsedSeconds * 0.14, elapsedSeconds * 0.28);
         float eps = 0.07;
 
-        float hX1 = FbmNoise2D(p + driftA + float2(eps, 0.0)) + 0.55 * FbmNoise2D(p * 2.1 + driftB + float2(eps, 0.0));
-        float hX0 = FbmNoise2D(p + driftA - float2(eps, 0.0)) + 0.55 * FbmNoise2D(p * 2.1 + driftB - float2(eps, 0.0));
-        float hZ1 = FbmNoise2D(p + driftA + float2(0.0, eps)) + 0.55 * FbmNoise2D(p * 2.1 + driftB + float2(0.0, eps));
-        float hZ0 = FbmNoise2D(p + driftA - float2(0.0, eps)) + 0.55 * FbmNoise2D(p * 2.1 + driftB - float2(0.0, eps));
+        float h0 = FbmNoise2D(pA) + 0.55 * ValueNoise2D(pB);
+        float hX = FbmNoise2D(pA + float2(eps, 0.0)) + 0.55 * ValueNoise2D(pB + float2(eps, 0.0));
+        float hZ = FbmNoise2D(pA + float2(0.0, eps)) + 0.55 * ValueNoise2D(pB + float2(0.0, eps));
 
-        grad += float2((hX1 - hX0) * 0.45, hZ1 - hZ0) * ((0.0036 / (2.0 * eps)) * capFade);
+        grad += float2((hX - h0) * 0.45, hZ - h0) * ((0.0036 / eps) * capFade);
     }
 
-    if (abs(xz.x) > 480.0 && xz.y < -530.0 && xz.y > -850.0)
+    if (abs(xz.x) > 475.0 && abs(xz.x) < 780.0 && xz.y < -530.0 && xz.y > -850.0)
     {
         float2 pedestalCenter = float2(xz.x >= 0.0 ? 548.0 : -548.0, -690.0);
         float2 delta = xz - pedestalCenter;
@@ -700,6 +749,20 @@ float3 EvaluateWaterNormal(float3 worldPos, float3 worldNormal, float elapsedSec
         {
             float ringFade = exp(-(dist - 28.0) * 0.022) * saturate(1.0 - pixelFootprint * 0.06);
             float dRing = cos(dist * 0.28 - elapsedSeconds * 3.4) * (0.018 * ringFade);
+            grad += (delta / dist) * dRing;
+        }
+    }
+    else if (abs(xz.x) > 780.0)
+    {
+        float weirX = xz.x >= 0.0 ? 965.0 : -965.0;
+        float weirZ = xz.y < -116.0 ? (abs(xz.y + 830.0) < abs(xz.y + 270.0) ? -830.0 : -270.0)
+                                    : (abs(xz.y - 38.0) < abs(xz.y - 698.0) ? 38.0 : 698.0);
+        float2 delta = xz - float2(weirX, weirZ);
+        float dist = length(delta);
+        if (dist > 4.0 && dist < 115.0)
+        {
+            float ringFade = exp(-(dist - 4.0) * 0.030) * saturate(1.0 - pixelFootprint * 0.07);
+            float dRing = cos(dist * 0.32 - elapsedSeconds * 3.8) * (0.013 * ringFade);
             grad += (delta / dist) * dRing;
         }
     }
@@ -747,10 +810,12 @@ float3 EvaluateProceduralNormal(uint materialId, SceneMaterial material, float3 
         float bevelBandX = smoothstep(0.456, 0.472, d.x) * (1.0 - smoothstep(0.472, 0.488, d.x)) * plateau.y;
         float bevelBandY = smoothstep(0.456, 0.472, d.y) * (1.0 - smoothstep(0.472, 0.488, d.y)) * plateau.x;
         float eps = 0.035;
-        float gX = ValueNoise2D(uv * 5.5 + float2(eps, 0.0)) - ValueNoise2D(uv * 5.5 - float2(eps, 0.0));
-        float gY = ValueNoise2D(uv * 5.5 + float2(0.0, eps)) - ValueNoise2D(uv * 5.5 - float2(0.0, eps));
+        float2 grainUV = uv * 5.5;
+        float g0 = ValueNoise2D(grainUV);
+        float gX = ValueNoise2D(grainUV + float2(eps, 0.0)) - g0;
+        float gY = ValueNoise2D(grainUV + float2(0.0, eps)) - g0;
         float2 bump =
-            float2(sign(f.x) * bevelBandX * 0.14 + gX * 0.09, sign(f.y) * bevelBandY * 0.14 + gY * 0.09) * detailFade;
+            float2(sign(f.x) * bevelBandX * 0.14 + gX * 0.18, sign(f.y) * bevelBandY * 0.14 + gY * 0.18) * detailFade;
 
         if (abs(worldNormal.y) >= 0.75)
         {
@@ -764,46 +829,21 @@ float3 EvaluateProceduralNormal(uint materialId, SceneMaterial material, float3 
         return normalize(worldNormal - (t * bump.x + b * bump.y) * 0.5);
     }
 
-    if (materialId == FoliageMaterialId || materialId == TerracottaMaterialId || materialId == LimestoneMaterialId)
+    if (materialId == LimestoneMaterialId)
     {
-        float scale = 42.0;
-        float amp = 0.045;
-        if (materialId == FoliageMaterialId)
-        {
-            scale = 4.2;
-            amp = 0.11;
-        }
-        else if (materialId == TerracottaMaterialId)
-        {
-            scale = 14.0;
-            amp = 0.032;
-        }
-
-        float2 uv = TriplanarCoords(objectPos, objectNormal, scale);
+        float2 uv = TriplanarCoords(objectPos, objectNormal, 42.0);
         float eps = 0.045;
-        float gX = ValueNoise2D(uv + float2(eps, 0.0)) - ValueNoise2D(uv - float2(eps, 0.0));
-        float gY = ValueNoise2D(uv + float2(0.0, eps)) - ValueNoise2D(uv - float2(0.0, eps));
+        float g0 = ValueNoise2D(uv);
+        float gX = ValueNoise2D(uv + float2(eps, 0.0)) - g0;
+        float gY = ValueNoise2D(uv + float2(0.0, eps)) - g0;
         float3 t;
         float3 b;
         BuildOrthonormalBasis(worldNormal, t, b);
 
-        return normalize(worldNormal - (t * gX + b * gY) * (amp * detailFade));
+        return normalize(worldNormal - (t * gX + b * gY) * (0.090 * detailFade));
     }
 
     return worldNormal;
-}
-
-bool IsSkylightInteriorMullion(uint materialId, float3 worldPos)
-{
-    if (materialId != DarkBronzeMaterialId && materialId != BrushedGoldMaterialId)
-    {
-        return false;
-    }
-
-    float2 relXZ = abs(worldPos.xz - CeilingLightCenter.xz);
-
-    return relXZ.x < CeilingLightHalfSize.x - 1.5 && relXZ.y < CeilingLightHalfSize.y - 1.5 &&
-           worldPos.y > CeilingLightCenter.y + 0.2 && worldPos.y < CeilingLightCenter.y + 1.5;
 }
 
 float3 EvaluateMaterialEmission(uint materialId, SceneMaterial material, SceneEnvironment env, float3 worldPos,
@@ -823,9 +863,14 @@ float3 EvaluateMaterialEmission(uint materialId, SceneMaterial material, SceneEn
         return env.CeilingLightRadiance * (1.55 * paneCushion * outerVignette * lerp(0.90, 1.0, mullionResolve));
     }
 
-    if (IsSkylightInteriorMullion(materialId, worldPos))
+    if (materialId == DarkBronzeMaterialId || materialId == BrushedGoldMaterialId)
     {
-        return env.CeilingLightRadiance * (1.25 * (1.0 - mullionResolve));
+        float2 relXZ = abs(worldPos.xz - CeilingLightCenter.xz);
+        if (relXZ.x < CeilingLightHalfSize.x - 1.5 && relXZ.y < CeilingLightHalfSize.y - 1.5 &&
+            worldPos.y > CeilingLightCenter.y + 0.2 && worldPos.y < CeilingLightCenter.y + 1.5)
+        {
+            return env.CeilingLightRadiance * (1.25 * (1.0 - mullionResolve));
+        }
     }
 
     if (materialId == LanternCoreMaterialId)
@@ -848,12 +893,6 @@ float3 EvaluateMaterialEmission(uint materialId, SceneMaterial material, SceneEn
     return material.Albedo * material.Emission;
 }
 
-bool IsInsideSanctuary(float3 worldPos)
-{
-    return abs(worldPos.x) <= 292.0 && worldPos.y >= -5.0 && worldPos.y <= 562.0 && worldPos.z >= -5.0 &&
-           worldPos.z <= 562.0;
-}
-
 bool IsInsideSanctuaryShell(float3 worldPos)
 {
     return abs(worldPos.x) < 324.0 && worldPos.y < 560.0 && worldPos.z > 0.0 && worldPos.z < 588.0;
@@ -861,7 +900,7 @@ bool IsInsideSanctuaryShell(float3 worldPos)
 
 bool IsCeilingLightPotentiallyVisible(float3 worldPos)
 {
-    if (worldPos.y >= CeilingLightCenter.y - 0.5)
+    if (worldPos.y >= CeilingLightSurfaceY - 0.1)
     {
         return false;
     }
@@ -876,16 +915,17 @@ bool IsCeilingLightPotentiallyVisible(float3 worldPos)
 
 float3 EvaluateClippedQuadIrradiance(SceneEnvironment env, float3 worldPos, float3 normal)
 {
-    if (worldPos.y >= CeilingLightCenter.y - 0.1)
+    if (worldPos.y >= CeilingLightSurfaceY - 0.1)
     {
         return 0.0;
     }
 
+    float3 ceilingSurface = float3(CeilingLightCenter.x, CeilingLightSurfaceY, CeilingLightCenter.z);
     float3 polyIn[5];
-    polyIn[0] = CeilingLightCenter + float3(-CeilingLightHalfSize.x, 0.0, -CeilingLightHalfSize.y) - worldPos;
-    polyIn[1] = CeilingLightCenter + float3(-CeilingLightHalfSize.x, 0.0, CeilingLightHalfSize.y) - worldPos;
-    polyIn[2] = CeilingLightCenter + float3(CeilingLightHalfSize.x, 0.0, CeilingLightHalfSize.y) - worldPos;
-    polyIn[3] = CeilingLightCenter + float3(CeilingLightHalfSize.x, 0.0, -CeilingLightHalfSize.y) - worldPos;
+    polyIn[0] = ceilingSurface + float3(-CeilingLightHalfSize.x, 0.0, -CeilingLightHalfSize.y) - worldPos;
+    polyIn[1] = ceilingSurface + float3(-CeilingLightHalfSize.x, 0.0, CeilingLightHalfSize.y) - worldPos;
+    polyIn[2] = ceilingSurface + float3(CeilingLightHalfSize.x, 0.0, CeilingLightHalfSize.y) - worldPos;
+    polyIn[3] = ceilingSurface + float3(CeilingLightHalfSize.x, 0.0, -CeilingLightHalfSize.y) - worldPos;
     polyIn[4] = 0.0;
 
     float3 polyOut[5];
@@ -1032,7 +1072,8 @@ float3 SampleDDGIIrradiance(float3 worldPos, float3 normal, float3 viewDir, Scen
                             Texture2D<float4> irradianceAtlas, Texture2D<float2> distanceAtlas,
                             Texture2D<float4> probeOffsets, SamplerState linearSampler)
 {
-    bool insideSanctuary = IsInsideSanctuary(worldPos);
+    bool insideSanctuary = abs(worldPos.x) <= 292.0 && worldPos.y >= -5.0 && worldPos.y <= 562.0 &&
+                           worldPos.z >= -5.0 && worldPos.z <= 562.0;
     float2 marginMinXZ = worldPos.xz - DDGICascade0Origin.xz;
     float3 cascade0Max = DDGICascade0Origin + float3(DDGICascade0Counts - 1) * DDGICascade0Spacing;
     float3 marginMax = cascade0Max - worldPos;
@@ -1170,22 +1211,38 @@ float3 EvaluateNightAccentIrradiance(SceneEnvironment env, float3 worldPos, floa
 
     if (worldPos.y > -28.0 && worldPos.y < -12.0)
     {
-        float rimDist = -1.0;
+        float2 rimCenter = 0.0;
+        float2 rimHalf = -1.0;
         if (ax < 150.0 && worldPos.z > -622.0 && worldPos.z < -326.0)
         {
-            rimDist = min(abs(ax - 138.0), min(abs(worldPos.z + 612.0), abs(worldPos.z + 336.0)));
+            rimCenter = float2(0.0, -474.0);
+            rimHalf = float2(138.0, 138.0);
         }
-        else if (ax > 352.0 && ax < 460.0 && worldPos.z > -188.0 && worldPos.z < 588.0)
+        else if (ax > 352.0 && ax < 460.0 && worldPos.z > -194.0 && worldPos.z < 594.0)
         {
-            rimDist = min(abs(ax - 360.0), abs(ax - 452.0));
+            rimCenter = float2(406.0, 200.0);
+            rimHalf = float2(46.0, 382.0);
         }
-        else if (ax > 484.0 && ax < 612.0 && worldPos.z > -848.0 && worldPos.z < -532.0)
+        else if (ax > 484.0 && ax < 612.0 && worldPos.z > -854.0 && worldPos.z < -526.0)
         {
-            rimDist = min(abs(ax - 492.0), abs(ax - 604.0));
+            rimCenter = float2(548.0, -690.0);
+            rimHalf = float2(56.0, 152.0);
+        }
+        else if (ax > 913.0 && ax < 1017.0 && worldPos.z > -842.0 && worldPos.z < -258.0)
+        {
+            rimCenter = float2(965.0, -550.0);
+            rimHalf = float2(44.0, 280.0);
+        }
+        else if (ax > 913.0 && ax < 1017.0 && worldPos.z > 26.0 && worldPos.z < 710.0)
+        {
+            rimCenter = float2(965.0, 368.0);
+            rimHalf = float2(44.0, 330.0);
         }
 
-        if (rimDist >= 0.0)
+        if (rimHalf.x > 0.0)
         {
+            float2 rimDelta = abs(float2(ax, worldPos.z) - rimCenter) - rimHalf;
+            float rimDist = length(max(rimDelta, 0.0)) + abs(min(max(rimDelta.x, rimDelta.y), 0.0));
             float rimGlow = exp(-rimDist * 0.14);
             accent += (float3(0.45, 0.86, 0.82) * 0.26 + float3(1.00, 0.82, 0.56) * 0.16) * rimGlow;
         }
@@ -1335,6 +1392,20 @@ void GetPoolBasinBounds(float2 xz, out float2 minXZ, out float2 maxXZ)
         minXZ = float2(-138.0, -612.0);
         maxXZ = float2(138.0, -336.0);
     }
+    else if (abs(xz.x) > 780.0)
+    {
+        float cx = xz.x >= 0.0 ? 965.0 : -965.0;
+        if (xz.y < -116.0)
+        {
+            minXZ = float2(cx - 44.0, -830.0);
+            maxXZ = float2(cx + 44.0, -270.0);
+        }
+        else
+        {
+            minXZ = float2(cx - 44.0, 38.0);
+            maxXZ = float2(cx + 44.0, 698.0);
+        }
+    }
     else if (abs(xz.x) > 475.0)
     {
         float cx = xz.x >= 0.0 ? 548.0 : -548.0;
@@ -1412,13 +1483,14 @@ void IntersectPoolBasin(float3 waterPos, float3 normal, float3 viewDir, float mi
         tCavity = tWallX;
         cavityNormal = float3(refrDir.x > 0.0 ? -1.0 : 1.0, 0.0, 0.0);
     }
+
     if (tWallZ < tCavity)
     {
         tCavity = tWallZ;
         cavityNormal = float3(0.0, 0.0, refrDir.z > 0.0 ? -1.0 : 1.0);
     }
 
-    if (abs(waterPos.x) > 475.0)
+    if (abs(waterPos.x) > 475.0 && abs(waterPos.x) < 780.0)
     {
         float2 pierXZ = float2(waterPos.x >= 0.0 ? 548.0 : -548.0, -690.0);
         float2 oc = waterPos.xz - pierXZ;
@@ -1489,7 +1561,7 @@ void IntersectPoolBasin(float3 waterPos, float3 normal, float3 viewDir, float mi
 
 bool IsOccludedByOuterPoolPier(float3 startPos, float3 endPos)
 {
-    if (abs(startPos.x) <= 475.0)
+    if (abs(startPos.x) <= 475.0 || abs(startPos.x) >= 780.0)
     {
         return false;
     }
@@ -1516,18 +1588,6 @@ float3 ComputePoolSunEntry(float3 cavityPos, float3 waterNormal, float3 sunDir)
     float3 sunUnderDir = normalize(float3(-refractedDown.x, max(-refractedDown.y, 0.25), -refractedDown.z));
 
     return cavityPos + sunUnderDir * ((WaterSurfaceY - cavityPos.y) / sunUnderDir.y);
-}
-
-bool TryComputePoolSunEntry(float3 cavityPos, float2 minXZ, float2 maxXZ, float3 waterNormal, float3 sunDir,
-                            out float3 entryPos)
-{
-    entryPos = ComputePoolSunEntry(cavityPos, waterNormal, sunDir);
-    if (entryPos.x <= minXZ.x || entryPos.x >= maxXZ.x || entryPos.z <= minXZ.y || entryPos.z >= maxXZ.y)
-    {
-        return false;
-    }
-
-    return !IsOccludedByOuterPoolPier(cavityPos, entryPos);
 }
 
 float3 EvaluatePoolBasinShading(SceneEnvironment env, float3 cavityPos, float3 cavityNormal, float2 minXZ, float2 maxXZ,
@@ -1596,7 +1656,7 @@ float3 EvaluatePoolBasinShading(SceneEnvironment env, float3 cavityPos, float3 c
             basinAlbedo = lerp(basinAlbedo, borderStone, borderMask * (1.0 - slabGrout * 0.6));
             cavityAo = lerp(0.72, 1.0, smoothstep(0.0, 14.0, wallDist));
 
-            if (abs(cavityPos.x) > 475.0)
+            if (abs(cavityPos.x) > 475.0 && abs(cavityPos.x) < 780.0)
             {
                 float2 pierXZ = float2(cavityPos.x >= 0.0 ? 548.0 : -548.0, -690.0);
                 float pierDist = max(length(cavityPos.xz - pierXZ) - OuterPoolFootRadius, 0.0);
@@ -1629,7 +1689,7 @@ float3 EvaluatePoolBasinShading(SceneEnvironment env, float3 cavityPos, float3 c
         {
             float borderMask = smoothstep(14.2, 15.0, wallDist) * (1.0 - smoothstep(18.2, 19.0, wallDist));
             basinAlbedo = lerp(basinAlbedo, float3(0.28, 0.25, 0.19), borderMask);
-            if (abs(cavityPos.x) > 475.0)
+            if (abs(cavityPos.x) > 475.0 && abs(cavityPos.x) < 780.0)
             {
                 float2 pierXZ = float2(cavityPos.x >= 0.0 ? 548.0 : -548.0, -690.0);
                 float pierDist = max(length(cavityPos.xz - pierXZ) - OuterPoolFootRadius, 0.0);

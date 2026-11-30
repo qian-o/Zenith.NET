@@ -89,27 +89,29 @@ internal unsafe class ReflectionPass : DisposableObject
             CurrentHistoryMetadata = currentHistoryMetadata.StorageHandle
         };
 
-        slots[0] = baseConstants with { StepSize = 0 };
-        slots[1] = baseConstants with
+        ReflectionConstants filterConstants = baseConstants with
+        {
+            PreviousHistoryMetadata = currentHistoryMetadata.SampledHandle
+        };
+
+        slots[0] = baseConstants;
+        slots[1] = filterConstants with
         {
             StepSize = 4,
             FilterInput = currentHistory.SampledHandle,
-            FilterOutput = Reflection.StorageHandle,
-            PreviousHistoryMetadata = currentHistoryMetadata.SampledHandle
+            FilterOutput = Reflection.StorageHandle
         };
-        slots[2] = baseConstants with
+        slots[2] = filterConstants with
         {
             StepSize = 2,
             FilterInput = Reflection.SampledHandle,
-            FilterOutput = filterScratch.StorageHandle,
-            PreviousHistoryMetadata = currentHistoryMetadata.SampledHandle
+            FilterOutput = filterScratch.StorageHandle
         };
-        slots[3] = baseConstants with
+        slots[3] = filterConstants with
         {
             StepSize = 1,
             FilterInput = filterScratch.SampledHandle,
-            FilterOutput = Reflection.StorageHandle,
-            PreviousHistoryMetadata = currentHistoryMetadata.SampledHandle
+            FilterOutput = Reflection.StorageHandle
         };
 
         constantBuffer.Upload(0, new()

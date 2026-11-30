@@ -201,8 +201,9 @@ float TraceWaterFloorSunVis(float3 worldPos, float3 normal, float3 viewDir, floa
     float ripplePhi = TwoPI * frac(u + v);
     float3 jitteredCavityPos =
         cavityPos + float3(cos(ripplePhi) * rippleR, 0.0, sin(ripplePhi) * rippleR) * abs(cavityNormal.y);
-    float3 entryPos;
-    if (!TryComputePoolSunEntry(jitteredCavityPos, minXZ, maxXZ, normal, waterSunDir, entryPos))
+    float3 entryPos = ComputePoolSunEntry(jitteredCavityPos, normal, waterSunDir);
+    if (entryPos.x <= minXZ.x || entryPos.x >= maxXZ.x || entryPos.z <= minXZ.y || entryPos.z >= maxXZ.y ||
+        IsOccludedByOuterPoolPier(jitteredCavityPos, entryPos))
     {
         return 0.0;
     }
@@ -401,6 +402,10 @@ void TraceShadowCS(uint3 dispatchThreadId: SV_DispatchThreadID)
 
                 bool resetLight = (shadow.Reset & FlagResetLight) != 0u;
                 lightHistoryLen = resetLight ? 1.0 : min(prevHistLen.y + 1.0, maxHist);
+                if (!resetLight && (prevHist.r > 0.98 || prevHist.r < 0.02) && abs(currentSignal.r - prevHist.r) > 0.80)
+                {
+                    lightHistoryLen = min(lightHistoryLen, 4.0);
+                }
 
                 bool resetArea = resetLight && isWater;
                 float areaHistoryLen = isWater ? min(lightHistoryLen, 12.0) : geoHistoryLen;
@@ -444,8 +449,7 @@ void FilterShadowCS(uint3 dispatchThreadId: SV_DispatchThreadID)
     float lightHist = histLens.y;
 
     float2 uv = (float2(pixel) + 0.5) / float2(shadow.Width, shadow.Height);
-    float3 rayDir =
-        normalize(ReconstructWorldPosition(uv, 0.5, shadow.InverseJitteredViewProjection) - shadow.CameraPosition);
+    float3 rayDir = GetCameraRayDirection(uv, shadow.InverseJitteredViewProjection, shadow.CameraPosition);
     float slopeFactor = clamp(1.0 / max(abs(dot(centerNormal, rayDir)), 0.16), 1.0, 5.0);
 
     int step = int(shadow.StepSize);

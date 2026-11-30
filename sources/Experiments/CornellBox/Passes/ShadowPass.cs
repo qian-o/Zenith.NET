@@ -87,30 +87,30 @@ internal unsafe class ShadowPass : DisposableObject
             CurrentHistoryLength = currentHistoryLength.StorageHandle
         };
 
-        slots[0] = baseConstants with { StepSize = 0 };
-        slots[1] = baseConstants with
+        ShadowConstants filterConstants = baseConstants with
+        {
+            PreviousLinearDepth = currentLinearDepth.SampledHandle,
+            PreviousHistoryLength = currentHistoryLength.SampledHandle
+        };
+
+        slots[0] = baseConstants;
+        slots[1] = filterConstants with
         {
             StepSize = 4,
-            PreviousLinearDepth = currentLinearDepth.SampledHandle,
             FilterInput = currentHistory.SampledHandle,
-            FilterOutput = ShadowAO.StorageHandle,
-            PreviousHistoryLength = currentHistoryLength.SampledHandle
+            FilterOutput = ShadowAO.StorageHandle
         };
-        slots[2] = baseConstants with
+        slots[2] = filterConstants with
         {
             StepSize = 2,
-            PreviousLinearDepth = currentLinearDepth.SampledHandle,
             FilterInput = ShadowAO.SampledHandle,
-            FilterOutput = filterScratch.StorageHandle,
-            PreviousHistoryLength = currentHistoryLength.SampledHandle
+            FilterOutput = filterScratch.StorageHandle
         };
-        slots[3] = baseConstants with
+        slots[3] = filterConstants with
         {
             StepSize = 1,
-            PreviousLinearDepth = currentLinearDepth.SampledHandle,
             FilterInput = filterScratch.SampledHandle,
-            FilterOutput = ShadowAO.StorageHandle,
-            PreviousHistoryLength = currentHistoryLength.SampledHandle
+            FilterOutput = ShadowAO.StorageHandle
         };
 
         constantBuffer.Upload(0, new()

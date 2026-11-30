@@ -87,7 +87,7 @@ internal unsafe class OutputPass : DisposableObject
                 ParameterB = knee,
                 PrimaryTexture = src.SampledHandle,
                 SecondaryTexture = useHistory ? bloomHistory.SampledHandle : default,
-                MotionVectors = useHistory ? gBuffer.MotionVectors.SampledHandle : default,
+                MotionVectors = useHistory ? gBuffer.FrameGenerationMotionVectors.SampledHandle : default,
                 Destination = dst.StorageHandle,
                 LinearSampler = linearSampler.Handle
             };
@@ -193,10 +193,6 @@ internal unsafe class OutputPass : DisposableObject
             if (i > 0)
             {
                 commandBuffer.Barrier(BarrierStages.ComputeShading, BarrierStages.ComputeShading);
-            }
-            else
-            {
-                commandBuffer.Barrier(BarrierStages.ComputeShading, BarrierStages.FragmentShading);
             }
         }
 

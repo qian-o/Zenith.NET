@@ -40,15 +40,11 @@ internal enum MaterialId : uint
 
     TravertineStone = 18,
 
-    Terracotta = 19,
+    ReflectingWater = 19,
 
-    TopiaryFoliage = 20,
+    LanternCore = 20,
 
-    ReflectingWater = 21,
+    WarmAccentStrip = 21,
 
-    LanternCore = 22,
-
-    WarmAccentStrip = 23,
-
-    FlutedLimestone = 24
+    FlutedLimestone = 22
 }

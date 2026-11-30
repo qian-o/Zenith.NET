@@ -46,11 +46,10 @@ internal unsafe class LightingPass : DisposableObject
         LightingConstants constants = new()
         {
             InverseJitteredViewProjection = frame.InverseJitteredViewProjection,
-            InverseJitteredProjection = frame.InverseJitteredProjection,
-            InverseView = frame.InverseView,
             CameraPosition = frame.CameraPosition,
             Flags = flags,
             RenderSize = new(width, height),
+            PixelFootprintScale = frame.PixelFootprintScale,
             Environment = frame.Environment,
             Scene = scene.AccelerationStructure,
             Vertices = scene.Vertices,
@@ -69,7 +68,7 @@ internal unsafe class LightingPass : DisposableObject
             Color = Color.StorageHandle,
             ReactiveMask = ReactiveMask?.StorageHandle ?? default,
             ProbeOffsets = giProbe.ProbeOffsets.SampledHandle,
-            ShadowHistoryLength = frame.ResetLighting ? default : shadow.HistoryLength.SampledHandle,
+            ShadowHistoryLength = shadow.HistoryLength.SampledHandle,
             Reflection = reflection.Reflection.SampledHandle,
             ReflectionMetadata = reflection.Metadata.SampledHandle
         };
@@ -164,80 +163,77 @@ file struct LightingConstants
     public Matrix4x4 InverseJitteredViewProjection;
 
     [FieldOffset(64)]
-    public Matrix4x4 InverseJitteredProjection;
-
-    [FieldOffset(128)]
-    public Matrix4x4 InverseView;
-
-    [FieldOffset(192)]
     public Vector3 CameraPosition;
 
-    [FieldOffset(204)]
+    [FieldOffset(76)]
     public uint Flags;
 
-    [FieldOffset(208)]
+    [FieldOffset(80)]
     public Vector2 RenderSize;
 
-    [FieldOffset(224)]
+    [FieldOffset(88)]
+    public float PixelFootprintScale;
+
+    [FieldOffset(96)]
     public SceneEnvironment Environment;
 
-    [FieldOffset(320)]
+    [FieldOffset(192)]
     public ResourceHandle Scene;
 
-    [FieldOffset(328)]
+    [FieldOffset(200)]
     public ResourceHandle Vertices;
 
-    [FieldOffset(336)]
+    [FieldOffset(208)]
     public ResourceHandle Indices;
 
-    [FieldOffset(344)]
+    [FieldOffset(216)]
     public ResourceHandle Materials;
 
-    [FieldOffset(352)]
+    [FieldOffset(224)]
     public ResourceHandle Instances;
 
-    [FieldOffset(360)]
+    [FieldOffset(232)]
     public ResourceHandle AlbedoAndMaterial;
 
-    [FieldOffset(368)]
+    [FieldOffset(240)]
     public ResourceHandle NormalAndRoughness;
 
-    [FieldOffset(376)]
+    [FieldOffset(248)]
     public ResourceHandle Depth;
 
-    [FieldOffset(384)]
+    [FieldOffset(256)]
     public ResourceHandle MotionVectors;
 
-    [FieldOffset(392)]
+    [FieldOffset(264)]
     public ResourceHandle ShadowAO;
 
-    [FieldOffset(400)]
+    [FieldOffset(272)]
     public ResourceHandle IrradianceAtlas;
 
-    [FieldOffset(408)]
+    [FieldOffset(280)]
     public ResourceHandle DistanceAtlas;
 
-    [FieldOffset(416)]
+    [FieldOffset(288)]
     public ResourceHandle LinearSampler;
 
-    [FieldOffset(424)]
+    [FieldOffset(296)]
     public ResourceHandle PreviousLinearDepth;
 
-    [FieldOffset(432)]
+    [FieldOffset(304)]
     public ResourceHandle Color;
 
-    [FieldOffset(440)]
+    [FieldOffset(312)]
     public ResourceHandle ReactiveMask;
 
-    [FieldOffset(448)]
+    [FieldOffset(320)]
     public ResourceHandle ProbeOffsets;
 
-    [FieldOffset(456)]
+    [FieldOffset(328)]
     public ResourceHandle ShadowHistoryLength;
 
-    [FieldOffset(464)]
+    [FieldOffset(336)]
     public ResourceHandle Reflection;
 
-    [FieldOffset(472)]
+    [FieldOffset(344)]
     public ResourceHandle ReflectionMetadata;
 }
