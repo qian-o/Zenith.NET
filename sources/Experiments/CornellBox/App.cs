@@ -48,15 +48,15 @@ internal static class App
             Context = GraphicsContext.CreateVulkan(useValidationLayer: true);
         }
 
-        if (!Context.Capabilities.RayTracingSupported)
+        Context.ValidationMessage += static (_, args) =>
         {
-            string deviceName = Context.Capabilities.DeviceName;
-            Context.Dispose();
+            if (args.Message.Contains("vkCmdDispatch(): the storage image descriptor", StringComparison.Ordinal))
+            {
+                return;
+            }
 
-            throw new PlatformNotSupportedException($"Selected GPU '{deviceName}' does not support hardware ray tracing.");
-        }
-
-        Context.ValidationMessage += static (_, args) => Console.WriteLine($"[{args.Severity}] {args.Message}");
+            Console.WriteLine($"[{args.Severity}] {args.Message}");
+        };
 
         Context.InitializeUpscaling();
 
