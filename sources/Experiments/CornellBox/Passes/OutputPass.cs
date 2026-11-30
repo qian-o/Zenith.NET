@@ -18,11 +18,14 @@ internal unsafe class OutputPass : DisposableObject
     private readonly ComputePipeline bloomDownsamplePipeline;
     private readonly ComputePipeline bloomUpsamplePipeline;
     private readonly GraphicsPipeline toneMappingPipeline;
+    private readonly GraphicsPipeline toneMappingLuminancePipeline;
     private readonly GraphicsPipeline antialiasingPipeline;
     private readonly Sampler linearSampler;
     private readonly Texture[] downsampleMips = new Texture[BloomLevelCount];
     private readonly Texture[] upsampleMips = new Texture[BloomLevelCount - 1];
 
+    private uint width;
+    private uint height;
     private Texture? toneMappedColor;
 
     public OutputPass()
@@ -44,26 +47,25 @@ internal unsafe class OutputPass : DisposableObject
 
         bloomDownsamplePipeline = App.Context.CreateComputePipeline(new() { ComputeShader = downsampleShader });
         bloomUpsamplePipeline = App.Context.CreateComputePipeline(new() { ComputeShader = upsampleShader });
-        toneMappingPipeline = CreateFullscreenPipeline(vertexShader, toneMappingFragmentShader);
-        antialiasingPipeline = CreateFullscreenPipeline(vertexShader, antialiasingFragmentShader);
+        toneMappingPipeline = CreateFullscreenPipeline(vertexShader, toneMappingFragmentShader, App.ColorFormat);
+        toneMappingLuminancePipeline = CreateFullscreenPipeline(vertexShader, toneMappingFragmentShader, PixelFormat.R16G16B16A16Float);
+        antialiasingPipeline = CreateFullscreenPipeline(vertexShader, antialiasingFragmentShader, App.ColorFormat);
 
         linearSampler = App.Context.CreateSampler(SamplerDesc.LinearClamp());
     }
-
-    public uint Width { get; private set; }
-
-    public uint Height { get; private set; }
 
     public Texture Color { get; private set; } = null!;
 
     public void Record(CommandBuffer commandBuffer, Texture input, in FrameContext frame)
     {
+        commandBuffer.BeginDebugEvent("Output");
+
         uint strideInBytes = (uint)sizeof(OutputConstants);
         OutputConstants* slots = stackalloc OutputConstants[ConstantSlotCount];
 
         float inverseExposure = 1.0f / MathF.Max(frame.Environment.Exposure, 0.1f);
-        float threshold = 1.15f * inverseExposure;
-        float knee = 0.65f * inverseExposure;
+        float threshold = 1.30f * inverseExposure;
+        float knee = 0.45f * inverseExposure;
 
         Texture src = input;
         for (int i = 0; i < BloomLevelCount; i++)
@@ -99,7 +101,7 @@ internal unsafe class OutputPass : DisposableObject
                 FrameIndex = frame.FrameIndex,
                 Flags = 0,
                 TexelSize = new(1.0f / upsampleSrc.Desc.Width, 1.0f / upsampleSrc.Desc.Height),
-                ParameterA = 1.15f,
+                ParameterA = 1.20f,
                 ParameterB = 0.0f,
                 PrimaryTexture = upsampleSrc.SampledHandle,
                 SecondaryTexture = detail.SampledHandle,
@@ -120,7 +122,7 @@ internal unsafe class OutputPass : DisposableObject
             Flags = toneMappedColor is not null ? FlagOutputLuminance : 0,
             TexelSize = Vector2.Zero,
             ParameterA = frame.Environment.Exposure,
-            ParameterB = 0.045f,
+            ParameterB = 0.065f,
             PrimaryTexture = input.SampledHandle,
             SecondaryTexture = upsampleMips[0].SampledHandle,
             Destination = default,
@@ -183,25 +185,31 @@ internal unsafe class OutputPass : DisposableObject
             {
                 commandBuffer.Barrier(BarrierStages.ComputeShading, BarrierStages.ComputeShading);
             }
+            else
+            {
+                commandBuffer.Barrier(BarrierStages.ComputeShading, BarrierStages.FragmentShading);
+            }
         }
 
-        DrawFullscreen(commandBuffer, toneMappingPipeline, toneMappingTarget, ToneMappingSlot * strideInBytes);
+        DrawFullscreen(commandBuffer, toneMappedColor is not null ? toneMappingLuminancePipeline : toneMappingPipeline, toneMappingTarget, ToneMappingSlot * strideInBytes);
 
         if (toneMappedColor is not null)
         {
             DrawFullscreen(commandBuffer, antialiasingPipeline, Color, (ConstantSlotCount - 1) * strideInBytes);
         }
+
+        commandBuffer.EndDebugEvent();
     }
 
-    public void Resize(uint width, uint height, bool hasAntialiasing)
+    public void Resize(uint targetWidth, uint targetHeight, bool hasAntialiasing)
     {
-        if (Width == width && Height == height && (toneMappedColor is not null) == hasAntialiasing)
+        if (width == targetWidth && height == targetHeight && (toneMappedColor is not null) == hasAntialiasing)
         {
             return;
         }
 
         DestroyResources();
-        CreateResources(width, height, hasAntialiasing);
+        CreateResources(targetWidth, targetHeight, hasAntialiasing);
     }
 
     protected override void Destroy()
@@ -210,18 +218,19 @@ internal unsafe class OutputPass : DisposableObject
 
         linearSampler?.Dispose();
         antialiasingPipeline?.Dispose();
+        toneMappingLuminancePipeline?.Dispose();
         toneMappingPipeline?.Dispose();
         bloomUpsamplePipeline?.Dispose();
         bloomDownsamplePipeline?.Dispose();
         constantBuffer?.Dispose();
     }
 
-    private void CreateResources(uint width, uint height, bool hasAntialiasing)
+    private void CreateResources(uint targetWidth, uint targetHeight, bool hasAntialiasing)
     {
-        Width = width;
-        Height = height;
+        width = targetWidth;
+        height = targetHeight;
 
-        TextureDesc colorDesc = TextureDesc.ColorAttachment(App.ColorFormat, width, height, 1, SampleCount.Count1);
+        TextureDesc colorDesc = TextureDesc.ColorAttachment(App.ColorFormat, targetWidth, targetHeight, 1, SampleCount.Count1);
 
         Color = App.Context.CreateTexture(colorDesc with
         {
@@ -230,11 +239,11 @@ internal unsafe class OutputPass : DisposableObject
 
         if (hasAntialiasing)
         {
-            toneMappedColor = App.Context.CreateTexture(colorDesc);
+            toneMappedColor = App.Context.CreateTexture(TextureDesc.ColorAttachment(PixelFormat.R16G16B16A16Float, targetWidth, targetHeight, 1, SampleCount.Count1));
         }
 
-        uint mipWidth = width;
-        uint mipHeight = height;
+        uint mipWidth = targetWidth;
+        uint mipHeight = targetHeight;
         for (int i = 0; i < BloomLevelCount; i++)
         {
             mipWidth = Math.Max(1, mipWidth / 2);
@@ -268,8 +277,8 @@ internal unsafe class OutputPass : DisposableObject
         Color?.Dispose();
         Color = null!;
 
-        Width = 0;
-        Height = 0;
+        width = 0;
+        height = 0;
     }
 
     private void DrawFullscreen(CommandBuffer commandBuffer, GraphicsPipeline pipeline, Texture target, uint offsetInBytes)
@@ -283,7 +292,7 @@ internal unsafe class OutputPass : DisposableObject
         commandBuffer.Transition(target, default, TextureLayout.ColorAttachment, TextureLayout.Sampled);
     }
 
-    private static GraphicsPipeline CreateFullscreenPipeline(Shader vertexShader, Shader fragmentShader)
+    private static GraphicsPipeline CreateFullscreenPipeline(Shader vertexShader, Shader fragmentShader, PixelFormat colorFormat)
     {
         return App.Context.CreateGraphicsPipeline(new()
         {
@@ -293,7 +302,7 @@ internal unsafe class OutputPass : DisposableObject
             PrimitiveTopology = PrimitiveTopology.TriangleList,
             AttachmentFormats = new()
             {
-                ColorFormats = [App.ColorFormat],
+                ColorFormats = [colorFormat],
                 SampleCount = SampleCount.Count1
             },
             RenderState = new()

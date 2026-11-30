@@ -172,7 +172,8 @@ GBufferFSOutput MainFS(MeshVSOutput input)
     float roughness = max(material.Roughness, MinimumRoughness);
     float3 dpObj = fwidth(input.ObjectPosition);
     float3 dpWorld = fwidth(input.WorldPosition);
-    float detailFade = input.MaterialId == WaterMaterialId ? saturate(1.0 - max(dpWorld.x, dpWorld.z) * 0.055)
+    float waterFootprint = max(dpWorld.x, dpWorld.z);
+    float detailFade = input.MaterialId == WaterMaterialId ? 1.0
                                                            : saturate(1.0 - max(dpObj.x, max(dpObj.y, dpObj.z)) * 0.25);
 
     if (material.PatternType != PatternSolid)
@@ -188,16 +189,16 @@ GBufferFSOutput MainFS(MeshVSOutput input)
     }
 
     normal = EvaluateProceduralNormal(input.MaterialId, material, input.WorldPosition, input.ObjectPosition, normal,
-                                      objectNormal, gBuffer.ElapsedSeconds, detailFade);
+                                      objectNormal, gBuffer.ElapsedSeconds, detailFade, waterFootprint);
 
     float3 dndu = ddx(normal);
     float3 dndv = ddy(normal);
     float normalVariance = 0.5 * (dot(dndu, dndu) + dot(dndv, dndv));
-    float kernelRoughness2 = min(2.0 * normalVariance, 0.32);
+    float kernelRoughness2 = min(0.22 * normalVariance, 0.022);
     float filteredRoughness = clamp(sqrt(roughness * roughness + kernelRoughness2), MinimumRoughness, 1.0);
 
     GBufferFSOutput output;
-    output.AlbedoAndMaterial = float4(saturate(albedo), float(input.MaterialId) * (1.0 / 255.0));
+    output.AlbedoAndMaterial = float4(sqrt(saturate(albedo)), float(input.MaterialId) * (1.0 / 255.0));
     output.NormalAndRoughness = float4(normal, input.IsDynamic != 0u ? -filteredRoughness : filteredRoughness);
     output.Depth = saturate(input.Position.z);
     output.MotionVectors = ComputeMotionVector(input.CurrentClip, input.PreviousClip);

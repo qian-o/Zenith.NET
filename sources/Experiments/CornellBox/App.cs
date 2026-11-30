@@ -87,7 +87,7 @@ internal static class App
             IsVerticalSyncEnabled = true
         });
 
-        camera = new(input, new(0.0f, 244.0f, -935.0f), new(0.0f, 210.0f, 255.0f))
+        camera = new(input, new(0.0f, 212.0f, -950.0f), new(0.0f, 168.0f, 250.0f))
         {
             NearPlane = 18.0f,
             FarPlane = 16000.0f,

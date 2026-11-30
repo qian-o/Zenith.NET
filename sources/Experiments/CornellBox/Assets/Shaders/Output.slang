@@ -76,11 +76,6 @@ struct FullscreenVSOutput
 
 ConstantBuffer<OutputConstants> output;
 
-float LinearLuminance(float3 color)
-{
-    return dot(color, float3(0.2126, 0.7152, 0.0722));
-}
-
 float PerceptualLuminance(float3 color)
 {
     return dot(color, float3(0.299, 0.587, 0.114));
@@ -99,7 +94,7 @@ float3 SoftThreshold(float3 color, float threshold, float knee)
 
 float KarisWeight(float3 boxAverage)
 {
-    return 1.0 / (1.0 + LinearLuminance(boxAverage));
+    return 1.0 / (1.0 + Luminance(boxAverage) * 0.06);
 }
 
 float3 SampleBloomSource(float2 uv)
@@ -203,7 +198,7 @@ float3 AcesFilm(float3 color)
     static const float3x3 AcesOutput =
         float3x3(1.60475, -0.53108, -0.07367, -0.10208, 1.10813, -0.00605, -0.00327, -0.07276, 1.07602);
 
-    float3 v = mul(AcesInput, max(color, 0.0) * 1.9);
+    float3 v = mul(AcesInput, max(color, 0.0));
     float3 a = v * (v + 0.0245786) - 0.000090537;
     float3 b = v * (0.983729 * v + 0.4329510) + 0.238081;
 
@@ -330,7 +325,7 @@ float4 AntialiasingFS(FullscreenVSOutput input) : SV_TARGET
     }
 
     float2 offNP = horzSpan ? float2(texel.x, 0.0) : float2(0.0, texel.y);
-    static const float StepSizes[6] = { 1.0, 2.0, 3.5, 5.5, 8.0, 12.0 };
+    static const float StepSizes[8] = { 1.0, 1.0, 1.0, 1.0, 1.5, 2.0, 2.5, 4.0 };
     float2 posN = posB;
     float2 posP = posB;
     float lumaEndN = lumaLocalAvg;
@@ -339,7 +334,7 @@ float4 AntialiasingFS(FullscreenVSOutput input) : SV_TARGET
     bool doneP = false;
 
     [unroll]
-    for (int i = 0; i < 6; i++)
+    for (int i = 0; i < 8; i++)
     {
         float2 stepVec = offNP * StepSizes[i];
         if (!doneN)

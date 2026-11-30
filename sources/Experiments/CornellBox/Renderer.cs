@@ -13,6 +13,7 @@ internal class Renderer : DisposableObject
     private readonly GBufferPass gBufferPass;
     private readonly GIProbePass giProbePass;
     private readonly ShadowPass shadowPass;
+    private readonly ReflectionPass reflectionPass;
     private readonly LightingPass lightingPass;
     private readonly OutputPass outputPass;
 
@@ -29,6 +30,7 @@ internal class Renderer : DisposableObject
         gBufferPass = new();
         giProbePass = new();
         shadowPass = new();
+        reflectionPass = new();
         lightingPass = new();
         outputPass = new();
 
@@ -100,7 +102,9 @@ internal class Renderer : DisposableObject
 
         shadowPass.Record(commandBuffer, scene, gBufferPass, in frame);
 
-        lightingPass.Record(commandBuffer, scene, gBufferPass, giProbePass, shadowPass, in frame);
+        reflectionPass.Record(commandBuffer, scene, gBufferPass, giProbePass, shadowPass, in frame);
+
+        lightingPass.Record(commandBuffer, scene, gBufferPass, giProbePass, shadowPass, reflectionPass, in frame);
 
         Texture color = lightingPass.Color;
 
@@ -157,6 +161,7 @@ internal class Renderer : DisposableObject
 
         gBufferPass.Resize(renderWidth, renderHeight, App.PhysicalWidth, App.PhysicalHeight, isFrameGenerationEnabled);
         shadowPass.Resize(renderWidth, renderHeight);
+        reflectionPass.Resize(renderWidth, renderHeight);
         lightingPass.Resize(renderWidth, renderHeight, upscalingPass is not null);
         outputPass.Resize(App.PhysicalWidth, App.PhysicalHeight, upscalingPass is null);
 
@@ -169,6 +174,7 @@ internal class Renderer : DisposableObject
         upscalingPass = null;
         outputPass?.Dispose();
         lightingPass?.Dispose();
+        reflectionPass?.Dispose();
         shadowPass?.Dispose();
         giProbePass?.Dispose();
         gBufferPass?.Dispose();

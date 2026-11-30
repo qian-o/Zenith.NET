@@ -16,6 +16,8 @@ internal unsafe class ShadowPass : DisposableObject
     private readonly ComputePipeline tracePipeline;
     private readonly ComputePipeline filterPipeline;
 
+    private uint width;
+    private uint height;
     private Texture filterScratch = null!;
     private Texture previousHistory = null!;
     private Texture currentHistory = null!;
@@ -44,11 +46,9 @@ internal unsafe class ShadowPass : DisposableObject
         filterPipeline = App.Context.CreateComputePipeline(new() { ComputeShader = filterShader });
     }
 
-    public uint Width { get; private set; }
-
-    public uint Height { get; private set; }
-
     public Texture ShadowAO { get; private set; } = null!;
+
+    public Texture LinearDepth => previousLinearDepth;
 
     public Texture PreviousLinearDepth => currentLinearDepth;
 
@@ -56,8 +56,10 @@ internal unsafe class ShadowPass : DisposableObject
 
     public void Record(CommandBuffer commandBuffer, SceneResources scene, GBufferPass gBuffer, in FrameContext frame)
     {
+        commandBuffer.BeginDebugEvent("Shadow");
+
         Vector2 effectivePreviousJitter = frame.Reset ? frame.JitterOffset : previousJitterOffset;
-        Vector2 jitterDelta = (frame.JitterOffset - effectivePreviousJitter) / new Vector2(Width, Height);
+        Vector2 jitterDelta = (frame.JitterOffset - effectivePreviousJitter) / new Vector2(width, height);
         Vector3 effectivePreviousCameraPosition = frame.Reset ? frame.CameraPosition : previousCameraPosition;
 
         uint resetFlags = (frame.Reset ? FlagResetAll : 0) | (frame.ResetLighting ? FlagResetLight : 0);
@@ -71,8 +73,8 @@ internal unsafe class ShadowPass : DisposableObject
             CameraPosition = frame.CameraPosition,
             FrameIndex = frame.FrameIndex,
             PreviousCameraPosition = effectivePreviousCameraPosition,
-            Width = Width,
-            Height = Height,
+            Width = width,
+            Height = height,
             Reset = resetFlags,
             JitterDelta = jitterDelta,
             NightLightIntensity = frame.Environment.NightLightIntensity,
@@ -153,17 +155,19 @@ internal unsafe class ShadowPass : DisposableObject
         (previousLinearDepth, currentLinearDepth) = (currentLinearDepth, previousLinearDepth);
         previousJitterOffset = frame.JitterOffset;
         previousCameraPosition = frame.CameraPosition;
+
+        commandBuffer.EndDebugEvent();
     }
 
-    public void Resize(uint width, uint height)
+    public void Resize(uint targetWidth, uint targetHeight)
     {
-        if (Width == width && Height == height)
+        if (width == targetWidth && height == targetHeight)
         {
             return;
         }
 
         DestroyResources();
-        CreateResources(width, height);
+        CreateResources(targetWidth, targetHeight);
     }
 
     protected override void Destroy()
@@ -181,22 +185,22 @@ internal unsafe class ShadowPass : DisposableObject
 
         commandBuffer.SetPipeline(pipeline);
         commandBuffer.SetConstantBuffer(constantBuffer, offsetInBytes);
-        commandBuffer.Dispatch((Width + group.X - 1) / group.X, (Height + group.Y - 1) / group.Y, 1);
+        commandBuffer.Dispatch((width + group.X - 1) / group.X, (height + group.Y - 1) / group.Y, 1);
     }
 
-    private void CreateResources(uint width, uint height)
+    private void CreateResources(uint targetWidth, uint targetHeight)
     {
-        Width = width;
-        Height = height;
+        width = targetWidth;
+        height = targetHeight;
 
-        ShadowAO = CreateComputeTexture(PixelFormat.R16G16B16A16Float, width, height);
-        filterScratch = CreateComputeTexture(PixelFormat.R16G16B16A16Float, width, height);
-        previousHistory = CreateComputeTexture(PixelFormat.R16G16B16A16Float, width, height);
-        currentHistory = CreateComputeTexture(PixelFormat.R16G16B16A16Float, width, height);
-        previousHistoryLength = CreateComputeTexture(PixelFormat.R16G16Float, width, height);
-        currentHistoryLength = CreateComputeTexture(PixelFormat.R16G16Float, width, height);
-        previousLinearDepth = CreateComputeTexture(PixelFormat.R32Float, width, height);
-        currentLinearDepth = CreateComputeTexture(PixelFormat.R32Float, width, height);
+        ShadowAO = CreateComputeTexture(PixelFormat.R16G16B16A16Float, targetWidth, targetHeight);
+        filterScratch = CreateComputeTexture(PixelFormat.R16G16B16A16Float, targetWidth, targetHeight);
+        previousHistory = CreateComputeTexture(PixelFormat.R16G16B16A16Float, targetWidth, targetHeight);
+        currentHistory = CreateComputeTexture(PixelFormat.R16G16B16A16Float, targetWidth, targetHeight);
+        previousHistoryLength = CreateComputeTexture(PixelFormat.R16G16Float, targetWidth, targetHeight);
+        currentHistoryLength = CreateComputeTexture(PixelFormat.R16G16Float, targetWidth, targetHeight);
+        previousLinearDepth = CreateComputeTexture(PixelFormat.R32Float, targetWidth, targetHeight);
+        currentLinearDepth = CreateComputeTexture(PixelFormat.R32Float, targetWidth, targetHeight);
     }
 
     private void DestroyResources()
@@ -218,8 +222,8 @@ internal unsafe class ShadowPass : DisposableObject
         ShadowAO?.Dispose();
         ShadowAO = null!;
 
-        Width = 0;
-        Height = 0;
+        width = 0;
+        height = 0;
         previousJitterOffset = Vector2.Zero;
         previousCameraPosition = Vector3.Zero;
     }

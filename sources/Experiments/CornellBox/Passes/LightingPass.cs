@@ -17,6 +17,9 @@ internal unsafe class LightingPass : DisposableObject
     private readonly Buffer constantBuffer;
     private readonly ComputePipeline pipeline;
 
+    private uint width;
+    private uint height;
+
     public LightingPass()
     {
         constantBuffer = App.Context.CreateBuffer(new()
@@ -30,16 +33,14 @@ internal unsafe class LightingPass : DisposableObject
         pipeline = App.Context.CreateComputePipeline(new() { ComputeShader = shader });
     }
 
-    public uint Width { get; private set; }
-
-    public uint Height { get; private set; }
-
     public Texture Color { get; private set; } = null!;
 
     public Texture? ReactiveMask { get; private set; }
 
-    public void Record(CommandBuffer commandBuffer, SceneResources scene, GBufferPass gBuffer, GIProbePass giProbe, ShadowPass shadow, in FrameContext frame)
+    public void Record(CommandBuffer commandBuffer, SceneResources scene, GBufferPass gBuffer, GIProbePass giProbe, ShadowPass shadow, ReflectionPass reflection, in FrameContext frame)
     {
+        commandBuffer.BeginDebugEvent("Lighting");
+
         uint flags = (frame.ResetLighting ? FlagReset : 0) | (ReactiveMask is not null ? FlagHasReactiveMask : 0);
 
         LightingConstants constants = new()
@@ -47,11 +48,9 @@ internal unsafe class LightingPass : DisposableObject
             InverseJitteredViewProjection = frame.InverseJitteredViewProjection,
             InverseJitteredProjection = frame.InverseJitteredProjection,
             InverseView = frame.InverseView,
-            ViewProjection = frame.ViewProjection,
-            PreviousViewProjection = frame.PreviousViewProjection,
             CameraPosition = frame.CameraPosition,
             Flags = flags,
-            RenderSize = new(Width, Height),
+            RenderSize = new(width, height),
             Environment = frame.Environment,
             Scene = scene.AccelerationStructure,
             Vertices = scene.Vertices,
@@ -70,7 +69,9 @@ internal unsafe class LightingPass : DisposableObject
             Color = Color.StorageHandle,
             ReactiveMask = ReactiveMask?.StorageHandle ?? default,
             ProbeOffsets = giProbe.ProbeOffsets.SampledHandle,
-            ShadowHistoryLength = frame.ResetLighting ? default : shadow.HistoryLength.SampledHandle
+            ShadowHistoryLength = frame.ResetLighting ? default : shadow.HistoryLength.SampledHandle,
+            Reflection = reflection.Reflection.SampledHandle,
+            ReflectionMeta = reflection.Metadata.SampledHandle
         };
 
         constantBuffer.Upload(0, new()
@@ -90,7 +91,7 @@ internal unsafe class LightingPass : DisposableObject
 
         commandBuffer.SetPipeline(pipeline);
         commandBuffer.SetConstantBuffer(constantBuffer, 0);
-        commandBuffer.Dispatch((Width + group.X - 1) / group.X, (Height + group.Y - 1) / group.Y, 1);
+        commandBuffer.Dispatch((width + group.X - 1) / group.X, (height + group.Y - 1) / group.Y, 1);
 
         commandBuffer.Transition(Color, default, TextureLayout.Storage, TextureLayout.Sampled);
 
@@ -100,17 +101,19 @@ internal unsafe class LightingPass : DisposableObject
         }
 
         commandBuffer.Barrier(BarrierStages.ComputeShading, BarrierStages.ComputeShading);
+
+        commandBuffer.EndDebugEvent();
     }
 
-    public void Resize(uint width, uint height, bool hasReactiveMask)
+    public void Resize(uint targetWidth, uint targetHeight, bool hasReactiveMask)
     {
-        if (Width == width && Height == height && (ReactiveMask is not null) == hasReactiveMask)
+        if (width == targetWidth && height == targetHeight && (ReactiveMask is not null) == hasReactiveMask)
         {
             return;
         }
 
         DestroyResources();
-        CreateResources(width, height, hasReactiveMask);
+        CreateResources(targetWidth, targetHeight, hasReactiveMask);
     }
 
     protected override void Destroy()
@@ -121,16 +124,16 @@ internal unsafe class LightingPass : DisposableObject
         constantBuffer?.Dispose();
     }
 
-    private void CreateResources(uint width, uint height, bool hasReactiveMask)
+    private void CreateResources(uint targetWidth, uint targetHeight, bool hasReactiveMask)
     {
-        Width = width;
-        Height = height;
+        width = targetWidth;
+        height = targetHeight;
 
-        Color = CreateUpscalingTexture(ColorFormat, width, height);
+        Color = CreateUpscalingTexture(ColorFormat, targetWidth, targetHeight);
 
         if (hasReactiveMask)
         {
-            ReactiveMask = CreateUpscalingTexture(PixelFormat.R16Float, width, height);
+            ReactiveMask = CreateUpscalingTexture(PixelFormat.R16Float, targetWidth, targetHeight);
         }
     }
 
@@ -141,8 +144,8 @@ internal unsafe class LightingPass : DisposableObject
         Color?.Dispose();
         Color = null!;
 
-        Width = 0;
-        Height = 0;
+        width = 0;
+        height = 0;
     }
 
     private static Texture CreateUpscalingTexture(PixelFormat format, uint width, uint height)
@@ -154,7 +157,7 @@ internal unsafe class LightingPass : DisposableObject
     }
 }
 
-[StructLayout(LayoutKind.Explicit, Size = 768)]
+[StructLayout(LayoutKind.Explicit, Size = 512)]
 file struct LightingConstants
 {
     [FieldOffset(0)]
@@ -167,74 +170,74 @@ file struct LightingConstants
     public Matrix4x4 InverseView;
 
     [FieldOffset(192)]
-    public Matrix4x4 ViewProjection;
-
-    [FieldOffset(256)]
-    public Matrix4x4 PreviousViewProjection;
-
-    [FieldOffset(320)]
     public Vector3 CameraPosition;
 
-    [FieldOffset(332)]
+    [FieldOffset(204)]
     public uint Flags;
 
-    [FieldOffset(336)]
+    [FieldOffset(208)]
     public Vector2 RenderSize;
 
-    [FieldOffset(352)]
+    [FieldOffset(224)]
     public SceneEnvironment Environment;
 
-    [FieldOffset(448)]
+    [FieldOffset(320)]
     public ResourceHandle Scene;
 
-    [FieldOffset(456)]
+    [FieldOffset(328)]
     public ResourceHandle Vertices;
 
-    [FieldOffset(464)]
+    [FieldOffset(336)]
     public ResourceHandle Indices;
 
-    [FieldOffset(472)]
+    [FieldOffset(344)]
     public ResourceHandle Materials;
 
-    [FieldOffset(480)]
+    [FieldOffset(352)]
     public ResourceHandle Instances;
 
-    [FieldOffset(488)]
+    [FieldOffset(360)]
     public ResourceHandle AlbedoAndMaterial;
 
-    [FieldOffset(496)]
+    [FieldOffset(368)]
     public ResourceHandle NormalAndRoughness;
 
-    [FieldOffset(504)]
+    [FieldOffset(376)]
     public ResourceHandle Depth;
 
-    [FieldOffset(512)]
+    [FieldOffset(384)]
     public ResourceHandle MotionVectors;
 
-    [FieldOffset(520)]
+    [FieldOffset(392)]
     public ResourceHandle ShadowAO;
 
-    [FieldOffset(528)]
+    [FieldOffset(400)]
     public ResourceHandle IrradianceAtlas;
 
-    [FieldOffset(536)]
+    [FieldOffset(408)]
     public ResourceHandle DistanceAtlas;
 
-    [FieldOffset(544)]
+    [FieldOffset(416)]
     public ResourceHandle LinearSampler;
 
-    [FieldOffset(552)]
+    [FieldOffset(424)]
     public ResourceHandle PreviousLinearDepth;
 
-    [FieldOffset(560)]
+    [FieldOffset(432)]
     public ResourceHandle Color;
 
-    [FieldOffset(568)]
+    [FieldOffset(440)]
     public ResourceHandle ReactiveMask;
 
-    [FieldOffset(576)]
+    [FieldOffset(448)]
     public ResourceHandle ProbeOffsets;
 
-    [FieldOffset(584)]
+    [FieldOffset(456)]
     public ResourceHandle ShadowHistoryLength;
+
+    [FieldOffset(464)]
+    public ResourceHandle Reflection;
+
+    [FieldOffset(472)]
+    public ResourceHandle ReflectionMeta;
 }

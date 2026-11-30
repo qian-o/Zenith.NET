@@ -61,6 +61,8 @@ internal unsafe class GIProbePass : DisposableObject
 
     public void Record(CommandBuffer commandBuffer, SceneResources scene, in FrameContext frame)
     {
+        commandBuffer.BeginDebugEvent("GI Probe");
+
         uint strideInBytes = (uint)sizeof(GIProbeConstants);
         GIProbeConstants* slots = stackalloc GIProbeConstants[ConstantSlotCount];
 
@@ -177,6 +179,8 @@ internal unsafe class GIProbePass : DisposableObject
             (previousDistanceAtlas, currentDistanceAtlas) = (currentDistanceAtlas, previousDistanceAtlas);
             (previousProbeOffsets, currentProbeOffsets) = (currentProbeOffsets, previousProbeOffsets);
         }
+
+        commandBuffer.EndDebugEvent();
 
         static GIProbeConstants CreateConstants(SceneResources scene,
                                                 Sampler linearSampler,

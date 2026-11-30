@@ -46,15 +46,21 @@ internal static class CornellBoxGeometry
         int balustradePierMesh = builder.CommitMesh();
 
         AddTurnedPedestal(builder, Vector3.Zero, 28.0f, 42.0f);
+        AddOrbCradle(builder, new(0.0f, 42.0f, 0.0f), 18.0f);
         int poolPedestalMesh = builder.CommitMesh();
 
         AddTurnedPedestal(builder, Vector3.Zero, 46.0f, 96.0f);
         int courtyardPedestalMesh = builder.CommitMesh();
 
+        AddTurnedPedestal(builder, Vector3.Zero, 46.0f, 96.0f);
+        AddOrbCradle(builder, new(0.0f, 96.0f, 0.0f), 29.0f);
+        int courtyardOrbPedestalMesh = builder.CommitMesh();
+
         AddTurnedPedestal(builder, Vector3.Zero, 46.0f, 102.0f);
         int galleryPedestalMesh = builder.CommitMesh();
 
         AddTurnedPedestal(builder, Vector3.Zero, 52.0f, 96.0f);
+        AddOrbCradle(builder, new(0.0f, 96.0f, 0.0f), 32.0f);
         int northCenterPedestalMesh = builder.CommitMesh();
 
         builder.AddSphere(Vector3.Zero, 48.0f, MaterialId.ClearGlass, 52, 26);
@@ -187,7 +193,7 @@ internal static class CornellBoxGeometry
             }
 
             placementList.Add((courtyardPedestalMesh, Matrix4x4.CreateTranslation(planterX, -27.0f, -950.0f), false, NoMaterialOverride, OpaqueRayMask));
-            placementList.Add((courtyardPedestalMesh, Matrix4x4.CreateTranslation(planterX, -27.0f, 845.0f), false, NoMaterialOverride, OpaqueRayMask));
+            placementList.Add((courtyardOrbPedestalMesh, Matrix4x4.CreateTranslation(planterX, -27.0f, 845.0f), false, NoMaterialOverride, OpaqueRayMask));
         }
 
         foreach (float planterX in (ReadOnlySpan<float>)[-680.0f, -250.0f, 250.0f, 680.0f])
@@ -199,19 +205,18 @@ internal static class CornellBoxGeometry
         placementList.Add((galleryPedestalMesh, Matrix4x4.CreateTranslation(-548.0f, -15.0f, 425.0f), false, NoMaterialOverride, OpaqueRayMask));
         placementList.Add((northCenterPedestalMesh, Matrix4x4.CreateTranslation(0.0f, -27.0f, 815.0f), false, NoMaterialOverride, OpaqueRayMask));
 
-        placementList.Add((mirrorOrbMesh, Matrix4x4.CreateScale(18.0f / 32.0f) * Matrix4x4.CreateTranslation(548.0f, 33.0f, -690.0f), false, MaterialId.BrushedGold, OpaqueRayMask));
-        placementList.Add((mirrorOrbMesh, Matrix4x4.CreateScale(18.0f / 32.0f) * Matrix4x4.CreateTranslation(-548.0f, 33.0f, -690.0f), false, MaterialId.PolishedCopper, OpaqueRayMask));
-        placementList.Add((mirrorOrbMesh, Matrix4x4.CreateScale(29.0f / 32.0f) * Matrix4x4.CreateTranslation(965.0f, 98.0f, 845.0f), false, MaterialId.BrushedGold, OpaqueRayMask));
-        placementList.Add((mirrorOrbMesh, Matrix4x4.CreateScale(29.0f / 32.0f) * Matrix4x4.CreateTranslation(-965.0f, 98.0f, 845.0f), false, MaterialId.ChromeMirror, OpaqueRayMask));
-        placementList.Add((mirrorOrbMesh, Matrix4x4.CreateTranslation(0.0f, 101.0f, 815.0f), false, MaterialId.PolishedCopper, OpaqueRayMask));
+        placementList.Add((mirrorOrbMesh, Matrix4x4.CreateScale(18.0f / 32.0f) * Matrix4x4.CreateTranslation(548.0f, 34.6f, -690.0f), false, MaterialId.BrushedGold, OpaqueRayMask));
+        placementList.Add((mirrorOrbMesh, Matrix4x4.CreateScale(18.0f / 32.0f) * Matrix4x4.CreateTranslation(-548.0f, 34.6f, -690.0f), false, MaterialId.PolishedCopper, OpaqueRayMask));
+        placementList.Add((mirrorOrbMesh, Matrix4x4.CreateScale(29.0f / 32.0f) * Matrix4x4.CreateTranslation(965.0f, 100.5f, 845.0f), false, MaterialId.BrushedGold, OpaqueRayMask));
+        placementList.Add((mirrorOrbMesh, Matrix4x4.CreateScale(29.0f / 32.0f) * Matrix4x4.CreateTranslation(-965.0f, 100.5f, 845.0f), false, MaterialId.ChromeMirror, OpaqueRayMask));
+        placementList.Add((mirrorOrbMesh, Matrix4x4.CreateTranslation(0.0f, 103.8f, 815.0f), false, MaterialId.PolishedCopper, OpaqueRayMask));
 
         foreach (float sign in (ReadOnlySpan<float>)[1.0f, -1.0f])
         {
-            placementList.Add((classicalLanternMesh, Matrix4x4.CreateTranslation(sign * 310.0f, -27.0f, -152.0f), false, NoMaterialOverride, OpaqueRayMask));
-            placementList.Add((classicalLanternMesh, Matrix4x4.CreateTranslation(sign * 445.0f, -27.0f, -690.0f), false, NoMaterialOverride, OpaqueRayMask));
-            placementList.Add((classicalLanternMesh, Matrix4x4.CreateTranslation(sign * 648.0f, -27.0f, 84.0f), false, NoMaterialOverride, OpaqueRayMask));
-            placementList.Add((classicalLanternMesh, Matrix4x4.CreateTranslation(sign * 648.0f, -27.0f, 484.0f), false, NoMaterialOverride, OpaqueRayMask));
-            placementList.Add((classicalLanternMesh, Matrix4x4.CreateTranslation(sign * 320.0f, -27.0f, 740.0f), false, NoMaterialOverride, OpaqueRayMask));
+            placementList.Add((classicalLanternMesh, Matrix4x4.CreateTranslation(sign * 308.0f, -27.0f, -162.0f), false, NoMaterialOverride, OpaqueRayMask));
+            placementList.Add((classicalLanternMesh, Matrix4x4.CreateTranslation(sign * 862.0f, -27.0f, 284.0f), false, NoMaterialOverride, OpaqueRayMask));
+            placementList.Add((classicalLanternMesh, Matrix4x4.CreateTranslation(sign * 390.0f, -27.0f, -890.0f), false, NoMaterialOverride, OpaqueRayMask));
+            placementList.Add((classicalLanternMesh, Matrix4x4.CreateTranslation(sign * 380.0f, -27.0f, 790.0f), false, NoMaterialOverride, OpaqueRayMask));
         }
 
         placementList.Sort(static (a, b) => a.MeshIndex.CompareTo(b.MeshIndex));
@@ -233,12 +238,12 @@ internal static class CornellBoxGeometry
         placements = [.. placementList];
         materials =
         [
-            SceneMaterial.Coated(new(0.82f, 0.79f, 0.73f), 0.20f, 0.70f, 0.055f, MaterialPattern.Checker, 58.0f),
-            SceneMaterial.Matte(new(0.82f, 0.78f, 0.72f), 0.78f),
-            SceneMaterial.Matte(new(0.66f, 0.062f, 0.055f), 0.86f),
-            SceneMaterial.Matte(new(0.10f, 0.44f, 0.12f), 0.86f),
-            SceneMaterial.Metal(new(0.15f, 0.14f, 0.13f), 0.24f),
-            SceneMaterial.Coated(new(0.40f, 0.22f, 0.10f), 0.44f, 0.35f, 0.14f, MaterialPattern.Stripes, 38.0f),
+            SceneMaterial.Coated(new(0.82f, 0.79f, 0.73f), 0.16f, 0.90f, 0.04f, MaterialPattern.Checker, 58.0f),
+            SceneMaterial.Coated(new(0.76f, 0.72f, 0.66f), 0.48f, 0.24f, 0.16f),
+            SceneMaterial.Coated(new(0.68f, 0.058f, 0.052f), 0.42f, 0.30f, 0.095f),
+            SceneMaterial.Coated(new(0.085f, 0.45f, 0.115f), 0.42f, 0.30f, 0.095f),
+            SceneMaterial.Metal(new(0.40f, 0.28f, 0.18f), 0.15f),
+            SceneMaterial.Coated(new(0.40f, 0.22f, 0.10f), 0.36f, 0.48f, 0.11f, MaterialPattern.Stripes, 38.0f),
             SceneMaterial.Metal(new(0.98f, 0.78f, 0.35f), 0.12f),
             SceneMaterial.Metal(new(0.96f, 0.97f, 0.98f), 0.035f),
             SceneMaterial.Metal(new(0.96f, 0.56f, 0.40f), 0.11f),
@@ -247,17 +252,17 @@ internal static class CornellBoxGeometry
             SceneMaterial.Coated(new(0.032f, 0.10f, 0.44f), 0.18f, 1.0f, 0.035f),
             SceneMaterial.Glass(new(0.96f, 0.99f, 1.00f), 1.52f, 0.02f),
             SceneMaterial.Glass(new(0.38f, 0.92f, 0.66f), 1.50f, 0.025f),
-            SceneMaterial.Emissive(new(1.00f, 0.89f, 0.70f), 22.0f),
-            SceneMaterial.Coated(new(0.055f, 0.058f, 0.065f), 0.18f, 0.85f, 0.04f, MaterialPattern.Marble, 68.0f),
-            SceneMaterial.Coated(new(0.84f, 0.80f, 0.73f), 0.22f, 0.88f, 0.045f, MaterialPattern.Marble, 92.0f),
-            SceneMaterial.Matte(new(0.60f, 0.56f, 0.49f), 0.60f, MaterialPattern.Grid, 128.0f),
-            SceneMaterial.Matte(new(0.77f, 0.72f, 0.63f), 0.66f),
+            SceneMaterial.Emissive(new(1.00f, 0.91f, 0.76f), 36.0f),
+            SceneMaterial.Coated(new(0.048f, 0.052f, 0.060f), 0.16f, 0.92f, 0.038f, MaterialPattern.Marble, 68.0f),
+            SceneMaterial.Coated(new(0.83f, 0.79f, 0.72f), 0.18f, 0.90f, 0.042f, MaterialPattern.Marble, 84.0f),
+            SceneMaterial.Coated(new(0.52f, 0.49f, 0.44f), 0.28f, 0.40f, 0.12f, MaterialPattern.Grid, 128.0f),
+            SceneMaterial.Coated(new(0.73f, 0.68f, 0.59f), 0.44f, 0.22f, 0.16f),
             SceneMaterial.Matte(new(0.56f, 0.25f, 0.14f), 0.74f),
             SceneMaterial.Matte(new(0.12f, 0.28f, 0.11f), 0.88f),
-            SceneMaterial.Matte(new(0.025f, 0.072f, 0.082f), 0.035f) with { Ior = 1.333f },
-            SceneMaterial.Coated(new(0.94f, 0.88f, 0.76f), 0.22f, 0.85f, 0.05f) with { Emission = 16.0f },
-            SceneMaterial.Coated(new(0.14f, 0.13f, 0.12f), 0.24f, 0.75f, 0.06f) with { Emission = 11.0f },
-            SceneMaterial.Matte(new(0.77f, 0.72f, 0.63f), 0.64f, MaterialPattern.Fluted, 20.0f)
+            SceneMaterial.Matte(new(0.018f, 0.055f, 0.068f), 0.068f) with { Ior = 1.38f },
+            SceneMaterial.Coated(new(0.94f, 0.91f, 0.84f), 0.22f, 0.88f, 0.045f) with { Emission = 78.0f },
+            SceneMaterial.Coated(new(0.16f, 0.14f, 0.12f), 0.20f, 0.75f, 0.06f) with { Emission = 34.0f },
+            SceneMaterial.Coated(new(0.76f, 0.71f, 0.63f), 0.34f, 0.26f, 0.15f, MaterialPattern.Fluted, 20.0f)
         ];
     }
 
@@ -352,15 +357,32 @@ internal static class CornellBoxGeometry
         builder.AddRoundedBox(new(-92.4f, 552.95f, 275.0f), new(0.55f, 0.95f, 83.0f), 0.28f, 0.0f, MaterialId.BrushedGold);
         builder.AddRoundedBox(new(0.0f, 552.95f, 192.6f), new(91.85f, 0.95f, 0.55f), 0.28f, 0.0f, MaterialId.BrushedGold);
         builder.AddRoundedBox(new(0.0f, 552.95f, 357.4f), new(91.85f, 0.95f, 0.55f), 0.28f, 0.0f, MaterialId.BrushedGold);
-        builder.AddQuad(new(93.0f, 554.0f, 192.0f), new(93.0f, 554.0f, 358.0f), new(-93.0f, 554.0f, 358.0f), new(-93.0f, 554.0f, 192.0f), MaterialId.CeilingLight);
+        builder.AddQuad(new(93.0f, 554.8f, 192.0f), new(93.0f, 554.8f, 358.0f), new(-93.0f, 554.8f, 358.0f), new(-93.0f, 554.8f, 192.0f), MaterialId.CeilingLight);
+        foreach (float mullionX in (ReadOnlySpan<float>)[-31.0f, 31.0f])
+        {
+            builder.AddRoundedBox(new(mullionX, 554.42f, 275.0f), new(1.15f, 0.38f, 82.6f), 0.22f, 0.0f, MaterialId.DarkBronze);
+            builder.AddRoundedBox(new(mullionX, 553.95f, 275.0f), new(0.46f, 0.12f, 82.4f), 0.08f, 0.0f, MaterialId.BrushedGold);
+        }
+
+        foreach (float mullionZ in (ReadOnlySpan<float>)[247.33f, 302.67f])
+        {
+            builder.AddRoundedBox(new(0.0f, 554.42f, mullionZ), new(92.6f, 0.38f, 1.15f), 0.22f, 0.0f, MaterialId.DarkBronze);
+            builder.AddRoundedBox(new(0.0f, 553.95f, mullionZ), new(92.4f, 0.12f, 0.46f), 0.08f, 0.0f, MaterialId.BrushedGold);
+        }
     }
 
     private static void BuildSanctuaryStaticExhibits(MeshBuilder builder)
     {
-        builder.AddRoundedBox(new(172.0f, 4.0f, 392.0f), new(53.0f, 4.0f, 53.0f), 1.5f, -0.30f, MaterialId.BrushedGold);
-        builder.AddRoundedBox(new(172.0f, 169.0f, 392.0f), new(50.0f, 161.0f, 50.0f), 6.0f, -0.30f, MaterialId.CreamMarble);
+        builder.AddRoundedBox(new(172.0f, 4.0f, 392.0f), new(56.0f, 4.0f, 56.0f), 1.5f, -0.30f, MaterialId.NeroMarble);
+        builder.AddRoundedBox(new(172.0f, 10.0f, 392.0f), new(53.0f, 2.0f, 53.0f), 0.8f, -0.30f, MaterialId.BrushedGold);
+        builder.AddRoundedBox(new(172.0f, 166.0f, 392.0f), new(50.0f, 154.0f, 50.0f), 6.0f, -0.30f, MaterialId.CreamMarble);
+        builder.AddRoundedBox(new(172.0f, 321.2f, 392.0f), new(46.5f, 1.2f, 46.5f), 0.45f, -0.30f, MaterialId.BrushedGold);
+        builder.AddRoundedBox(new(172.0f, 324.0f, 392.0f), new(44.5f, 1.6f, 44.5f), 0.55f, -0.30f, MaterialId.NeroMarble);
 
-        builder.AddRoundedBox(new(-168.0f, 68.0f, 195.0f), new(52.0f, 68.0f, 52.0f), 5.5f, 0.28f, MaterialId.SanctuaryPlaster);
+        builder.AddRoundedBox(new(-168.0f, 4.0f, 195.0f), new(56.0f, 4.0f, 56.0f), 1.5f, 0.28f, MaterialId.NeroMarble);
+        builder.AddRoundedBox(new(-168.0f, 10.0f, 195.0f), new(53.5f, 2.0f, 53.5f), 0.8f, 0.28f, MaterialId.BrushedGold);
+        builder.AddRoundedBox(new(-168.0f, 72.0f, 195.0f), new(51.5f, 60.0f, 51.5f), 5.0f, 0.28f, MaterialId.CreamMarble);
+        builder.AddRoundedBox(new(-168.0f, 134.0f, 195.0f), new(53.0f, 2.0f, 53.0f), 0.8f, 0.28f, MaterialId.NeroMarble);
         ReadOnlySpan<Vector2> sphereCradleProfile =
         [
             new(32.0f, 0.0f),
@@ -411,10 +433,10 @@ internal static class CornellBoxGeometry
         builder.AddBox(new(-1240.0f, -33.0f, 1080.0f), new(1240.0f, -27.0f, 1086.0f), MaterialId.DarkBronze);
 
         builder.AddRoundedBox(new(0.0f, -14.5f, 292.0f), new(342.0f, 12.5f, 316.0f), 2.5f, 0.0f, MaterialId.DarkBronze);
-        builder.AddBox(new(-338.0f, -2.0f, -22.0f), new(338.0f, 0.0f, 2.0f), MaterialId.TravertineStone);
+        builder.AddBox(new(-338.0f, -2.0f, -22.0f), new(338.0f, 0.0f, 1.0f), MaterialId.TravertineStone);
         builder.AddBox(new(-338.0f, -2.0f, 588.0f), new(338.0f, 0.0f, 606.0f), MaterialId.TravertineStone);
-        builder.AddBox(new(324.0f, -2.0f, 2.0f), new(338.0f, 0.0f, 588.0f), MaterialId.TravertineStone);
-        builder.AddBox(new(-338.0f, -2.0f, 2.0f), new(-324.0f, 0.0f, 588.0f), MaterialId.TravertineStone);
+        builder.AddBox(new(324.0f, -2.0f, 1.0f), new(338.0f, 0.0f, 588.0f), MaterialId.TravertineStone);
+        builder.AddBox(new(-338.0f, -2.0f, 1.0f), new(-324.0f, 0.0f, 588.0f), MaterialId.TravertineStone);
 
         for (int i = 0; i < 3; i++)
         {
@@ -430,28 +452,15 @@ internal static class CornellBoxGeometry
             builder.AddRoundedBox(new(0.0f, yTop - 1.95f, zFront - 0.35f), new(halfWidth - 9.0f, 0.45f, 0.48f), 0.18f, 0.0f, MaterialId.WarmAccentStrip);
         }
 
+        AddReflectingPool(builder, new(0.0f, -474.0f), new(138.0f, 138.0f));
+
         foreach (float sign in (ReadOnlySpan<float>)[1.0f, -1.0f])
         {
             builder.AddOpenBottomBox(new((sign * 254.0f) - 10.0f, -27.5f, -1240.0f), new((sign * 254.0f) + 10.0f, -25.6f, -182.0f), MaterialId.NeroMarble);
             builder.AddOpenBottomBox(new((sign * 241.0f) - 2.0f, -27.5f, -1240.0f), new((sign * 241.0f) + 2.0f, -25.5f, -182.0f), MaterialId.BrushedGold);
 
-            float poolX = sign * 408.0f;
-            builder.AddQuad(new(poolX + 38.0f, -22.5f, -182.0f), new(poolX - 38.0f, -22.5f, -182.0f), new(poolX - 38.0f, -22.5f, 582.0f), new(poolX + 38.0f, -22.5f, 582.0f), MaterialId.ReflectingWater);
-            builder.AddRoundedBox(new(poolX - 42.0f, -23.5f, 200.0f), new(4.0f, 3.5f, 390.0f), 1.0f, 0.0f, MaterialId.DarkBronze);
-            builder.AddRoundedBox(new(poolX + 42.0f, -23.5f, 200.0f), new(4.0f, 3.5f, 390.0f), 1.0f, 0.0f, MaterialId.DarkBronze);
-            builder.AddRoundedBox(new(poolX, -23.5f, -186.0f), new(38.0f, 3.5f, 4.0f), 1.0f, 0.0f, MaterialId.DarkBronze);
-            builder.AddRoundedBox(new(poolX, -23.5f, 586.0f), new(38.0f, 3.5f, 4.0f), 1.0f, 0.0f, MaterialId.DarkBronze);
-            builder.AddRoundedBox(new(poolX - 37.65f, -21.9f, 200.0f), new(0.45f, 0.35f, 381.0f), 0.15f, 0.0f, MaterialId.WarmAccentStrip);
-            builder.AddRoundedBox(new(poolX + 37.65f, -21.9f, 200.0f), new(0.45f, 0.35f, 381.0f), 0.15f, 0.0f, MaterialId.WarmAccentStrip);
-
-            float x = sign * 548.0f;
-            builder.AddQuad(new(x + 56.0f, -22.5f, -842.0f), new(x - 56.0f, -22.5f, -842.0f), new(x - 56.0f, -22.5f, -538.0f), new(x + 56.0f, -22.5f, -538.0f), MaterialId.ReflectingWater);
-            builder.AddRoundedBox(new(x - 60.0f, -23.5f, -690.0f), new(4.0f, 3.5f, 160.0f), 1.0f, 0.0f, MaterialId.DarkBronze);
-            builder.AddRoundedBox(new(x + 60.0f, -23.5f, -690.0f), new(4.0f, 3.5f, 160.0f), 1.0f, 0.0f, MaterialId.DarkBronze);
-            builder.AddRoundedBox(new(x, -23.5f, -846.0f), new(56.0f, 3.5f, 4.0f), 1.0f, 0.0f, MaterialId.DarkBronze);
-            builder.AddRoundedBox(new(x, -23.5f, -534.0f), new(56.0f, 3.5f, 4.0f), 1.0f, 0.0f, MaterialId.DarkBronze);
-            builder.AddRoundedBox(new(x - 55.65f, -21.9f, -690.0f), new(0.45f, 0.35f, 151.0f), 0.15f, 0.0f, MaterialId.WarmAccentStrip);
-            builder.AddRoundedBox(new(x + 55.65f, -21.9f, -690.0f), new(0.45f, 0.35f, 151.0f), 0.15f, 0.0f, MaterialId.WarmAccentStrip);
+            AddReflectingPool(builder, new(sign * 406.0f, 200.0f), new(46.0f, 382.0f));
+            AddReflectingPool(builder, new(sign * 548.0f, -690.0f), new(56.0f, 152.0f));
 
             float innerX = sign * 825.0f;
             float outerX = sign * 1105.0f;
@@ -464,7 +473,7 @@ internal static class CornellBoxGeometry
             builder.AddOpenBottomBox(new(minEdgeX, -27.5f, 932.0f), new(maxEdgeX, -25.6f, 948.0f), MaterialId.NeroMarble);
         }
 
-        AddFloorMedallion(builder, new(0.0f, -27.0f, -275.0f), 80.0f);
+        AddFloorMedallion(builder, new(0.0f, -27.0f, -248.0f), 54.0f);
         builder.AddAnnulusRing(new(0.0f, -27.0f, 815.0f), 60.0f, 82.0f, 1.4f, MaterialId.BrushedGold, 48);
     }
 
@@ -541,7 +550,7 @@ internal static class CornellBoxGeometry
 
     private static void BuildRightGalleryBase(MeshBuilder builder)
     {
-        builder.AddRoundedBox(new(548.0f, -21.0f, 200.0f), new(76.0f, 6.0f, 390.0f), 2.0f, 0.0f, MaterialId.SanctuaryPlaster);
+        AddGalleryDeck(builder, 548.0f);
 
         AddTurnedPedestal(builder, new(548.0f, -15.0f, 185.0f), 48.0f, 92.0f);
         builder.AddLathe(new(548.0f, 77.0f, 185.0f), [new(24.0f, 0.0f), new(26.0f, 3.5f), new(18.0f, 6.0f), new(0.0f, 3.5f)], MaterialId.BrushedGold, 36, hasBottomCap: false, hasTopCap: false);
@@ -551,7 +560,7 @@ internal static class CornellBoxGeometry
 
     private static void BuildLeftGalleryBase(MeshBuilder builder)
     {
-        builder.AddRoundedBox(new(-548.0f, -21.0f, 200.0f), new(76.0f, 6.0f, 390.0f), 2.0f, 0.0f, MaterialId.SanctuaryPlaster);
+        AddGalleryDeck(builder, -548.0f);
         builder.AddRoundedBox(new(-548.0f, -2.0f, 80.0f), new(68.0f, 13.0f, 142.0f), 3.0f, 0.0f, MaterialId.NeroMarble);
 
         foreach (float postX in (ReadOnlySpan<float>)[-600.0f, -496.0f])
@@ -567,6 +576,48 @@ internal static class CornellBoxGeometry
         builder.AddRoundedBox(new(-600.0f, 274.0f, 80.0f), new(4.5f, 4.5f, 114.5f), 1.4f, 0.0f, MaterialId.DarkBronze);
         builder.AddRoundedBox(new(-496.0f, 274.0f, 80.0f), new(4.5f, 4.5f, 114.5f), 1.4f, 0.0f, MaterialId.DarkBronze);
         builder.AddRoundedBox(new(-548.0f, 274.0f, 80.0f), new(4.2f, 4.2f, 114.5f), 1.5f, 0.0f, MaterialId.BrushedGold);
+    }
+
+    private static void AddReflectingPool(MeshBuilder builder, Vector2 centerXZ, Vector2 halfSizeXZ)
+    {
+        float cx = centerXZ.X;
+        float cz = centerXZ.Y;
+        float hx = halfSizeXZ.X;
+        float hz = halfSizeXZ.Y;
+
+        builder.AddQuad(new(cx + hx, -22.5f, cz - hz), new(cx - hx, -22.5f, cz - hz), new(cx - hx, -22.5f, cz + hz), new(cx + hx, -22.5f, cz + hz), MaterialId.ReflectingWater);
+
+        foreach (float sign in (ReadOnlySpan<float>)[-1.0f, 1.0f])
+        {
+            builder.AddRoundedBox(new(cx + (sign * (hx + 3.5f)), -23.7f, cz), new(3.5f, 3.3f, hz + 7.0f), 0.9f, 0.0f, MaterialId.CreamMarble);
+            builder.AddRoundedBox(new(cx, -23.7f, cz + (sign * (hz + 3.5f))), new(hx, 3.3f, 3.5f), 0.9f, 0.0f, MaterialId.CreamMarble);
+            builder.AddRoundedBox(new(cx + (sign * (hx + 8.0f)), -25.8f, cz), new(1.0f, 1.2f, hz + 9.0f), 0.35f, 0.0f, MaterialId.DarkBronze);
+            builder.AddRoundedBox(new(cx, -25.8f, cz + (sign * (hz + 8.0f))), new(hx + 7.0f, 1.2f, 1.0f), 0.35f, 0.0f, MaterialId.DarkBronze);
+            builder.AddRoundedBox(new(cx + (sign * (hx + 5.0f)), -20.3f, cz), new(0.6f, 0.25f, hz + 5.6f), 0.12f, 0.0f, MaterialId.BrushedGold);
+            builder.AddRoundedBox(new(cx, -20.3f, cz + (sign * (hz + 5.0f))), new(hx + 4.4f, 0.25f, 0.6f), 0.12f, 0.0f, MaterialId.BrushedGold);
+        }
+    }
+
+    private static void AddGalleryDeck(MeshBuilder builder, float centerX)
+    {
+        builder.AddRoundedBox(new(centerX, -21.5f, 200.0f), new(76.0f, 5.5f, 390.0f), 1.8f, 0.0f, MaterialId.NeroMarble);
+        builder.AddRoundedBox(new(centerX, -15.5f, 200.0f), new(68.0f, 0.5f, 382.0f), 0.3f, 0.0f, MaterialId.CreamMarble);
+        builder.AddRoundedBox(new(centerX, -15.70f, 200.0f), new(71.0f, 0.30f, 385.0f), 0.15f, 0.0f, MaterialId.BrushedGold);
+    }
+
+    private static void AddOrbCradle(MeshBuilder builder, Vector3 baseCenter, float orbRadius)
+    {
+        float scale = orbRadius / 48.0f;
+        ReadOnlySpan<Vector2> cradleProfile =
+        [
+            new(30.0f * scale, 0.0f),
+            new(31.5f * scale, 2.8f * scale),
+            new(26.0f * scale, 9.6f * scale),
+            new(22.6f * scale, 9.4f * scale),
+            new(12.0f * scale, 5.8f * scale),
+            new(0.0f, 4.0f * scale)
+        ];
+        builder.AddLathe(baseCenter, cradleProfile, MaterialId.BrushedGold, 40, hasBottomCap: true, hasTopCap: false);
     }
 
     private static void AddWallSpanX(MeshBuilder builder, float zCenter, float xStart, float xEnd)
@@ -594,8 +645,8 @@ internal static class CornellBoxGeometry
     {
         builder.AddRoundedBox(baseCenter + new Vector3(0.0f, 40.0f, 0.0f), new(halfSize, 40.0f, halfSize), 2.5f, 0.0f, MaterialId.TravertineStone);
         builder.AddRoundedBox(baseCenter + new Vector3(0.0f, 83.0f, 0.0f), new(halfSize + 3.0f, 3.0f, halfSize + 3.0f), 1.0f, 0.0f, MaterialId.DarkBronze);
-        builder.AddLathe(baseCenter + new Vector3(0.0f, 86.0f, 0.0f), [new(12.0f, 0.0f), new(12.0f, 4.0f), new(7.5f, 7.0f)], MaterialId.BrushedGold, 24, hasBottomCap: false, hasTopCap: false);
-        builder.AddSphere(baseCenter + new Vector3(0.0f, 105.0f, 0.0f), 13.0f, MaterialId.BrushedGold, 24, 14);
+        builder.AddLathe(baseCenter + new Vector3(0.0f, 86.0f, 0.0f), [new(12.0f, 0.0f), new(12.6f, 2.4f), new(8.2f, 5.8f), new(9.2f, 8.2f)], MaterialId.BrushedGold, 28, hasBottomCap: false, hasTopCap: true);
+        builder.AddSphere(baseCenter + new Vector3(0.0f, 103.5f, 0.0f), 13.0f, MaterialId.BrushedGold, 24, 14);
     }
 
     private static void AddClassicalColumn(MeshBuilder builder, Vector3 baseCenter)
@@ -668,6 +719,11 @@ internal static class CornellBoxGeometry
         builder.AddRoundedBox(baseCenter + new Vector3(0.0f, 10.0f, -74.0f), new(28.0f, 10.0f, 10.0f), 2.0f, 0.0f, MaterialId.DarkBronze);
         builder.AddRoundedBox(baseCenter + new Vector3(0.0f, 10.0f, 74.0f), new(28.0f, 10.0f, 10.0f), 2.0f, 0.0f, MaterialId.DarkBronze);
 
+        foreach (float railX in (ReadOnlySpan<float>)[-16.5f, 16.5f])
+        {
+            builder.AddRoundedBox(baseCenter + new Vector3(railX, 19.1f, 0.0f), new(1.6f, 1.1f, 84.0f), 0.4f, 0.0f, MaterialId.DarkBronze);
+        }
+
         for (int i = 0; i < 4; i++)
         {
             builder.AddRoundedBox(baseCenter + new Vector3(-21.0f + (i * 14.0f), 23.5f, 0.0f), new(5.6f, 3.5f, 92.0f), 1.2f, 0.0f, MaterialId.WalnutWood);
@@ -687,6 +743,8 @@ internal static class CornellBoxGeometry
             new(44.0f, 74.0f)
         ];
         builder.AddLathe(baseCenter, potProfile, MaterialId.Terracotta, 36, hasBottomCap: true, hasTopCap: true);
+        builder.AddCylinderY(baseCenter + new Vector3(0.0f, 73.8f, 0.0f), 44.2f, 2.4f, MaterialId.DarkBronze, 32);
+        builder.AddCylinderY(baseCenter + new Vector3(0.0f, 75.5f, 0.0f), 4.6f, 20.0f, MaterialId.WalnutWood, 16);
 
         builder.AddSphere(baseCenter + new Vector3(0.0f, 114.0f, 0.0f), 39.0f, MaterialId.TopiaryFoliage, 24, 14);
         builder.AddSphere(baseCenter + new Vector3(0.0f, 152.0f, 0.0f), 29.0f, MaterialId.TopiaryFoliage, 22, 12);
@@ -695,52 +753,74 @@ internal static class CornellBoxGeometry
 
     private static void AddClassicalLantern(MeshBuilder builder, Vector3 baseCenter)
     {
-        builder.AddRoundedBox(baseCenter + new Vector3(0.0f, 7.0f, 0.0f), new(16.0f, 7.0f, 16.0f), 2.0f, 0.0f, MaterialId.TravertineStone);
+        builder.AddRoundedBox(baseCenter + new Vector3(0.0f, 4.5f, 0.0f), new(12.5f, 4.5f, 12.5f), 2.2f, 0.0f, MaterialId.NeroMarble);
+        builder.AddLathe(baseCenter, [new(11.4f, 9.0f), new(11.6f, 10.2f), new(9.8f, 11.8f)], MaterialId.NeroMarble, 32, hasBottomCap: false, hasTopCap: false);
+        builder.AddLathe(baseCenter, [new(9.8f, 11.8f), new(10.3f, 12.6f), new(8.8f, 13.5f)], MaterialId.BrushedGold, 32, hasBottomCap: false, hasTopCap: true);
 
         ReadOnlySpan<Vector2> postProfile =
         [
-            new(13.0f, 14.0f),
-            new(13.0f, 20.0f),
-            new(9.5f, 26.0f),
-            new(6.8f, 34.0f),
-            new(6.0f, 76.0f),
-            new(8.5f, 82.0f),
-            new(5.6f, 88.0f),
-            new(5.2f, 124.0f),
-            new(9.5f, 130.0f),
-            new(12.2f, 136.0f)
+            new(8.4f, 13.5f),
+            new(8.6f, 17.5f),
+            new(6.4f, 23.0f),
+            new(4.6f, 31.0f),
+            new(4.1f, 76.0f),
+            new(3.8f, 82.0f),
+            new(3.4f, 132.0f),
+            new(4.8f, 139.0f),
+            new(7.4f, 145.0f),
+            new(8.2f, 147.5f)
         ];
-        builder.AddLathe(baseCenter, postProfile, MaterialId.DarkBronze, 28, hasBottomCap: false, hasTopCap: false);
-        builder.AddLathe(baseCenter, [new(12.2f, 136.0f), new(14.0f, 138.5f), new(12.0f, 141.0f)], MaterialId.BrushedGold, 28, hasBottomCap: false, hasTopCap: false);
+        builder.AddLathe(baseCenter, postProfile, MaterialId.DarkBronze, 32, hasBottomCap: false, hasTopCap: false);
+        builder.AddLathe(baseCenter, [new(4.1f, 76.0f), new(5.3f, 78.2f), new(5.3f, 79.8f), new(3.8f, 82.0f)], MaterialId.BrushedGold, 32, hasBottomCap: false, hasTopCap: false);
+        builder.AddLathe(baseCenter, [new(8.2f, 147.5f), new(9.2f, 149.0f), new(8.6f, 150.4f)], MaterialId.BrushedGold, 32, hasBottomCap: false, hasTopCap: true);
+
+        builder.AddLathe(baseCenter, [new(3.4f, 150.4f), new(3.8f, 151.8f), new(2.5f, 153.5f), new(3.1f, 154.6f)], MaterialId.BrushedGold, 28, hasBottomCap: false, hasTopCap: true);
 
         ReadOnlySpan<Vector2> coreProfile =
         [
-            new(0.0f, 141.0f),
-            new(8.8f, 142.5f),
-            new(10.2f, 152.0f),
-            new(8.8f, 161.5f),
-            new(0.0f, 163.0f)
+            new(2.7f, 154.4f),
+            new(3.9f, 156.5f),
+            new(4.1f, 160.8f),
+            new(3.5f, 164.8f),
+            new(1.8f, 166.4f),
+            new(0.0f, 166.8f)
         ];
-        builder.AddLathe(baseCenter, coreProfile, MaterialId.LanternCore, 24, hasBottomCap: false, hasTopCap: false);
+        builder.AddLathe(baseCenter, coreProfile, MaterialId.LanternCore, 28, hasBottomCap: false, hasTopCap: false);
+        builder.AddLathe(baseCenter, [new(2.1f, 166.2f), new(2.5f, 166.8f), new(0.8f, 167.8f), new(0.0f, 168.0f)], MaterialId.BrushedGold, 24, hasBottomCap: false, hasTopCap: false);
 
-        foreach (float signX in (ReadOnlySpan<float>)[1.0f, -1.0f])
+        for (int i = 0; i < 6; i++)
         {
-            foreach (float signZ in (ReadOnlySpan<float>)[1.0f, -1.0f])
-            {
-                builder.AddRoundedBox(baseCenter + new Vector3(signX * 8.8f, 152.0f, signZ * 8.8f), new(0.95f, 13.5f, 0.95f), 0.35f, 0.0f, MaterialId.DarkBronze);
-            }
+            float angle = i * MathF.Tau / 6.0f;
+            float cos = MathF.Cos(angle);
+            float sin = MathF.Sin(angle);
+            Vector3 start = baseCenter + new Vector3(cos * 8.1f, 150.0f, sin * 8.1f);
+            Vector3 end = baseCenter + new Vector3(cos * 10.1f, 172.0f, sin * 10.1f);
+            builder.AddTaperedRod(start, end, 0.56f, 0.52f, MaterialId.DarkBronze, 10);
         }
+
+        builder.AddLathe(baseCenter, [new(9.8f, 171.6f), new(10.8f, 172.5f), new(10.3f, 173.6f)], MaterialId.BrushedGold, 32, hasBottomCap: true, hasTopCap: false);
 
         ReadOnlySpan<Vector2> capProfile =
         [
-            new(13.5f, 164.0f),
-            new(14.5f, 166.0f),
-            new(8.5f, 170.5f),
-            new(3.2f, 172.5f),
-            new(0.0f, 173.0f)
+            new(13.2f, 173.6f),
+            new(13.6f, 174.6f),
+            new(10.8f, 176.5f),
+            new(6.8f, 179.8f),
+            new(3.0f, 182.6f),
+            new(2.2f, 183.6f)
         ];
-        builder.AddLathe(baseCenter, capProfile, MaterialId.DarkBronze, 28, hasBottomCap: true, hasTopCap: false);
-        builder.AddSphere(baseCenter + new Vector3(0.0f, 175.0f, 0.0f), 2.8f, MaterialId.BrushedGold, 16, 10);
+        builder.AddLathe(baseCenter, capProfile, MaterialId.DarkBronze, 32, hasBottomCap: true, hasTopCap: false);
+
+        ReadOnlySpan<Vector2> finialProfile =
+        [
+            new(2.2f, 183.6f),
+            new(2.8f, 184.5f),
+            new(1.5f, 186.0f),
+            new(2.3f, 187.4f),
+            new(1.2f, 189.2f),
+            new(0.0f, 190.5f)
+        ];
+        builder.AddLathe(baseCenter, finialProfile, MaterialId.BrushedGold, 24, hasBottomCap: false, hasTopCap: false);
     }
 
     private class MeshBuilder
@@ -963,8 +1043,8 @@ internal static class CornellBoxGeometry
             EmitRoundedFace(center, inner, bevelRadius, rotation, xStops, zStops, -halfExtents.Y, -Vector3.UnitY, 0, useFlippedWinding: true, materialId);
             EmitRoundedFace(center, inner, bevelRadius, rotation, xStops, yStops, -halfExtents.Z, -Vector3.UnitZ, 1, useFlippedWinding: false, materialId);
             EmitRoundedFace(center, inner, bevelRadius, rotation, xStops, yStops, halfExtents.Z, Vector3.UnitZ, 1, useFlippedWinding: true, materialId);
-            EmitRoundedFace(center, inner, bevelRadius, rotation, zStops, yStops, -halfExtents.X, -Vector3.UnitX, 2, useFlippedWinding: false, materialId);
-            EmitRoundedFace(center, inner, bevelRadius, rotation, zStops, yStops, halfExtents.X, Vector3.UnitX, 2, useFlippedWinding: true, materialId);
+            EmitRoundedFace(center, inner, bevelRadius, rotation, zStops, yStops, -halfExtents.X, -Vector3.UnitX, 2, useFlippedWinding: true, materialId);
+            EmitRoundedFace(center, inner, bevelRadius, rotation, zStops, yStops, halfExtents.X, Vector3.UnitX, 2, useFlippedWinding: false, materialId);
 
             static void FillStops(float innerHalf, float radius, Span<float> stops)
             {
@@ -1092,12 +1172,19 @@ internal static class CornellBoxGeometry
                     uint b1 = b0 + 2;
                     uint t1 = b0 + 3;
 
-                    indices.Add(b0);
-                    indices.Add(t0);
-                    indices.Add(t1);
-                    indices.Add(b0);
-                    indices.Add(t1);
-                    indices.Add(b1);
+                    if (p1.X > 0.0001f)
+                    {
+                        indices.Add(b0);
+                        indices.Add(t0);
+                        indices.Add(t1);
+                    }
+
+                    if (p0.X > 0.0001f)
+                    {
+                        indices.Add(b0);
+                        indices.Add(t1);
+                        indices.Add(b1);
+                    }
                 }
             }
 
@@ -1115,6 +1202,58 @@ internal static class CornellBoxGeometry
         public void AddCylinderY(Vector3 baseCenter, float radius, float height, MaterialId materialId, int segments = 36)
         {
             AddLathe(baseCenter, [new(radius, 0.0f), new(radius, height)], materialId, segments);
+        }
+
+        public void AddTaperedRod(Vector3 start, Vector3 end, float startRadius, float endRadius, MaterialId materialId, int segments = 10)
+        {
+            Vector3 delta = end - start;
+            float length = delta.Length();
+            if (length < 0.0001f)
+            {
+                return;
+            }
+
+            Vector3 axis = delta / length;
+            Vector3 helper = MathF.Abs(axis.X) > 0.99f ? Vector3.UnitY : Vector3.UnitX;
+            Vector3 tangent = Vector3.Normalize(Vector3.Cross(helper, axis));
+            Vector3 bitangent = Vector3.Cross(axis, tangent);
+            uint ringStart = (uint)vertices.Count;
+            uint materialIndex = (uint)materialId;
+
+            for (int i = 0; i <= segments; i++)
+            {
+                float phi = i * MathF.Tau / segments;
+                Vector3 radial = (tangent * MathF.Cos(phi)) + (bitangent * MathF.Sin(phi));
+                Vector3 normal = Vector3.Normalize((radial * length) + (axis * (startRadius - endRadius)));
+
+                vertices.Add(new()
+                {
+                    Position = start + (radial * startRadius),
+                    Normal = normal,
+                    MaterialId = materialIndex
+                });
+                vertices.Add(new()
+                {
+                    Position = end + (radial * endRadius),
+                    Normal = normal,
+                    MaterialId = materialIndex
+                });
+            }
+
+            for (int i = 0; i < segments; i++)
+            {
+                uint b0 = ringStart + (uint)(i * 2);
+                uint t0 = b0 + 1;
+                uint b1 = b0 + 2;
+                uint t1 = b0 + 3;
+
+                indices.Add(b0);
+                indices.Add(b1);
+                indices.Add(t1);
+                indices.Add(b0);
+                indices.Add(t1);
+                indices.Add(t0);
+            }
         }
 
         public void AddTorus(float majorRadius, float minorRadius, MaterialId materialId, int majorSegments = 64, int minorSegments = 16)

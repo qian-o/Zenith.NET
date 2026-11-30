@@ -19,6 +19,8 @@ internal unsafe class GBufferPass : DisposableObject
     private readonly GraphicsPipeline staticDepthPipeline;
     private readonly GraphicsPipeline dynamicMotionDepthPipeline;
 
+    private uint width;
+    private uint height;
     private uint outputWidth;
     private uint outputHeight;
     private bool hasValidStaticDepth;
@@ -102,10 +104,6 @@ internal unsafe class GBufferPass : DisposableObject
         dynamicMotionDepthPipeline = CreatePassPipeline(meshMotionDepthVertexShader, dynamicMotionDepthFragmentShader, [positionInputLayout], motionDepthAttachmentFormats, DepthStencilState.DepthReadWrite());
     }
 
-    public uint Width { get; private set; }
-
-    public uint Height { get; private set; }
-
     public bool HasOutputMotionDepth => outputDepth is not null;
 
     public Texture AlbedoAndMaterial { get; private set; } = null!;
@@ -122,6 +120,8 @@ internal unsafe class GBufferPass : DisposableObject
 
     public void Record(CommandBuffer commandBuffer, SceneResources scene, in FrameContext frame)
     {
+        commandBuffer.BeginDebugEvent("GBuffer");
+
         ReadOnlySpan<DrawBatch> batches = scene.DrawBatches;
         uint strideInBytes = (uint)sizeof(GBufferConstants);
         GBufferConstants* slots = stackalloc GBufferConstants[batches.Length];
@@ -248,18 +248,20 @@ internal unsafe class GBufferPass : DisposableObject
         {
             hasValidStaticDepth = false;
         }
+
+        commandBuffer.EndDebugEvent();
     }
 
-    public void Resize(uint width, uint height, uint targetOutputWidth, uint targetOutputHeight, bool hasOutputMotionDepth)
+    public void Resize(uint targetWidth, uint targetHeight, uint targetOutputWidth, uint targetOutputHeight, bool hasOutputMotionDepth)
     {
-        bool useOutputMotionDepth = hasOutputMotionDepth && (width != targetOutputWidth || height != targetOutputHeight) && App.Context.Capabilities.FrameGenerationSupported;
-        if (Width == width && Height == height && outputWidth == targetOutputWidth && outputHeight == targetOutputHeight && HasOutputMotionDepth == useOutputMotionDepth)
+        bool useOutputMotionDepth = hasOutputMotionDepth && (targetWidth != targetOutputWidth || targetHeight != targetOutputHeight) && App.Context.Capabilities.FrameGenerationSupported;
+        if (width == targetWidth && height == targetHeight && outputWidth == targetOutputWidth && outputHeight == targetOutputHeight && HasOutputMotionDepth == useOutputMotionDepth)
         {
             return;
         }
 
         DestroyResources();
-        CreateResources(width, height, targetOutputWidth, targetOutputHeight, useOutputMotionDepth);
+        CreateResources(targetWidth, targetHeight, targetOutputWidth, targetOutputHeight, useOutputMotionDepth);
     }
 
     protected override void Destroy()
@@ -275,11 +277,7 @@ internal unsafe class GBufferPass : DisposableObject
         constantBuffer?.Dispose();
     }
 
-    private void DrawMeshBatches(CommandBuffer commandBuffer,
-                                 SceneResources scene,
-                                 ReadOnlySpan<DrawBatch> batches,
-                                 GraphicsPipeline pipeline,
-                                 bool? isStatic)
+    private void DrawMeshBatches(CommandBuffer commandBuffer, SceneResources scene, ReadOnlySpan<DrawBatch> batches, GraphicsPipeline pipeline, bool? isStatic)
     {
         uint firstDynamic = scene.FirstDynamicInstance;
         uint strideInBytes = (uint)sizeof(GBufferConstants);
@@ -301,19 +299,19 @@ internal unsafe class GBufferPass : DisposableObject
         }
     }
 
-    private void CreateResources(uint width, uint height, uint targetOutputWidth, uint targetOutputHeight, bool useOutputMotionDepth)
+    private void CreateResources(uint targetWidth, uint targetHeight, uint targetOutputWidth, uint targetOutputHeight, bool useOutputMotionDepth)
     {
-        Width = width;
-        Height = height;
+        width = targetWidth;
+        height = targetHeight;
         outputWidth = targetOutputWidth;
         outputHeight = targetOutputHeight;
         hasValidStaticDepth = false;
 
-        AlbedoAndMaterial = CreateTarget(PixelFormat.R8G8B8A8UNorm, width, height);
-        NormalAndRoughness = CreateTarget(PixelFormat.R16G16B16A16Float, width, height);
-        Depth = CreateTarget(PixelFormat.R32Float, width, height, TextureUsages.UpscalingInput);
-        MotionVectors = CreateTarget(PixelFormat.R16G16Float, width, height, TextureUsages.UpscalingInput);
-        depthStencil = CreateDepthStencil(width, height);
+        AlbedoAndMaterial = CreateTarget(PixelFormat.R8G8B8A8UNorm, targetWidth, targetHeight);
+        NormalAndRoughness = CreateTarget(PixelFormat.R16G16B16A16Float, targetWidth, targetHeight);
+        Depth = CreateTarget(PixelFormat.R32Float, targetWidth, targetHeight, TextureUsages.UpscalingInput);
+        MotionVectors = CreateTarget(PixelFormat.R16G16Float, targetWidth, targetHeight, TextureUsages.UpscalingInput);
+        depthStencil = CreateDepthStencil(targetWidth, targetHeight);
 
         if (useOutputMotionDepth)
         {
@@ -348,17 +346,13 @@ internal unsafe class GBufferPass : DisposableObject
         AlbedoAndMaterial?.Dispose();
         AlbedoAndMaterial = null!;
 
-        Width = 0;
-        Height = 0;
+        width = 0;
+        height = 0;
         outputWidth = 0;
         outputHeight = 0;
     }
 
-    private static GraphicsPipeline CreatePassPipeline(Shader vertexShader,
-                                                       Shader fragmentShader,
-                                                       InputLayout[] inputLayouts,
-                                                       AttachmentFormats attachmentFormats,
-                                                       DepthStencilState depthStencil)
+    private static GraphicsPipeline CreatePassPipeline(Shader vertexShader, Shader fragmentShader, InputLayout[] inputLayouts, AttachmentFormats attachmentFormats, DepthStencilState depthStencil)
     {
         return App.Context.CreateGraphicsPipeline(new()
         {

@@ -141,7 +141,7 @@ float TraceAO(float3 origin, float3 normal, float u1, float u2, float uRange)
 
     RayQuery<RAY_FLAG_FORCE_OPAQUE | RAY_FLAG_ACCEPT_FIRST_HIT_AND_END_SEARCH | RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES>
         query;
-    query.TraceRayInline(shadow.Scene, RAY_FLAG_NONE, RayMaskAll, ray);
+    query.TraceRayInline(shadow.Scene, RAY_FLAG_NONE, RayMaskOpaque, ray);
     query.Proceed();
 
     return query.CommittedStatus() == COMMITTED_NOTHING ? 1.0 : 0.0;
@@ -153,7 +153,7 @@ float TraceLanternSoftVis(uint lanternIdx, float3 shadowOrigin, float u, float v
     float3 lightT;
     float3 lightB;
     BuildOrthonormalBasis(normalize(toCenter), lightT, lightB);
-    float r = 14.5 * sqrt(u);
+    float r = 7.5 * sqrt(u);
     float a = TwoPI * v;
     float3 sampleTarget = NightLanternPositions[lanternIdx] + (lightT * cos(a) + lightB * sin(a)) * r;
     float3 toSample = sampleTarget - shadowOrigin;
@@ -194,15 +194,10 @@ void TraceShadowCS(uint3 dispatchThreadId: SV_DispatchThreadID)
     float3 normal = normalize(normalRough.xyz);
     bool isDynamic = normalRough.w < 0.0;
 
-    float2 p = float2(pixel);
-    float2 warpCoord = p * 0.024;
-    float warp0 = ValueNoise2D(warpCoord + float2(11.3, 7.1)) * 1.15;
-    float warp1 = ValueNoise2D(warpCoord + float2(53.7, 29.9)) * 1.15;
-    float warp2 = ValueNoise2D(warpCoord + float2(97.1, 61.3)) * 1.15;
-    float frame = float(shadow.FrameIndex & 1023u);
-    float u = frac(0.7548776662 * p.x + 0.5698402910 * p.y + warp0 + 0.6180339887 * frame);
-    float v = frac(-0.5698402910 * p.x + 0.7548776662 * p.y + warp1 + 0.4142135624 * frame);
-    float uRange = frac(0.6180339887 * p.x + 0.3819660113 * p.y + warp2 + 0.7320508076 * frame);
+    float u;
+    float v;
+    float uRange;
+    SampleSpatiotemporalBlueNoise(pixel, shadow.FrameIndex, u, v, uRange);
 
     float bias = max(0.05, linearDepth * 0.0003 + (linearDepth * linearDepth) * 1.5e-7);
     float3 shadowOrigin = worldPos + normal * bias;
