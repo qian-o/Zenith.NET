@@ -28,7 +28,13 @@ internal readonly struct FrameContext
 
     public Vector3 CameraPosition { get; init; }
 
+    public Vector3 PreviousCameraPosition { get; init; }
+
     public Vector2 JitterOffset { get; init; }
+
+    public Vector2 JitterDelta { get; init; }
+
+    public Vector2 PreviousJitterUV { get; init; }
 
     public float DeltaTimeInSeconds { get; init; }
 
@@ -41,6 +47,8 @@ internal readonly struct FrameContext
     public static FrameContext Create(CameraHandler camera,
                                       SceneEnvironment environment,
                                       Matrix4x4 previousViewProjection,
+                                      Vector3 previousCameraPosition,
+                                      Vector2 previousJitterOffset,
                                       uint frameIndex,
                                       uint renderWidth,
                                       uint renderHeight,
@@ -55,7 +63,12 @@ internal readonly struct FrameContext
         Matrix4x4 projection = camera.Projection;
         Matrix4x4 viewProjection = view * projection;
         Matrix4x4 effectivePreviousViewProjection = reset ? viewProjection : previousViewProjection;
+        Vector3 effectivePreviousCameraPosition = reset ? camera.Position : previousCameraPosition;
         Vector2 jitterOffset = isUpscalingEnabled ? UpscalingHelper.JitterOffset(frameIndex, renderWidth, renderHeight, outputWidth, outputHeight) : Vector2.Zero;
+        Vector2 effectivePreviousJitterOffset = reset ? jitterOffset : previousJitterOffset;
+        Vector2 inverseRenderSize = new(1.0f / renderWidth, 1.0f / renderHeight);
+        Vector2 jitterDelta = (jitterOffset - effectivePreviousJitterOffset) * inverseRenderSize;
+        Vector2 previousJitterUV = effectivePreviousJitterOffset * inverseRenderSize;
 
         Matrix4x4.Invert(view, out Matrix4x4 inverseView);
         Matrix4x4.Invert(projection, out Matrix4x4 inverseProjection);
@@ -90,7 +103,10 @@ internal readonly struct FrameContext
             InverseJitteredViewProjection = inverseJitteredViewProjection,
             Environment = environment,
             CameraPosition = camera.Position,
+            PreviousCameraPosition = effectivePreviousCameraPosition,
             JitterOffset = jitterOffset,
+            JitterDelta = jitterDelta,
+            PreviousJitterUV = previousJitterUV,
             DeltaTimeInSeconds = deltaTimeInSeconds,
             FrameIndex = frameIndex,
             Reset = reset,

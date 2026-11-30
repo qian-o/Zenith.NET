@@ -57,9 +57,9 @@ struct ReflectionConstants
 
     DescriptorHandle<WTexture2D<float4>> FilterOutput;
 
-    DescriptorHandle<Texture2D<float2>> PreviousHistoryMeta;
+    DescriptorHandle<Texture2D<float2>> PreviousHistoryMetadata;
 
-    DescriptorHandle<WTexture2D<float2>> CurrentHistoryMeta;
+    DescriptorHandle<WTexture2D<float2>> CurrentHistoryMetadata;
 
     property float3 CameraPosition
     {
@@ -117,7 +117,7 @@ struct ReflectionConstants
         }
     }
 
-    property float2 PreviousJitterUv
+    property float2 PreviousJitterUV
     {
         get {
             return JitterDeltaAndPrevJitter.zw;
@@ -175,7 +175,7 @@ bool TrySampleHistoryAtUv(float2 prevUv, float2 renderSize, int2 maxPixel, float
             bool prevDyn = rawPrevD < 0.0;
             if (prevD < 60000.0 && prevDyn == movingDynamic && abs(prevD - expectedPrevDepth) < depthThreshold)
             {
-                float2 meta = reflection.PreviousHistoryMeta.Load(int3(p, 0));
+                float2 meta = reflection.PreviousHistoryMetadata.Load(int3(p, 0));
                 if (meta.x > 0.5)
                 {
                     float bilinear =
@@ -199,6 +199,45 @@ bool TrySampleHistoryAtUv(float2 prevUv, float2 renderSize, int2 maxPixel, float
     return true;
 }
 
+float EvaluateDirectionalCurvature(uint2 nPixel, float3 worldPos, float3 normal, float linearDepth, float2 renderSize)
+{
+    float nDepth = abs(reflection.CurrentLinearDepth.Load(int3(nPixel, 0)));
+    if (nDepth >= 60000.0 || abs(nDepth - linearDepth) >= max(2.0, linearDepth * 0.04))
+    {
+        return 0.0;
+    }
+
+    float nDeviceDepth = reflection.Depth.Load(int3(nPixel, 0));
+    if (nDeviceDepth >= 0.999999)
+    {
+        return 0.0;
+    }
+
+    float2 nUv = (float2(nPixel) + 0.5) / renderSize;
+    float3 nWorldPos = ReconstructWorldPosition(nUv, nDeviceDepth, reflection.InverseJitteredViewProjection);
+    float3 nNormal = normalize(reflection.NormalAndRoughness.Load(int3(nPixel, 0)).xyz);
+    float3 deltaPos = nWorldPos - worldPos;
+    float distPos = length(deltaPos);
+    if (distPos <= 1e-3)
+    {
+        return 0.0;
+    }
+
+    return max(0.0, dot(nNormal - normal, deltaPos / distPos)) / distPos;
+}
+
+float EstimateConvexCurvature(uint2 pixel, float3 worldPos, float3 normal, float linearDepth, float2 renderSize)
+{
+    uint2 nxPixel = pixel.x + 1u < reflection.Width ? uint2(pixel.x + 1u, pixel.y)
+                                                    : uint2(max(pixel.x, 1u) - 1u, pixel.y);
+    uint2 nyPixel = pixel.y + 1u < reflection.Height ? uint2(pixel.x, pixel.y + 1u)
+                                                     : uint2(pixel.x, max(pixel.y, 1u) - 1u);
+    float rawKappa = max(EvaluateDirectionalCurvature(nxPixel, worldPos, normal, linearDepth, renderSize),
+                         EvaluateDirectionalCurvature(nyPixel, worldPos, normal, linearDepth, renderSize));
+
+    return max(0.0, rawKappa - 0.008);
+}
+
 [shader("compute")]
 [numthreads(8, 8, 1)]
 void TraceReflectionCS(uint3 dispatchThreadId: SV_DispatchThreadID)
@@ -213,7 +252,7 @@ void TraceReflectionCS(uint3 dispatchThreadId: SV_DispatchThreadID)
     if (deviceDepth >= 0.999999)
     {
         reflection.CurrentHistory.Store(pixel, float4(0.0, 0.0, 0.0, 8192.0));
-        reflection.CurrentHistoryMeta.Store(pixel, float2(0.0, 0.0));
+        reflection.CurrentHistoryMetadata.Store(pixel, float2(0.0, 0.0));
 
         return;
     }
@@ -225,7 +264,7 @@ void TraceReflectionCS(uint3 dispatchThreadId: SV_DispatchThreadID)
     if (material.Transmission > 0.5)
     {
         reflection.CurrentHistory.Store(pixel, float4(0.0, 0.0, 0.0, 0.0));
-        reflection.CurrentHistoryMeta.Store(pixel, float2(0.0, 0.0));
+        reflection.CurrentHistoryMetadata.Store(pixel, float2(0.0, 0.0));
 
         return;
     }
@@ -243,7 +282,7 @@ void TraceReflectionCS(uint3 dispatchThreadId: SV_DispatchThreadID)
     if (traceRoughness >= MaxReflectionRoughness)
     {
         reflection.CurrentHistory.Store(pixel, float4(0.0, 0.0, 0.0, 0.0));
-        reflection.CurrentHistoryMeta.Store(pixel, float2(0.0, 0.0));
+        reflection.CurrentHistoryMetadata.Store(pixel, float2(0.0, 0.0));
 
         return;
     }
@@ -315,9 +354,9 @@ void TraceReflectionCS(uint3 dispatchThreadId: SV_DispatchThreadID)
 
             float3 secondaryRefl = reflect(reflDir, rNormal);
             float3 reflectedGlass = SampleDDGIIrradiance(
-                rHit.Position, rNormal, -reflDir, reflection.Environment, reflection.IrradianceAtlas,
+                rHit.Position, secondaryRefl, -reflDir, reflection.Environment, reflection.IrradianceAtlas,
                 reflection.DistanceAtlas, reflection.ProbeOffsets, reflection.LinearSampler);
-            if (!IsInsideSanctuary(rHit.Position))
+            if (secondaryRefl.y > 0.03 && !IsInsideSanctuaryShell(rHit.Position))
             {
                 reflectedGlass = max(reflectedGlass, EvaluateSkyAmbient(secondaryRefl, reflection.Environment));
             }
@@ -355,16 +394,21 @@ void TraceReflectionCS(uint3 dispatchThreadId: SV_DispatchThreadID)
 
     if (hitDynamic)
     {
-        float4 prevHitClip = mul(float4(worldPos - hitVelocity, 1.0), reflection.PreviousViewProjection);
-        float2 prevHitUv = float2(prevHitClip.x / max(abs(prevHitClip.w), 1e-5) * 0.5 + 0.5,
-                                  0.5 - prevHitClip.y / max(abs(prevHitClip.w), 1e-5) * 0.5);
-        float reflSpeed = length((prevHitUv - (uv + motionVector)) * renderSize);
-        reflDynamicReactivity = saturate(reflSpeed * 1.6);
+        float3 virtualNow = worldPos - viewDir * hitDist;
+        float4 clipNow = mul(float4(virtualNow, 1.0), reflection.PreviousViewProjection);
+        float4 clipPrev = mul(float4(virtualNow - hitVelocity, 1.0), reflection.PreviousViewProjection);
+        if (clipNow.w > 1e-4 && clipPrev.w > 1e-4)
+        {
+            float2 ndcDelta = (clipPrev.xy / clipPrev.w) - (clipNow.xy / clipNow.w);
+            float reflSpeed = length(ndcDelta * float2(0.5, -0.5) * renderSize);
+            reflDynamicReactivity = saturate(reflSpeed * 1.6);
+        }
     }
-    else if (length(mvPixels) > 0.15)
+
+    if (length(mvPixels) > 0.15)
     {
         float reflParallax = saturate(hitDist / max(linearDepth + hitDist, 1.0));
-        reflDynamicReactivity = saturate(length(mvPixels) * 0.55) * reflParallax;
+        reflDynamicReactivity = max(reflDynamicReactivity, saturate(length(mvPixels) * 0.55) * reflParallax);
     }
 
     float3 accumRadiance = tracedRadiance;
@@ -385,13 +429,15 @@ void TraceReflectionCS(uint3 dispatchThreadId: SV_DispatchThreadID)
 
         if (!movingDynamic && materialId != WaterMaterialId && traceRoughness < 0.24 && hitDist < 2000.0)
         {
-            float3 virtualPos = worldPos - viewDir * hitDist - hitVelocity;
+            float kappa = EstimateConvexCurvature(pixel, worldPos, normal, linearDepth, renderSize);
+            float virtualDist = hitDist / (1.0 + 2.0 * kappa * hitDist / max(abs(dot(normal, viewDir)), 0.15));
+            float3 virtualPos = worldPos - viewDir * virtualDist - hitVelocity;
             float4 prevVirtualClip = mul(float4(virtualPos, 1.0), reflection.PreviousViewProjection);
             if (prevVirtualClip.w > 1e-4)
             {
                 float2 virtualNdc = prevVirtualClip.xy / prevVirtualClip.w;
                 float2 virtualPrevUv =
-                    float2(virtualNdc.x * 0.5 + 0.5, 0.5 - virtualNdc.y * 0.5) - reflection.PreviousJitterUv;
+                    float2(virtualNdc.x * 0.5 + 0.5, 0.5 - virtualNdc.y * 0.5) - reflection.PreviousJitterUV;
                 float3 prevVirtualVec = virtualPos - reflection.PreviousCameraPosition;
                 float prevVirtualDist = length(prevVirtualVec);
                 float3 prevRayDir = prevVirtualVec / max(prevVirtualDist, 1e-4);
@@ -436,7 +482,7 @@ void TraceReflectionCS(uint3 dispatchThreadId: SV_DispatchThreadID)
     }
 
     reflection.CurrentHistory.Store(pixel, float4(accumRadiance, accumHitDist));
-    reflection.CurrentHistoryMeta.Store(pixel, float2(histLen, reflDynamicReactivity));
+    reflection.CurrentHistoryMetadata.Store(pixel, float2(histLen, reflDynamicReactivity));
 }
 
 [shader("compute")]
@@ -496,7 +542,7 @@ void FilterReflectionCS(uint3 dispatchThreadId: SV_DispatchThreadID)
         return;
     }
 
-    float histLen = reflection.PreviousHistoryMeta.Load(int3(pixel, 0)).x;
+    float histLen = reflection.PreviousHistoryMetadata.Load(int3(pixel, 0)).x;
     float2 uv = (float2(pixel) + 0.5) / float2(reflection.Width, reflection.Height);
     float3 rayDir = normalize(
         ReconstructWorldPosition(uv, 0.5, reflection.InverseJitteredViewProjection) - reflection.CameraPosition);

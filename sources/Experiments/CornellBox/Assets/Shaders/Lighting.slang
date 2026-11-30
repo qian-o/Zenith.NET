@@ -55,7 +55,7 @@ struct LightingConstants
 
     DescriptorHandle<Texture2D<float4>> Reflection;
 
-    DescriptorHandle<Texture2D<float2>> ReflectionMeta;
+    DescriptorHandle<Texture2D<float2>> ReflectionMetadata;
 
     property float3 CameraPosition
     {
@@ -549,7 +549,7 @@ void LightingCS(uint3 dispatchThreadId: SV_DispatchThreadID)
             : ddgiIrradiance;
 
     float4 reflSample = lighting.Reflection.Load(int3(pixel, 0));
-    float2 reflMeta = lighting.ReflectionMeta.Load(int3(pixel, 0));
+    float2 reflMeta = lighting.ReflectionMetadata.Load(int3(pixel, 0));
     float rayWeight = 1.0 - smoothstep(0.42, MaxReflectionRoughness, traceRoughness);
 
     float3 baseEnv = roughSpecIrr;

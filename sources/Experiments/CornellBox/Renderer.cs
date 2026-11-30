@@ -23,6 +23,8 @@ internal class Renderer : DisposableObject
     private bool isFrameGenerationEnabled;
     private bool hasPendingLightingReset;
     private Matrix4x4 previousViewProjection = Matrix4x4.Identity;
+    private Vector3 previousCameraPosition;
+    private Vector2 previousJitterOffset;
 
     public Renderer(bool isFrameGenerationEnabled)
     {
@@ -84,6 +86,8 @@ internal class Renderer : DisposableObject
         FrameContext frame = FrameContext.Create(camera,
                                                  SceneEnvironment.Create(Preset, (float)elapsedSeconds, IsPaused),
                                                  previousViewProjection,
+                                                 previousCameraPosition,
+                                                 previousJitterOffset,
                                                  frameIndex,
                                                  renderWidth,
                                                  renderHeight,
@@ -117,6 +121,8 @@ internal class Renderer : DisposableObject
         outputPass.Record(commandBuffer, color, in frame);
 
         previousViewProjection = frame.ViewProjection;
+        previousCameraPosition = frame.CameraPosition;
+        previousJitterOffset = frame.JitterOffset;
         frameIndex++;
 
         bool useOutputMotionDepth = isFrameGenerationEnabled && gBufferPass.HasOutputMotionDepth;

@@ -333,6 +333,9 @@ internal static class CornellBoxGeometry
             builder.AddRoundedBox(new(sign * 308.5f, 12.8f, -7.0f), new(21.4f, 0.8f, 12.4f), 0.35f, 0.0f, MaterialId.BrushedGold);
             builder.AddRoundedBox(new(sign * 308.5f, 546.0f, -7.0f), new(21.2f, 1.4f, 12.2f), 0.45f, 0.0f, MaterialId.BrushedGold);
             builder.AddRoundedBox(new(sign * 308.5f, 281.75f, 595.0f), new(20.0f, 281.75f, 7.0f), 2.5f, 0.0f, MaterialId.DarkBronze);
+            builder.AddRoundedBox(new(sign * 308.5f, 6.0f, 596.25f), new(22.5f, 6.0f, 8.25f), 1.5f, 0.0f, MaterialId.NeroMarble);
+            builder.AddRoundedBox(new(sign * 308.5f, 12.8f, 595.7f), new(21.4f, 0.8f, 7.7f), 0.35f, 0.0f, MaterialId.BrushedGold);
+            builder.AddRoundedBox(new(sign * 308.5f, 546.0f, 595.6f), new(21.2f, 1.4f, 7.6f), 0.45f, 0.0f, MaterialId.BrushedGold);
 
             builder.AddRoundedBox(new(sign * 289.1f, 2.4f, 281.1f), new(0.9f, 2.4f, 277.1f), 0.35f, 0.0f, MaterialId.NeroMarble);
             builder.AddRoundedBox(new(sign * 289.18f, 5.15f, 281.1f), new(0.82f, 0.35f, 277.1f), 0.2f, 0.0f, MaterialId.BrushedGold);
@@ -358,6 +361,7 @@ internal static class CornellBoxGeometry
         builder.AddRoundedBox(new(0.0f, 552.95f, 192.6f), new(91.85f, 0.95f, 0.55f), 0.28f, 0.0f, MaterialId.BrushedGold);
         builder.AddRoundedBox(new(0.0f, 552.95f, 357.4f), new(91.85f, 0.95f, 0.55f), 0.28f, 0.0f, MaterialId.BrushedGold);
         builder.AddQuad(new(93.0f, 554.8f, 192.0f), new(93.0f, 554.8f, 358.0f), new(-93.0f, 554.8f, 358.0f), new(-93.0f, 554.8f, 192.0f), MaterialId.CeilingLight);
+
         foreach (float mullionX in (ReadOnlySpan<float>)[-31.0f, 31.0f])
         {
             builder.AddRoundedBox(new(mullionX, 554.42f, 275.0f), new(1.15f, 0.38f, 82.6f), 0.22f, 0.0f, MaterialId.DarkBronze);
@@ -614,7 +618,7 @@ internal static class CornellBoxGeometry
             new(31.5f * scale, 2.8f * scale),
             new(26.0f * scale, 9.6f * scale),
             new(22.6f * scale, 9.4f * scale),
-            new(12.0f * scale, 5.8f * scale),
+            new(12.0f * scale, 5.3f * scale),
             new(0.0f, 4.0f * scale)
         ];
         builder.AddLathe(baseCenter, cradleProfile, MaterialId.BrushedGold, 40, hasBottomCap: true, hasTopCap: false);

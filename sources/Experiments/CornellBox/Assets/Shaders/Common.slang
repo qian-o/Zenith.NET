@@ -31,7 +31,6 @@ static const uint PatternFluted = 5u;
 static const float3 CeilingLightCenter = float3(0.0, 553.5, 275.0);
 static const float2 CeilingLightHalfSize = float2(93.0, 83.0);
 static const float CeilingLightArea = 30876.0;
-static const float3 DefaultCeilingLightRadiance = float3(25.0, 22.25, 17.5);
 
 static const uint EnvFlagIsPaused = 1u << 0;
 static const uint EnvFlagIsLunarDisk = 1u << 1;
@@ -779,15 +778,13 @@ float3 EvaluateMaterialEmission(uint materialId, SceneMaterial material, SceneEn
 {
     if (materialId == CeilingLightMaterialId)
     {
-        float baseLen = max(length(DefaultCeilingLightRadiance), 1e-4);
-        float scale = length(env.CeilingLightRadiance) / baseLen;
         float2 paneUv = float2((worldPos.x + 93.0) * (3.0 / 186.0), (worldPos.z - 192.0) * (3.0 / 166.0));
         float2 paneEdge = abs(frac(paneUv) - 0.5) * 2.0;
         float paneCushion = 1.0 - 0.22 * smoothstep(0.55, 0.98, max(paneEdge.x, paneEdge.y));
         float outerEdge = max(abs(worldPos.x) / 93.0, abs(worldPos.z - 275.0) / 83.0);
         float outerVignette = 1.0 - 0.12 * smoothstep(0.65, 1.0, outerEdge);
 
-        return material.Albedo * (material.Emission * scale * paneCushion * outerVignette * 1.06);
+        return env.CeilingLightRadiance * (1.55 * paneCushion * outerVignette);
     }
 
     if (materialId == LanternCoreMaterialId)
@@ -991,11 +988,10 @@ float3 SampleDDGIIrradiance(float3 worldPos, float3 normal, float3 viewDir, Scen
                             Texture2D<float4> probeOffsets, SamplerState linearSampler)
 {
     bool insideSanctuary = IsInsideSanctuary(worldPos);
-    float3 cascade0Min = float3(DDGICascade0Origin.x, -30.0, DDGICascade0Origin.z);
+    float2 marginMinXZ = worldPos.xz - DDGICascade0Origin.xz;
     float3 cascade0Max = DDGICascade0Origin + float3(DDGICascade0Counts - 1) * DDGICascade0Spacing;
-    float3 marginMin = worldPos - cascade0Min;
     float3 marginMax = cascade0Max - worldPos;
-    float minMargin = min(min(marginMin.x, marginMax.x), min(marginMax.y, min(marginMin.z, marginMax.z)));
+    float minMargin = min(min(marginMinXZ.x, marginMax.x), min(marginMax.y, min(marginMinXZ.y, marginMax.z)));
     float blend0 = insideSanctuary ? 1.0 : smoothstep(-20.0, 72.0, minMargin);
 
     float3 irr0 = 0.0;
@@ -1203,9 +1199,9 @@ float ComputeSanctuaryWallLanternVisibility(float3 worldPos, float3 lanternPos)
         float yCross = lerp(worldPos.y, lanternPos.y, t);
         float wallXCov = 1.0 - smoothstep(316.0, 332.0, xCross);
         float wallYCov = smoothstep(-8.0, 8.0, yCross) * (1.0 - smoothstep(552.0, 568.0, yCross));
-        float winXCov = 1.0 - smoothstep(122.0, 138.0, xCross);
-        float winYCov = smoothstep(56.0, 72.0, yCross) * (1.0 - smoothstep(448.0, 464.0, yCross));
-        float occ = saturate(wallXCov * wallYCov * (1.0 - winXCov * winYCov));
+        float winXCov = 1.0 - smoothstep(120.0, 128.0, xCross);
+        float winYCov = smoothstep(66.0, 74.0, yCross) * (1.0 - smoothstep(446.0, 454.0, yCross));
+        float occ = saturate(wallXCov * wallYCov * (1.0 - 0.67 * winXCov * winYCov));
         vis *= 1.0 - occ;
     }
 

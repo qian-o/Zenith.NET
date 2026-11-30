@@ -21,10 +21,8 @@ internal unsafe class ReflectionPass : DisposableObject
     private Texture filterScratch = null!;
     private Texture previousHistory = null!;
     private Texture currentHistory = null!;
-    private Texture previousHistoryMeta = null!;
-    private Texture currentHistoryMeta = null!;
-    private Vector2 previousJitterOffset;
-    private Vector3 previousCameraPosition;
+    private Texture previousHistoryMetadata = null!;
+    private Texture currentHistoryMetadata = null!;
 
     public ReflectionPass()
     {
@@ -46,17 +44,11 @@ internal unsafe class ReflectionPass : DisposableObject
 
     public Texture Reflection { get; private set; } = null!;
 
-    public Texture Metadata => previousHistoryMeta;
+    public Texture Metadata => previousHistoryMetadata;
 
     public void Record(CommandBuffer commandBuffer, SceneResources scene, GBufferPass gBuffer, GIProbePass giProbe, ShadowPass shadow, in FrameContext frame)
     {
         commandBuffer.BeginDebugEvent("Reflection");
-
-        Vector2 effectivePreviousJitter = frame.Reset ? frame.JitterOffset : previousJitterOffset;
-        Vector2 invRenderSize = new(1.0f / width, 1.0f / height);
-        Vector2 jitterDelta = (frame.JitterOffset - effectivePreviousJitter) * invRenderSize;
-        Vector2 previousJitterUv = effectivePreviousJitter * invRenderSize;
-        Vector3 effectivePreviousCameraPosition = frame.Reset ? frame.CameraPosition : previousCameraPosition;
 
         uint resetFlags = (frame.Reset ? FlagResetAll : 0) | (frame.ResetLighting ? FlagResetLight : 0);
 
@@ -69,12 +61,12 @@ internal unsafe class ReflectionPass : DisposableObject
             PreviousViewProjection = frame.PreviousViewProjection,
             CameraPosition = frame.CameraPosition,
             FrameIndex = frame.FrameIndex,
-            PreviousCameraPosition = effectivePreviousCameraPosition,
+            PreviousCameraPosition = frame.PreviousCameraPosition,
             Reset = resetFlags,
             Width = width,
             Height = height,
-            JitterDelta = jitterDelta,
-            PreviousJitterUv = previousJitterUv,
+            JitterDelta = frame.JitterDelta,
+            PreviousJitterUV = frame.PreviousJitterUV,
             Environment = frame.Environment,
             Scene = scene.AccelerationStructure,
             Vertices = scene.Vertices,
@@ -93,8 +85,8 @@ internal unsafe class ReflectionPass : DisposableObject
             PreviousLinearDepth = frame.Reset ? default : shadow.PreviousLinearDepth.SampledHandle,
             PreviousHistory = frame.Reset ? default : previousHistory.SampledHandle,
             CurrentHistory = currentHistory.StorageHandle,
-            PreviousHistoryMeta = frame.Reset ? default : previousHistoryMeta.SampledHandle,
-            CurrentHistoryMeta = currentHistoryMeta.StorageHandle
+            PreviousHistoryMetadata = frame.Reset ? default : previousHistoryMetadata.SampledHandle,
+            CurrentHistoryMetadata = currentHistoryMetadata.StorageHandle
         };
 
         slots[0] = baseConstants with { StepSize = 0 };
@@ -103,21 +95,21 @@ internal unsafe class ReflectionPass : DisposableObject
             StepSize = 4,
             FilterInput = currentHistory.SampledHandle,
             FilterOutput = Reflection.StorageHandle,
-            PreviousHistoryMeta = currentHistoryMeta.SampledHandle
+            PreviousHistoryMetadata = currentHistoryMetadata.SampledHandle
         };
         slots[2] = baseConstants with
         {
             StepSize = 2,
             FilterInput = Reflection.SampledHandle,
             FilterOutput = filterScratch.StorageHandle,
-            PreviousHistoryMeta = currentHistoryMeta.SampledHandle
+            PreviousHistoryMetadata = currentHistoryMetadata.SampledHandle
         };
         slots[3] = baseConstants with
         {
             StepSize = 1,
             FilterInput = filterScratch.SampledHandle,
             FilterOutput = Reflection.StorageHandle,
-            PreviousHistoryMeta = currentHistoryMeta.SampledHandle
+            PreviousHistoryMetadata = currentHistoryMetadata.SampledHandle
         };
 
         constantBuffer.Upload(0, new()
@@ -127,11 +119,11 @@ internal unsafe class ReflectionPass : DisposableObject
         });
 
         commandBuffer.Transition(currentHistory, default, TextureLayout.Undefined, TextureLayout.Storage);
-        commandBuffer.Transition(currentHistoryMeta, default, TextureLayout.Undefined, TextureLayout.Storage);
+        commandBuffer.Transition(currentHistoryMetadata, default, TextureLayout.Undefined, TextureLayout.Storage);
         Dispatch(commandBuffer, tracePipeline, 0);
 
         commandBuffer.Transition(currentHistory, default, TextureLayout.Storage, TextureLayout.Sampled);
-        commandBuffer.Transition(currentHistoryMeta, default, TextureLayout.Storage, TextureLayout.Sampled);
+        commandBuffer.Transition(currentHistoryMetadata, default, TextureLayout.Storage, TextureLayout.Sampled);
 
         commandBuffer.Transition(Reflection, default, TextureLayout.Undefined, TextureLayout.Storage);
         commandBuffer.Barrier(BarrierStages.ComputeShading, BarrierStages.ComputeShading);
@@ -151,9 +143,7 @@ internal unsafe class ReflectionPass : DisposableObject
         commandBuffer.Barrier(BarrierStages.ComputeShading, BarrierStages.ComputeShading);
 
         (previousHistory, currentHistory) = (currentHistory, previousHistory);
-        (previousHistoryMeta, currentHistoryMeta) = (currentHistoryMeta, previousHistoryMeta);
-        previousJitterOffset = frame.JitterOffset;
-        previousCameraPosition = frame.CameraPosition;
+        (previousHistoryMetadata, currentHistoryMetadata) = (currentHistoryMetadata, previousHistoryMetadata);
 
         commandBuffer.EndDebugEvent();
     }
@@ -196,16 +186,16 @@ internal unsafe class ReflectionPass : DisposableObject
         filterScratch = CreateComputeTexture(PixelFormat.R16G16B16A16Float, targetWidth, targetHeight);
         previousHistory = CreateComputeTexture(PixelFormat.R16G16B16A16Float, targetWidth, targetHeight);
         currentHistory = CreateComputeTexture(PixelFormat.R16G16B16A16Float, targetWidth, targetHeight);
-        previousHistoryMeta = CreateComputeTexture(PixelFormat.R16G16Float, targetWidth, targetHeight);
-        currentHistoryMeta = CreateComputeTexture(PixelFormat.R16G16Float, targetWidth, targetHeight);
+        previousHistoryMetadata = CreateComputeTexture(PixelFormat.R16G16Float, targetWidth, targetHeight);
+        currentHistoryMetadata = CreateComputeTexture(PixelFormat.R16G16Float, targetWidth, targetHeight);
     }
 
     private void DestroyResources()
     {
-        currentHistoryMeta?.Dispose();
-        currentHistoryMeta = null!;
-        previousHistoryMeta?.Dispose();
-        previousHistoryMeta = null!;
+        currentHistoryMetadata?.Dispose();
+        currentHistoryMetadata = null!;
+        previousHistoryMetadata?.Dispose();
+        previousHistoryMetadata = null!;
         currentHistory?.Dispose();
         currentHistory = null!;
         previousHistory?.Dispose();
@@ -217,8 +207,6 @@ internal unsafe class ReflectionPass : DisposableObject
 
         width = 0;
         height = 0;
-        previousJitterOffset = Vector2.Zero;
-        previousCameraPosition = Vector3.Zero;
     }
 
     private static Texture CreateComputeTexture(PixelFormat format, uint width, uint height)
@@ -264,7 +252,7 @@ file struct ReflectionConstants
     public Vector2 JitterDelta;
 
     [FieldOffset(184)]
-    public Vector2 PreviousJitterUv;
+    public Vector2 PreviousJitterUV;
 
     [FieldOffset(192)]
     public SceneEnvironment Environment;
@@ -327,8 +315,8 @@ file struct ReflectionConstants
     public ResourceHandle FilterOutput;
 
     [FieldOffset(440)]
-    public ResourceHandle PreviousHistoryMeta;
+    public ResourceHandle PreviousHistoryMetadata;
 
     [FieldOffset(448)]
-    public ResourceHandle CurrentHistoryMeta;
+    public ResourceHandle CurrentHistoryMetadata;
 }

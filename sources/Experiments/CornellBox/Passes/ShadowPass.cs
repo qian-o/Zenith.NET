@@ -25,8 +25,6 @@ internal unsafe class ShadowPass : DisposableObject
     private Texture currentHistoryLength = null!;
     private Texture previousLinearDepth = null!;
     private Texture currentLinearDepth = null!;
-    private Vector2 previousJitterOffset;
-    private Vector3 previousCameraPosition;
 
     public ShadowPass()
     {
@@ -58,10 +56,6 @@ internal unsafe class ShadowPass : DisposableObject
     {
         commandBuffer.BeginDebugEvent("Shadow");
 
-        Vector2 effectivePreviousJitter = frame.Reset ? frame.JitterOffset : previousJitterOffset;
-        Vector2 jitterDelta = (frame.JitterOffset - effectivePreviousJitter) / new Vector2(width, height);
-        Vector3 effectivePreviousCameraPosition = frame.Reset ? frame.CameraPosition : previousCameraPosition;
-
         uint resetFlags = (frame.Reset ? FlagResetAll : 0) | (frame.ResetLighting ? FlagResetLight : 0);
 
         uint strideInBytes = (uint)sizeof(ShadowConstants);
@@ -72,11 +66,11 @@ internal unsafe class ShadowPass : DisposableObject
             InverseJitteredViewProjection = frame.InverseJitteredViewProjection,
             CameraPosition = frame.CameraPosition,
             FrameIndex = frame.FrameIndex,
-            PreviousCameraPosition = effectivePreviousCameraPosition,
+            PreviousCameraPosition = frame.PreviousCameraPosition,
             Width = width,
             Height = height,
             Reset = resetFlags,
-            JitterDelta = jitterDelta,
+            JitterDelta = frame.JitterDelta,
             NightLightIntensity = frame.Environment.NightLightIntensity,
             KeyLightDirection = frame.Environment.KeyLightDirection,
             SoftKeyCosRadius = frame.Environment.SoftKeyCosRadius,
@@ -153,8 +147,6 @@ internal unsafe class ShadowPass : DisposableObject
         (previousHistory, currentHistory) = (currentHistory, previousHistory);
         (previousHistoryLength, currentHistoryLength) = (currentHistoryLength, previousHistoryLength);
         (previousLinearDepth, currentLinearDepth) = (currentLinearDepth, previousLinearDepth);
-        previousJitterOffset = frame.JitterOffset;
-        previousCameraPosition = frame.CameraPosition;
 
         commandBuffer.EndDebugEvent();
     }
@@ -224,8 +216,6 @@ internal unsafe class ShadowPass : DisposableObject
 
         width = 0;
         height = 0;
-        previousJitterOffset = Vector2.Zero;
-        previousCameraPosition = Vector3.Zero;
     }
 
     private static Texture CreateComputeTexture(PixelFormat format, uint width, uint height)

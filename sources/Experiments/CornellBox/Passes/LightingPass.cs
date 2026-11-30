@@ -71,7 +71,7 @@ internal unsafe class LightingPass : DisposableObject
             ProbeOffsets = giProbe.ProbeOffsets.SampledHandle,
             ShadowHistoryLength = frame.ResetLighting ? default : shadow.HistoryLength.SampledHandle,
             Reflection = reflection.Reflection.SampledHandle,
-            ReflectionMeta = reflection.Metadata.SampledHandle
+            ReflectionMetadata = reflection.Metadata.SampledHandle
         };
 
         constantBuffer.Upload(0, new()
@@ -239,5 +239,5 @@ file struct LightingConstants
     public ResourceHandle Reflection;
 
     [FieldOffset(472)]
-    public ResourceHandle ReflectionMeta;
+    public ResourceHandle ReflectionMetadata;
 }
