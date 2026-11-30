@@ -50,6 +50,7 @@ internal static class App
 
         Context.ValidationMessage += static (_, args) =>
         {
+            // These validation messages are caused by known issues in Vulkan drivers when FSR is enabled.
             if (args.Message.Contains("vkCmdDispatch(): the storage image descriptor", StringComparison.Ordinal))
             {
                 return;

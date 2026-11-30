@@ -41,6 +41,7 @@ internal static class App
 
         Context.ValidationMessage += static (_, args) =>
         {
+            // These validation messages are caused by known issues in Skia's D3D12 backend.
             if (args.Message.StartsWith("ID3D12DescriptorHeap::GetGPUDescriptorHandleForHeapStart:", StringComparison.Ordinal)
                 || args.Message.StartsWith("ID3D12Device::CreateSampler2:", StringComparison.Ordinal)
                 || args.Message.StartsWith("ID3D12CommandList::ClearRenderTargetView:", StringComparison.Ordinal))
