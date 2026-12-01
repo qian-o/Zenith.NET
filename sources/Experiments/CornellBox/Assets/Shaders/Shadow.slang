@@ -278,14 +278,18 @@ void TraceShadowCS(uint3 dispatchThreadId: SV_DispatchThreadID)
     }
     else if (IsCeilingLightPotentiallyVisible(worldPos))
     {
-        float3 lightSample = CeilingLightCenter + float3((u * 2.0 - 1.0) * CeilingLightHalfSize.x, 0.0,
-                                                         (v * 2.0 - 1.0) * CeilingLightHalfSize.y);
+        bool belowCoffer = worldPos.y < 552.0;
+        float3 lightSample = float3(CeilingLightCenter.x + (u * 2.0 - 1.0) * CeilingLightHalfSize.x,
+                                    belowCoffer ? CeilingLightShadowY : CeilingLightCenter.y,
+                                    CeilingLightCenter.z + (v * 2.0 - 1.0) * CeilingLightHalfSize.y);
         float3 toLight = lightSample - worldPos;
         float dist = length(toLight);
         float3 dirToLight = toLight / max(dist, 1e-4);
         if (dot(normal, dirToLight) > -0.15)
         {
-            areaVis = TraceVisibilityRay(shadow.Scene, shadowOrigin, dirToLight, dist - 1.5) ? 1.0 : 0.0;
+            areaVis = TraceVisibilityRay(shadow.Scene, shadowOrigin, dirToLight, dist - (belowCoffer ? 1.5 : 0.15))
+                          ? 1.0
+                          : 0.0;
         }
     }
 
@@ -407,10 +411,15 @@ void TraceShadowCS(uint3 dispatchThreadId: SV_DispatchThreadID)
                     lightHistoryLen = min(lightHistoryLen, 4.0);
                 }
 
-                bool resetArea = resetLight && isWater;
                 float areaHistoryLen = isWater ? min(lightHistoryLen, 12.0) : geoHistoryLen;
+                if (isWater && !resetLight && (prevHist.g > 0.98 || prevHist.g < 0.02) &&
+                    abs(currentSignal.g - prevHist.g) > 0.80)
+                {
+                    areaHistoryLen = min(areaHistoryLen, 4.0);
+                }
+
                 accumSignal.r = resetLight ? currentSignal.r : lerp(prevHist.r, currentSignal.r, 1.0 / lightHistoryLen);
-                accumSignal.g = resetArea ? currentSignal.g : lerp(prevHist.g, currentSignal.g, 1.0 / areaHistoryLen);
+                accumSignal.g = lerp(prevHist.g, currentSignal.g, 1.0 / areaHistoryLen);
                 accumSignal.b = lerp(prevHist.b, currentSignal.b, 1.0 / geoHistoryLen);
                 accumSignal.a = resetLight ? currentSignal.a : lerp(prevHist.a, currentSignal.a, 1.0 / lightHistoryLen);
             }

@@ -28,8 +28,8 @@ static const uint PatternStripes = 3u;
 static const uint PatternMarble = 4u;
 static const uint PatternFluted = 5u;
 
-static const float3 CeilingLightCenter = float3(0.0, 553.5, 275.0);
-static const float CeilingLightSurfaceY = 554.8;
+static const float3 CeilingLightCenter = float3(0.0, 554.8, 275.0);
+static const float CeilingLightShadowY = 553.5;
 static const float2 CeilingLightHalfSize = float2(93.0, 83.0);
 static const float CeilingLightArea = 30876.0;
 static const float SkylightMullionWidth = 2.30;
@@ -705,6 +705,7 @@ float3 EvaluateWaterNormal(float3 worldPos, float3 worldNormal, float elapsedSec
         float2(0.259, -0.966),
         float2(-0.914, -0.407)
     };
+
     static const float WaveK[4] = { 0.056, 0.094, 0.165, 0.290 };
     static const float WaveSpeed[4] = { 1.65, 2.15, 2.85, 3.70 };
     static const float WaveSlope[4] = { 0.0090, 0.0070, 0.0052, 0.0038 };
@@ -849,11 +850,10 @@ float3 EvaluateProceduralNormal(uint materialId, SceneMaterial material, float3 
 float3 EvaluateMaterialEmission(uint materialId, SceneMaterial material, SceneEnvironment env, float3 worldPos,
                                 float pixelFootprint = 0.0, float3 viewDir = float3(0.0, 1.0, 0.0))
 {
-    float ceilingFootprint = pixelFootprint / max(abs(viewDir.y), 0.04);
-    float mullionResolve = saturate(SkylightMullionWidth / max(ceilingFootprint, SkylightMullionWidth));
-
     if (materialId == CeilingLightMaterialId)
     {
+        float ceilingFootprint = pixelFootprint / max(abs(viewDir.y), 0.04);
+        float mullionResolve = saturate(SkylightMullionWidth / max(ceilingFootprint, SkylightMullionWidth));
         float2 paneUv = float2((worldPos.x + 93.0) * (3.0 / 186.0), (worldPos.z - 192.0) * (3.0 / 166.0));
         float2 paneEdge = abs(frac(paneUv) - 0.5) * 2.0;
         float paneCushion = 1.0 - 0.22 * smoothstep(0.55, 0.98, max(paneEdge.x, paneEdge.y));
@@ -867,8 +867,11 @@ float3 EvaluateMaterialEmission(uint materialId, SceneMaterial material, SceneEn
     {
         float2 relXZ = abs(worldPos.xz - CeilingLightCenter.xz);
         if (relXZ.x < CeilingLightHalfSize.x - 1.5 && relXZ.y < CeilingLightHalfSize.y - 1.5 &&
-            worldPos.y > CeilingLightCenter.y + 0.2 && worldPos.y < CeilingLightCenter.y + 1.5)
+            worldPos.y > CeilingLightShadowY + 0.2 && worldPos.y < CeilingLightCenter.y + 0.2)
         {
+            float ceilingFootprint = pixelFootprint / max(abs(viewDir.y), 0.04);
+            float mullionResolve = saturate(SkylightMullionWidth / max(ceilingFootprint, SkylightMullionWidth));
+
             return env.CeilingLightRadiance * (1.25 * (1.0 - mullionResolve));
         }
     }
@@ -900,7 +903,7 @@ bool IsInsideSanctuaryShell(float3 worldPos)
 
 bool IsCeilingLightPotentiallyVisible(float3 worldPos)
 {
-    if (worldPos.y >= CeilingLightSurfaceY - 0.1)
+    if (worldPos.y >= CeilingLightCenter.y - 0.1)
     {
         return false;
     }
@@ -915,17 +918,16 @@ bool IsCeilingLightPotentiallyVisible(float3 worldPos)
 
 float3 EvaluateClippedQuadIrradiance(SceneEnvironment env, float3 worldPos, float3 normal)
 {
-    if (worldPos.y >= CeilingLightSurfaceY - 0.1)
+    if (worldPos.y >= CeilingLightCenter.y - 0.1)
     {
         return 0.0;
     }
 
-    float3 ceilingSurface = float3(CeilingLightCenter.x, CeilingLightSurfaceY, CeilingLightCenter.z);
     float3 polyIn[5];
-    polyIn[0] = ceilingSurface + float3(-CeilingLightHalfSize.x, 0.0, -CeilingLightHalfSize.y) - worldPos;
-    polyIn[1] = ceilingSurface + float3(-CeilingLightHalfSize.x, 0.0, CeilingLightHalfSize.y) - worldPos;
-    polyIn[2] = ceilingSurface + float3(CeilingLightHalfSize.x, 0.0, CeilingLightHalfSize.y) - worldPos;
-    polyIn[3] = ceilingSurface + float3(CeilingLightHalfSize.x, 0.0, -CeilingLightHalfSize.y) - worldPos;
+    polyIn[0] = CeilingLightCenter + float3(-CeilingLightHalfSize.x, 0.0, -CeilingLightHalfSize.y) - worldPos;
+    polyIn[1] = CeilingLightCenter + float3(-CeilingLightHalfSize.x, 0.0, CeilingLightHalfSize.y) - worldPos;
+    polyIn[2] = CeilingLightCenter + float3(CeilingLightHalfSize.x, 0.0, CeilingLightHalfSize.y) - worldPos;
+    polyIn[3] = CeilingLightCenter + float3(CeilingLightHalfSize.x, 0.0, -CeilingLightHalfSize.y) - worldPos;
     polyIn[4] = 0.0;
 
     float3 polyOut[5];
@@ -1129,6 +1131,25 @@ bool TraceVisibilityRay(RaytracingAccelerationStructure scene, float3 origin, fl
     query.Proceed();
 
     return query.CommittedStatus() == COMMITTED_NOTHING;
+}
+
+bool TraceCeilingPointVisibility(RaytracingAccelerationStructure scene, float3 worldPos, float3 geoNormal,
+                                 float3 shadingNormal, float minNdotL)
+{
+    bool belowCoffer = worldPos.y < 552.0;
+    float3 target =
+        float3(CeilingLightCenter.x, belowCoffer ? CeilingLightShadowY : CeilingLightCenter.y, CeilingLightCenter.z);
+    float3 toCeiling = target - worldPos;
+    float dist = length(toCeiling);
+    float3 dirToCeiling = toCeiling / max(dist, 1e-4);
+    if (dot(shadingNormal, dirToCeiling) <= minNdotL)
+    {
+        return false;
+    }
+
+    float3 rayOrigin = OffsetRayOrigin(worldPos, geoNormal, dirToCeiling);
+
+    return TraceVisibilityRay(scene, rayOrigin, dirToCeiling, dist - (belowCoffer ? 1.5 : 0.15));
 }
 
 bool TraceClosestHit(RaytracingAccelerationStructure scene, float3 origin, float3 direction, uint instanceMask,

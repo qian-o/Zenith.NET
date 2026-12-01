@@ -467,14 +467,14 @@ internal static class CornellBoxGeometry
 
         foreach (float mullionX in (ReadOnlySpan<float>)[-31.0f, 31.0f])
         {
-            builder.AddRoundedBox(new(mullionX, 554.42f, 275.0f), new(1.15f, 0.38f, 82.6f), 0.22f, 0.0f, MaterialId.DarkBronze);
-            builder.AddRoundedBox(new(mullionX, 553.95f, 275.0f), new(0.46f, 0.12f, 82.4f), 0.08f, 0.0f, MaterialId.BrushedGold);
+            builder.AddRoundedBox(new(mullionX, 554.42f, 275.0f), new(1.15f, 0.37f, 82.6f), 0.20f, 0.0f, MaterialId.DarkBronze);
+            builder.AddRoundedBox(new(mullionX, 553.93f, 275.0f), new(0.46f, 0.12f, 82.4f), 0.08f, 0.0f, MaterialId.BrushedGold);
         }
 
         foreach (float mullionZ in (ReadOnlySpan<float>)[247.33f, 302.67f])
         {
-            builder.AddRoundedBox(new(0.0f, 554.45f, mullionZ), new(92.6f, 0.35f, 1.15f), 0.20f, 0.0f, MaterialId.DarkBronze);
-            builder.AddRoundedBox(new(0.0f, 553.99f, mullionZ), new(92.4f, 0.09f, 0.46f), 0.07f, 0.0f, MaterialId.BrushedGold);
+            builder.AddRoundedBox(new(0.0f, 554.44f, mullionZ), new(92.6f, 0.35f, 1.15f), 0.20f, 0.0f, MaterialId.DarkBronze);
+            builder.AddRoundedBox(new(0.0f, 553.99f, mullionZ), new(92.4f, 0.10f, 0.46f), 0.07f, 0.0f, MaterialId.BrushedGold);
         }
     }
 
@@ -578,20 +578,20 @@ internal static class CornellBoxGeometry
             AddChannelWeir(builder, promenadeX, 702.5f, -1.0f);
 
             builder.AddRoundedBox(new(promenadeX, -23.0f, -116.0f), new(66.0f, 4.0f, 106.0f), 1.6f, 0.0f, MaterialId.NeroMarble);
-            builder.AddRoundedBox(new(promenadeX, -18.75f, -116.0f), new(61.5f, 0.30f, 101.5f), 0.15f, 0.0f, MaterialId.BrushedGold);
-            builder.AddRoundedBox(new(promenadeX, -18.1f, -116.0f), new(59.0f, 0.50f, 99.0f), 0.25f, 0.0f, MaterialId.CreamMarble);
+            builder.AddRoundedBox(new(promenadeX, -18.7f, -116.0f), new(61.5f, 0.3f, 101.5f), 0.15f, 0.0f, MaterialId.BrushedGold);
+            builder.AddRoundedBox(new(promenadeX, -18.0f, -116.0f), new(59.0f, 0.4f, 99.0f), 0.20f, 0.0f, MaterialId.CreamMarble);
 
             foreach (float pointerSign in (ReadOnlySpan<float>)[-1.0f, 1.0f])
             {
-                builder.AddRoundedBox(new(promenadeX, -17.50f, -116.0f + (pointerSign * 73.0f)), new(1.6f, 0.18f, 20.0f), 0.08f, 0.0f, MaterialId.BrushedGold);
+                builder.AddRoundedBox(new(promenadeX, -17.42f, -116.0f + (pointerSign * 73.0f)), new(1.6f, 0.18f, 20.0f), 0.08f, 0.0f, MaterialId.BrushedGold);
             }
 
             builder.AddAnnulusRing(new(promenadeX, -17.6f, -116.0f), 45.0f, 48.0f, 0.32f, MaterialId.BrushedGold, 48);
             builder.AddAnnulusRing(new(promenadeX, -17.6f, -116.0f), 47.95f, 52.0f, 0.26f, MaterialId.NeroMarble, 48, hasInnerWall: false);
 
             builder.AddRoundedBox(new(sign * 548.0f, -23.5f, -364.0f), new(54.0f, 3.5f, 54.0f), 1.4f, 0.0f, MaterialId.NeroMarble);
-            builder.AddRoundedBox(new(sign * 548.0f, -19.75f, -364.0f), new(50.0f, 0.30f, 50.0f), 0.15f, 0.0f, MaterialId.BrushedGold);
-            builder.AddRoundedBox(new(sign * 548.0f, -19.1f, -364.0f), new(47.5f, 0.50f, 47.5f), 0.25f, 0.0f, MaterialId.CreamMarble);
+            builder.AddRoundedBox(new(sign * 548.0f, -19.7f, -364.0f), new(50.0f, 0.3f, 50.0f), 0.15f, 0.0f, MaterialId.BrushedGold);
+            builder.AddRoundedBox(new(sign * 548.0f, -19.0f, -364.0f), new(47.5f, 0.4f, 47.5f), 0.20f, 0.0f, MaterialId.CreamMarble);
             builder.AddAnnulusRing(new(sign * 548.0f, -18.6f, -364.0f), 40.0f, 43.0f, 0.28f, MaterialId.BrushedGold, 48);
 
             float innerX = sign * 825.0f;
@@ -686,11 +686,11 @@ internal static class CornellBoxGeometry
     private static void AddChannelWeir(MeshBuilder builder, float centerX, float rimZ, float inwardDirZ)
     {
         builder.AddRoundedBox(new(centerX, -19.2f, rimZ + (inwardDirZ * 1.0f)), new(18.5f, 1.6f, 3.4f), 0.5f, 0.0f, MaterialId.NeroMarble);
-        builder.AddRoundedBox(new(centerX, -17.35f, rimZ + (inwardDirZ * 2.5f)), new(9.6f, 0.35f, 4.5f), 0.16f, 0.0f, MaterialId.BrushedGold);
+        builder.AddRoundedBox(new(centerX, -17.25f, rimZ + (inwardDirZ * 2.5f)), new(9.6f, 0.35f, 4.5f), 0.16f, 0.0f, MaterialId.BrushedGold);
 
         foreach (float cheekSign in (ReadOnlySpan<float>)[-1.0f, 1.0f])
         {
-            builder.AddRoundedBox(new(centerX + (cheekSign * 11.4f), -17.1f, rimZ + (inwardDirZ * 1.8f)), new(1.8f, 0.65f, 4.0f), 0.25f, 0.0f, MaterialId.DarkBronze);
+            builder.AddRoundedBox(new(centerX + (cheekSign * 11.4f), -16.95f, rimZ + (inwardDirZ * 1.8f)), new(1.8f, 0.65f, 4.0f), 0.25f, 0.0f, MaterialId.DarkBronze);
         }
     }
 

@@ -224,16 +224,10 @@ void UpdateProbesCS(uint3 groupId: SV_GroupID, uint3 localId: SV_GroupThreadID)
             if (IsCeilingLightPotentiallyVisible(hit.Position))
             {
                 float3 ceilIrradiance = EvaluateClippedQuadIrradiance(giProbe.Environment, hit.Position, hitNormal);
-                if (dot(ceilIrradiance, ceilIrradiance) > 1e-6)
+                if (dot(ceilIrradiance, ceilIrradiance) > 1e-6 &&
+                    TraceCeilingPointVisibility(giProbe.Scene, hit.Position, hit.GeometricNormal, hitNormal, -1.0))
                 {
-                    float3 toCeiling = CeilingLightCenter - hit.Position;
-                    float ceilingDist = length(toCeiling);
-                    float3 toCeilingDir = toCeiling / max(ceilingDist, 1e-4);
-                    float3 ceilShadowOrigin = OffsetRayOrigin(hit.Position, hit.GeometricNormal, toCeilingDir);
-                    if (TraceVisibilityRay(giProbe.Scene, ceilShadowOrigin, toCeilingDir, ceilingDist - 1.5))
-                    {
-                        directCeiling = albedo * (1.0 - saturate(material.Metallic)) * ceilIrradiance;
-                    }
+                    directCeiling = albedo * (1.0 - saturate(material.Metallic)) * ceilIrradiance;
                 }
             }
 

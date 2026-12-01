@@ -71,7 +71,6 @@ internal readonly struct FrameContext
         float pixelFootprintScale = 2.0f / (MathF.Abs(projection.M22) * Math.Max(renderHeight, 1u));
 
         Matrix4x4.Invert(viewProjection, out Matrix4x4 inverseViewProjection);
-
         Matrix4x4 inverseJitteredViewProjection = isUpscalingEnabled ? Matrix4x4.CreateTranslation(-clipJitter.X, -clipJitter.Y, 0.0f) * inverseViewProjection : inverseViewProjection;
 
         return new()

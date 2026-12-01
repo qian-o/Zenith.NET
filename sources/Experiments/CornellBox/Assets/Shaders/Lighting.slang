@@ -428,11 +428,14 @@ float3 ShadeGlassPixel(float3 hitPos, float3 frontNormal, float3 viewDir, SceneM
 
     if (!hitCeilingLight && glassAreaScale > 1e-4 && IsCeilingLightPotentiallyVisible(hitPos))
     {
-        float3 toCeiling = CeilingLightCenter - hitPos;
+        bool belowCoffer = hitPos.y < 552.0;
+        float3 ceilTarget = float3(CeilingLightCenter.x, belowCoffer ? CeilingLightShadowY : CeilingLightCenter.y,
+                                   CeilingLightCenter.z);
+        float3 toCeiling = ceilTarget - hitPos;
         float ceilingDist = length(toCeiling);
         float3 dirToCeiling = toCeiling / max(ceilingDist, 1e-4);
         if (dot(frontNormal, dirToCeiling) > 0.0 &&
-            TraceVisibilityRay(lighting.Scene, reflOrigin, dirToCeiling, ceilingDist - 1.5))
+            TraceVisibilityRay(lighting.Scene, reflOrigin, dirToCeiling, ceilingDist - (belowCoffer ? 1.5 : 0.15)))
         {
             keyHighlight +=
                 EvaluateAreaLightSpecular(lighting.Environment, hitPos, frontNormal, viewDir, glassRough, glassF0) *

@@ -42,7 +42,7 @@ float3 EvaluateStarLayer(float3 dir, float gridScale, float densityThreshold, fl
 
     float dist = length(local - starPos);
     float sizeFactor = lerp(0.09, 0.18, float((seed2 >> 16u) & 0xFFu) * (1.0 / 255.0));
-    float falloff = smoothstep(sizeFactor, 0.0, dist);
+    float falloff = 1.0 - smoothstep(0.0, sizeFactor, dist);
     falloff = falloff * falloff;
 
     float mag = pow(float((seed2 >> 24u) & 0xFFu) * (1.0 / 255.0), 4.0);
@@ -591,18 +591,10 @@ float3 ShadeSecondaryHit(GeometryHit hit, float3 rayDir, float hitDistance, bool
     float sunVis =
         dot(normal, keyDir) > 0.0 ? (TraceVisibilityRay(scene, shadowOrigin, keyDir, RayMaxDistance) ? 1.0 : 0.0) : 0.0;
 
-    float areaVis = 0.0;
-    if (IsCeilingLightPotentiallyVisible(hit.Position))
-    {
-        float3 toCeiling = CeilingLightCenter - hit.Position;
-        float dist = length(toCeiling);
-        float3 dirToCeiling = toCeiling / max(dist, 1e-4);
-        if (dot(normal, dirToCeiling) > -0.2)
-        {
-            float3 ceilOrigin = OffsetRayOrigin(hit.Position, geoNormal, dirToCeiling);
-            areaVis = TraceVisibilityRay(scene, ceilOrigin, dirToCeiling, dist - 1.5) ? 1.0 : 0.0;
-        }
-    }
+    float areaVis = IsCeilingLightPotentiallyVisible(hit.Position) &&
+                            TraceCeilingPointVisibility(scene, hit.Position, geoNormal, normal, -0.2)
+                        ? 1.0
+                        : 0.0;
 
     float secNightVis = 1.0;
     if (env.NightLightIntensity > 0.001)
