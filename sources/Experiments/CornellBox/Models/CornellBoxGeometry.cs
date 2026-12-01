@@ -762,13 +762,6 @@ internal static class CornellBoxGeometry
         builder.AddRoundedBox(new(-548.0f, 11.25f, 80.0f), new(40.5f, 0.25f, 110.0f), 0.15f, 0.0f, MaterialId.BrushedGold);
         builder.AddRoundedBox(new(-548.0f, 11.75f, 80.0f), new(38.0f, 0.30f, 107.5f), 0.18f, 0.0f, MaterialId.CreamMarble);
 
-        for (int i = 0; i < PendulumCount; i++)
-        {
-            float markerZ = -4.0f + (i * 42.0f);
-            builder.AddAnnulusRing(new(-548.0f, 12.06f, markerZ), 11.2f, 13.0f, 0.22f, MaterialId.BrushedGold, 36);
-            builder.AddAnnulusRing(new(-548.0f, 12.06f, markerZ), 0.0f, 3.2f, 0.24f, MaterialId.NeroMarble, 24);
-        }
-
         foreach (float postX in (ReadOnlySpan<float>)[-600.0f, -496.0f])
         {
             foreach (float postZ in (ReadOnlySpan<float>)[-44.0f, 204.0f])

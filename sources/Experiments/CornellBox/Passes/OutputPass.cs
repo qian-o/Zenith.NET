@@ -7,7 +7,7 @@ using Buffer = Zenith.NET.Buffer;
 
 namespace CornellBox.Passes;
 
-internal unsafe class OutputPass : DisposableObject
+internal unsafe partial class OutputPass : DisposableObject
 {
     private const int BloomLevelCount = 5;
     private const int ConstantSlotCount = (BloomLevelCount * 2) + 1;
@@ -39,13 +39,11 @@ internal unsafe class OutputPass : DisposableObject
             Residency = MemoryResidency.CpuWriteOnly
         });
 
-        string shaderPath = Path.Combine(AppContext.BaseDirectory, "Assets", "Shaders", "Output.slang");
-
-        using Shader downsampleShader = App.Context.CreateShader(ZenithCompiler.CompileFromFile(App.Context.GraphicsApi, shaderPath, "BloomDownsampleCS"));
-        using Shader upsampleShader = App.Context.CreateShader(ZenithCompiler.CompileFromFile(App.Context.GraphicsApi, shaderPath, "BloomUpsampleCS"));
-        using Shader vertexShader = App.Context.CreateShader(ZenithCompiler.CompileFromFile(App.Context.GraphicsApi, shaderPath, "FullscreenVS"));
-        using Shader toneMappingFragmentShader = App.Context.CreateShader(ZenithCompiler.CompileFromFile(App.Context.GraphicsApi, shaderPath, "ToneMappingFS"));
-        using Shader antialiasingFragmentShader = App.Context.CreateShader(ZenithCompiler.CompileFromFile(App.Context.GraphicsApi, shaderPath, "AntialiasingFS"));
+        using Shader downsampleShader = App.Context.CreateShader(BloomDownsampleCS(App.Context.GraphicsApi));
+        using Shader upsampleShader = App.Context.CreateShader(BloomUpsampleCS(App.Context.GraphicsApi));
+        using Shader vertexShader = App.Context.CreateShader(FullscreenVS(App.Context.GraphicsApi));
+        using Shader toneMappingFragmentShader = App.Context.CreateShader(ToneMappingFS(App.Context.GraphicsApi));
+        using Shader antialiasingFragmentShader = App.Context.CreateShader(AntialiasingFS(App.Context.GraphicsApi));
 
         bloomDownsamplePipeline = App.Context.CreateComputePipeline(new() { ComputeShader = downsampleShader });
         bloomUpsamplePipeline = App.Context.CreateComputePipeline(new() { ComputeShader = upsampleShader });

@@ -6,7 +6,7 @@ using Buffer = Zenith.NET.Buffer;
 
 namespace CornellBox.Passes;
 
-internal unsafe class ReflectionPass : DisposableObject
+internal unsafe partial class ReflectionPass : DisposableObject
 {
     private const int ConstantSlotCount = 4;
     private const uint FlagResetAll = 1 << 0;
@@ -33,10 +33,8 @@ internal unsafe class ReflectionPass : DisposableObject
             Residency = MemoryResidency.CpuWriteOnly
         });
 
-        string shaderPath = Path.Combine(AppContext.BaseDirectory, "Assets", "Shaders", "Reflection.slang");
-
-        using Shader traceShader = App.Context.CreateShader(ZenithCompiler.CompileFromFile(App.Context.GraphicsApi, shaderPath, "TraceReflectionCS"));
-        using Shader filterShader = App.Context.CreateShader(ZenithCompiler.CompileFromFile(App.Context.GraphicsApi, shaderPath, "FilterReflectionCS"));
+        using Shader traceShader = App.Context.CreateShader(TraceReflectionCS(App.Context.GraphicsApi));
+        using Shader filterShader = App.Context.CreateShader(FilterReflectionCS(App.Context.GraphicsApi));
 
         tracePipeline = App.Context.CreateComputePipeline(new() { ComputeShader = traceShader });
         filterPipeline = App.Context.CreateComputePipeline(new() { ComputeShader = filterShader });

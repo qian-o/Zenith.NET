@@ -6,7 +6,7 @@ using Zenith.NET.Extensions.ImGui;
 
 namespace CornellBox.Handlers;
 
-internal unsafe class ImGuiHandler : DisposableObject, IImGuiPlatform
+internal class ImGuiHandler : DisposableObject, IImGuiPlatform
 {
     private readonly IMouse mouse;
     private readonly IKeyboard keyboard;
@@ -36,8 +36,6 @@ internal unsafe class ImGuiHandler : DisposableObject, IImGuiPlatform
 
     public void Initialize(ImGuiIOPtr io)
     {
-        io.Fonts.Clear();
-        io.Fonts.AddFontFromFileTTF(Path.Combine(AppContext.BaseDirectory, "Assets", "Fonts", "msyh.ttf"));
     }
 
     public void SetCursor(ImGuiMouseCursor cursor)

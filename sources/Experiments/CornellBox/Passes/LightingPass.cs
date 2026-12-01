@@ -7,7 +7,7 @@ using Buffer = Zenith.NET.Buffer;
 
 namespace CornellBox.Passes;
 
-internal unsafe class LightingPass : DisposableObject
+internal unsafe partial class LightingPass : DisposableObject
 {
     public const PixelFormat ColorFormat = PixelFormat.R16G16B16A16Float;
 
@@ -29,7 +29,7 @@ internal unsafe class LightingPass : DisposableObject
             Residency = MemoryResidency.CpuWriteOnly
         });
 
-        using Shader shader = App.Context.CreateShader(ZenithCompiler.CompileFromFile(App.Context.GraphicsApi, Path.Combine(AppContext.BaseDirectory, "Assets", "Shaders", "Lighting.slang"), "LightingCS"));
+        using Shader shader = App.Context.CreateShader(LightingCS(App.Context.GraphicsApi));
         pipeline = App.Context.CreateComputePipeline(new() { ComputeShader = shader });
     }
 

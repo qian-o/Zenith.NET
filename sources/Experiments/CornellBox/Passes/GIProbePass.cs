@@ -5,7 +5,7 @@ using Buffer = Zenith.NET.Buffer;
 
 namespace CornellBox.Passes;
 
-internal unsafe class GIProbePass : DisposableObject
+internal unsafe partial class GIProbePass : DisposableObject
 {
     private const int ConstantSlotCount = 4;
     private const uint ProbeCount = 2784;
@@ -38,7 +38,7 @@ internal unsafe class GIProbePass : DisposableObject
             Residency = MemoryResidency.CpuWriteOnly
         });
 
-        using Shader shader = App.Context.CreateShader(ZenithCompiler.CompileFromFile(App.Context.GraphicsApi, Path.Combine(AppContext.BaseDirectory, "Assets", "Shaders", "GIProbe.slang"), "UpdateProbesCS"));
+        using Shader shader = App.Context.CreateShader(UpdateProbesCS(App.Context.GraphicsApi));
         pipeline = App.Context.CreateComputePipeline(new() { ComputeShader = shader });
 
         LinearSampler = App.Context.CreateSampler(SamplerDesc.LinearClamp());

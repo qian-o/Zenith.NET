@@ -294,6 +294,12 @@ static string GenerateCode(TargetDefinition target, Dictionary<string, ShaderDes
 {
     StringBuilder builder = new();
 
+    if (!target.Namespace.StartsWith("Zenith.NET", StringComparison.Ordinal))
+    {
+        builder.AppendLine("using Zenith.NET;");
+        builder.AppendLine();
+    }
+
     builder.AppendLine($"namespace {target.Namespace};");
     builder.AppendLine();
     builder.AppendLine($"{target.Accessibility} partial class {target.ClassName}");

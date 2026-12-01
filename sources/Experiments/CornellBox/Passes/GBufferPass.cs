@@ -7,7 +7,7 @@ using Buffer = Zenith.NET.Buffer;
 
 namespace CornellBox.Passes;
 
-internal unsafe class GBufferPass : DisposableObject
+internal unsafe partial class GBufferPass : DisposableObject
 {
     private const int MaxBatchCount = 64;
 
@@ -39,11 +39,9 @@ internal unsafe class GBufferPass : DisposableObject
             Residency = MemoryResidency.CpuWriteOnly
         });
 
-        string shaderPath = Path.Combine(AppContext.BaseDirectory, "Assets", "Shaders", "GBuffer.slang");
-
-        using Shader skyVertexShader = App.Context.CreateShader(ZenithCompiler.CompileFromFile(App.Context.GraphicsApi, shaderPath, "SkyVS"));
-        using Shader skyFragmentShader = App.Context.CreateShader(ZenithCompiler.CompileFromFile(App.Context.GraphicsApi, shaderPath, "SkyMotionFS"));
-        using Shader skyMotionDepthFragmentShader = App.Context.CreateShader(ZenithCompiler.CompileFromFile(App.Context.GraphicsApi, shaderPath, "SkyMotionDepthFS"));
+        using Shader skyVertexShader = App.Context.CreateShader(SkyVS(App.Context.GraphicsApi));
+        using Shader skyFragmentShader = App.Context.CreateShader(SkyMotionFS(App.Context.GraphicsApi));
+        using Shader skyMotionDepthFragmentShader = App.Context.CreateShader(SkyMotionDepthFS(App.Context.GraphicsApi));
 
         AttachmentFormats attachmentFormats = new()
         {
@@ -91,12 +89,12 @@ internal unsafe class GBufferPass : DisposableObject
             Semantic = ElementSemantic.Normal
         });
 
-        using Shader meshVertexShader = App.Context.CreateShader(ZenithCompiler.CompileFromFile(App.Context.GraphicsApi, shaderPath, "MainVS"));
-        using Shader meshFragmentShader = App.Context.CreateShader(ZenithCompiler.CompileFromFile(App.Context.GraphicsApi, shaderPath, "MainFS"));
-        using Shader meshMotionDepthVertexShader = App.Context.CreateShader(ZenithCompiler.CompileFromFile(App.Context.GraphicsApi, shaderPath, "MotionDepthVS"));
-        using Shader meshMotionDepthFragmentShader = App.Context.CreateShader(ZenithCompiler.CompileFromFile(App.Context.GraphicsApi, shaderPath, "MotionDepthFS"));
-        using Shader staticDepthFragmentShader = App.Context.CreateShader(ZenithCompiler.CompileFromFile(App.Context.GraphicsApi, shaderPath, "StaticDepthFS"));
-        using Shader dynamicMotionDepthFragmentShader = App.Context.CreateShader(ZenithCompiler.CompileFromFile(App.Context.GraphicsApi, shaderPath, "DynamicMotionDepthFS"));
+        using Shader meshVertexShader = App.Context.CreateShader(MainVS(App.Context.GraphicsApi));
+        using Shader meshFragmentShader = App.Context.CreateShader(MainFS(App.Context.GraphicsApi));
+        using Shader meshMotionDepthVertexShader = App.Context.CreateShader(MotionDepthVS(App.Context.GraphicsApi));
+        using Shader meshMotionDepthFragmentShader = App.Context.CreateShader(MotionDepthFS(App.Context.GraphicsApi));
+        using Shader staticDepthFragmentShader = App.Context.CreateShader(StaticDepthFS(App.Context.GraphicsApi));
+        using Shader dynamicMotionDepthFragmentShader = App.Context.CreateShader(DynamicMotionDepthFS(App.Context.GraphicsApi));
 
         meshPipeline = CreatePassPipeline(meshVertexShader, meshFragmentShader, [inputLayout], attachmentFormats, DepthStencilState.DepthReadWrite());
         meshMotionDepthPipeline = CreatePassPipeline(meshMotionDepthVertexShader, meshMotionDepthFragmentShader, [positionInputLayout], motionDepthAttachmentFormats, DepthStencilState.DepthReadWrite());
