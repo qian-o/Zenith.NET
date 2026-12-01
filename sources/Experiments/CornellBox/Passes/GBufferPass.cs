@@ -47,7 +47,7 @@ internal unsafe class GBufferPass : DisposableObject
 
         AttachmentFormats attachmentFormats = new()
         {
-            ColorFormats = [PixelFormat.R8G8B8A8UNorm, PixelFormat.R16G16B16A16Float, PixelFormat.R32Float, PixelFormat.R16G16Float],
+            ColorFormats = [PixelFormat.R16G16B16A16Float, PixelFormat.R16G16B16A16Float, PixelFormat.R32Float, PixelFormat.R16G16Float],
             DepthStencilFormat = PixelFormat.D32Float,
             SampleCount = SampleCount.Count1
         };
@@ -305,7 +305,7 @@ internal unsafe class GBufferPass : DisposableObject
         outputHeight = targetOutputHeight;
         hasValidStaticDepth = false;
 
-        AlbedoAndMaterial = CreateTarget(PixelFormat.R8G8B8A8UNorm, targetWidth, targetHeight);
+        AlbedoAndMaterial = CreateTarget(PixelFormat.R16G16B16A16Float, targetWidth, targetHeight);
         NormalAndRoughness = CreateTarget(PixelFormat.R16G16B16A16Float, targetWidth, targetHeight);
         Depth = CreateTarget(PixelFormat.R32Float, targetWidth, targetHeight, TextureUsages.UpscalingInput);
         MotionVectors = CreateTarget(PixelFormat.R16G16Float, targetWidth, targetHeight, TextureUsages.UpscalingInput);

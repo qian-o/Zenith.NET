@@ -74,21 +74,26 @@ internal static class CornellBoxGeometry
         builder.AddTorusKnot(2, 3, 27.0f, 11.5f, 6.2f, MaterialId.BrushedGold, 180, 24);
         int trefoilKnotMesh = builder.CommitMesh();
 
-        builder.AddTorus(82.0f, 3.0f, MaterialId.ChromeMirror, 68, 16);
+        builder.AddTorus(82.0f, 3.0f, MaterialId.ChromeMirror, 88, 20);
         int outerRingMesh = builder.CommitMesh();
 
-        builder.AddTorus(69.0f, 2.6f, MaterialId.PolishedCopper, 64, 14);
+        builder.AddTorus(69.0f, 2.6f, MaterialId.PolishedCopper, 80, 18);
+        AddGimbalAxlePair(builder, isXAxis: true, 71.0f, 79.4f, 1.15f);
         int middleRingMesh = builder.CommitMesh();
 
-        builder.AddTorus(56.0f, 2.4f, MaterialId.CobaltMetal, 60, 14);
+        builder.AddTorus(56.0f, 2.4f, MaterialId.CobaltMetal, 72, 18);
+        AddGimbalAxlePair(builder, isXAxis: false, 57.8f, 66.8f, 1.05f);
         int innerRingMesh = builder.CommitMesh();
 
         builder.AddSphere(Vector3.Zero, 32.0f, MaterialId.ChromeMirror, 64, 32);
         int mirrorOrbMesh = builder.CommitMesh();
 
-        builder.AddSphere(Vector3.Zero, 6.8f, MaterialId.BrushedGold, 20, 12);
-        builder.AddLathe(new(0.0f, -165.0f, 0.0f), [new(1.8f, 0.0f), new(1.8f, 159.0f)], MaterialId.DarkBronze, 16, hasBottomCap: false, hasTopCap: false);
-        builder.AddSphere(new(0.0f, -180.0f, 0.0f), 16.5f, MaterialId.BrushedGold, 36, 18);
+        Quaternion horizontalRing = Quaternion.CreateFromAxisAngle(Vector3.UnitX, MathF.PI * 0.5f);
+        builder.AddSphere(Vector3.Zero, 6.8f, MaterialId.BrushedGold, 28, 16);
+        builder.AddLathe(new(0.0f, -163.5f, 0.0f), [new(2.6f, 0.0f), new(1.65f, 3.5f), new(1.45f, 155.0f), new(2.2f, 158.0f)], MaterialId.DarkBronze, 20, hasBottomCap: false, hasTopCap: false);
+        builder.AddLathe(new(0.0f, -199.2f, 0.0f), [new(0.0f, 0.0f), new(3.2f, 3.0f), new(1.8f, 4.2f)], MaterialId.BrushedGold, 24, hasBottomCap: false, hasTopCap: false);
+        builder.AddSphere(new(0.0f, -180.0f, 0.0f), 16.5f, MaterialId.BrushedGold, 52, 26);
+        builder.AddTorus(new(0.0f, -180.0f, 0.0f), horizontalRing, 16.35f, 0.62f, MaterialId.BrushedGold, 48, 12);
         int pendulumMesh = builder.CommitMesh();
 
         builder.AddTorusKnot(2, 3, 26.0f, 11.0f, 6.2f, MaterialId.RubyLacquer, 168, 24);
@@ -104,20 +109,22 @@ internal static class CornellBoxGeometry
         builder.AddAnnulusRing(new(0.0f, 69.62f, 0.0f), 0.0f, 10.2f, 0.38f, MaterialId.CrystalUplight, 32, hasInnerWall: false, hasOuterWall: false);
         int astrolabeStandMesh = builder.CommitMesh();
 
-        builder.AddTorus(53.0f, 2.6f, MaterialId.BrushedGold, 64, 16);
+        builder.AddTorus(53.0f, 2.6f, MaterialId.BrushedGold, 76, 18);
         int astrolabeOuterRingMesh = builder.CommitMesh();
 
-        builder.AddTorus(43.0f, 2.2f, MaterialId.ChromeMirror, 60, 14);
+        builder.AddTorus(43.0f, 2.2f, MaterialId.ChromeMirror, 68, 16);
+        AddGimbalAxlePair(builder, isXAxis: true, 44.6f, 50.8f, 0.92f);
         int astrolabeMiddleRingMesh = builder.CommitMesh();
 
-        builder.AddTorus(33.5f, 2.0f, MaterialId.PolishedCopper, 56, 14);
+        builder.AddTorus(33.5f, 2.0f, MaterialId.PolishedCopper, 64, 16);
+        AddGimbalAxlePair(builder, isXAxis: false, 35.0f, 41.2f, 0.85f);
         int astrolabeInnerRingMesh = builder.CommitMesh();
 
-        builder.AddDiscCap(new(0.0f, -21.5f, 0.0f), 9.0f, -Vector3.UnitY, 8, MaterialId.ClearGlass);
-        AddFacetedFrustum(builder, 8, new(9.0f, -21.5f), new(20.5f, -8.0f), MaterialId.ClearGlass);
-        AddFacetedFrustum(builder, 8, new(20.5f, -8.0f), new(20.5f, 8.0f), MaterialId.ClearGlass);
-        AddFacetedFrustum(builder, 8, new(20.5f, 8.0f), new(9.0f, 21.5f), MaterialId.ClearGlass);
-        builder.AddDiscCap(new(0.0f, 21.5f, 0.0f), 9.0f, Vector3.UnitY, 8, MaterialId.ClearGlass);
+        AddFacetedCone(builder, 12, -24.5f, new(13.2f, -14.5f), pointDown: true, MaterialId.ClearGlass);
+        AddFacetedFrustum(builder, 12, new(13.2f, -14.5f), new(20.5f, -4.5f), MaterialId.ClearGlass);
+        AddFacetedFrustum(builder, 12, new(20.5f, -4.5f), new(20.5f, 4.5f), MaterialId.ClearGlass);
+        AddFacetedFrustum(builder, 12, new(20.5f, 4.5f), new(13.2f, 14.5f), MaterialId.ClearGlass);
+        AddFacetedCone(builder, 12, 24.5f, new(13.2f, 14.5f), pointDown: false, MaterialId.ClearGlass);
         int opticalCrystalMesh = builder.CommitMesh();
 
         AddTurnedPedestal(builder, Vector3.Zero, 34.0f, 52.0f);
@@ -191,6 +198,14 @@ internal static class CornellBoxGeometry
 
         AddGalleryDeck(builder, -548.0f);
         builder.AddRoundedBox(new(-548.0f, -2.0f, 80.0f), new(68.0f, 13.0f, 142.0f), 3.0f, 0.0f, MaterialId.NeroMarble);
+        builder.AddRoundedBox(new(-548.0f, 11.25f, 80.0f), new(40.5f, 0.25f, 110.0f), 0.15f, 0.0f, MaterialId.BrushedGold);
+        builder.AddRoundedBox(new(-548.0f, 11.75f, 80.0f), new(38.0f, 0.30f, 107.5f), 0.18f, 0.0f, MaterialId.CreamMarble);
+        for (int i = 0; i < PendulumCount; i++)
+        {
+            float markerZ = -4.0f + (i * 42.0f);
+            builder.AddAnnulusRing(new(-548.0f, 12.06f, markerZ), 11.2f, 13.0f, 0.22f, MaterialId.BrushedGold, 36);
+            builder.AddAnnulusRing(new(-548.0f, 12.06f, markerZ), 0.0f, 3.2f, 0.24f, MaterialId.NeroMarble, 24);
+        }
 
         foreach (float postX in (ReadOnlySpan<float>)[-600.0f, -496.0f])
         {
@@ -538,6 +553,16 @@ internal static class CornellBoxGeometry
             new(0.0f, 67.0f)
         ];
         builder.AddLathe(new(0.0f, 66.0f, 305.0f), finialProfile, MaterialId.BrushedGold, 36, hasBottomCap: false, hasTopCap: false);
+        builder.AddAnnulusRing(new(0.0f, 0.02f, 305.0f), 78.0f, 81.2f, 0.45f, MaterialId.BrushedGold, 56);
+        builder.AddAnnulusRing(new(0.0f, 0.02f, 305.0f), 81.2f, 85.0f, 0.32f, MaterialId.NeroMarble, 56, hasInnerWall: false);
+        builder.AddAnnulusRing(new(0.0f, 66.02f, 305.0f), 20.2f, 55.8f, 0.22f, MaterialId.NeroMarble, 52, hasInnerWall: false, hasOuterWall: false);
+        builder.AddAnnulusRing(new(0.0f, 66.02f, 305.0f), 55.8f, 57.6f, 0.26f, MaterialId.WarmAccentStrip, 52, hasOuterWall: false);
+        for (int i = 0; i < 8; i++)
+        {
+            float dialAngle = i * MathF.PI * 0.25f;
+            Vector3 markerPos = new(MathF.Cos(dialAngle) * 38.0f, 66.38f, 305.0f + (MathF.Sin(dialAngle) * 38.0f));
+            builder.AddRoundedBox(markerPos, new(0.85f, 0.16f, 11.5f), 0.08f, -dialAngle + (MathF.PI * 0.5f), MaterialId.BrushedGold);
+        }
     }
 
     private static void BuildCourtyardGroundAndPools(MeshBuilder builder)
@@ -909,6 +934,7 @@ internal static class CornellBoxGeometry
     private static void AddClassicalColumn(MeshBuilder builder, Vector3 baseCenter)
     {
         builder.AddRoundedBox(baseCenter + new Vector3(0.0f, 13.0f, 0.0f), new(50.0f, 13.0f, 50.0f), 3.0f, 0.0f, MaterialId.DarkBronze);
+        builder.AddLathe(baseCenter, [new(45.2f, 25.8f), new(47.6f, 27.2f), new(45.6f, 28.6f)], MaterialId.BrushedGold, 56, hasBottomCap: false, hasTopCap: false);
 
         ReadOnlySpan<Vector2> lowerShaft =
         [
@@ -922,9 +948,10 @@ internal static class CornellBoxGeometry
             new(32.5f, 385.0f),
             new(30.0f, 530.0f)
         ];
-        builder.AddLathe(baseCenter, lowerShaft, MaterialId.FlutedLimestone, 40, hasBottomCap: false, hasTopCap: false);
-        builder.AddLathe(baseCenter, [new(30.0f, 530.0f), new(34.5f, 534.0f), new(30.5f, 538.0f)], MaterialId.BrushedGold, 40, hasBottomCap: false, hasTopCap: false);
-        builder.AddLathe(baseCenter, [new(30.5f, 538.0f), new(32.0f, 545.0f), new(44.0f, 562.0f), new(46.0f, 569.0f)], MaterialId.TravertineStone, 40, hasBottomCap: false, hasTopCap: false);
+        builder.AddLathe(baseCenter, lowerShaft, MaterialId.FlutedLimestone, 56, hasBottomCap: false, hasTopCap: false);
+        builder.AddLathe(baseCenter, [new(30.0f, 530.0f), new(34.5f, 534.0f), new(30.5f, 538.0f)], MaterialId.BrushedGold, 56, hasBottomCap: false, hasTopCap: false);
+        builder.AddLathe(baseCenter, [new(30.5f, 538.0f), new(32.0f, 545.0f), new(44.0f, 562.0f), new(46.0f, 569.0f)], MaterialId.TravertineStone, 56, hasBottomCap: false, hasTopCap: false);
+        builder.AddLathe(baseCenter, [new(45.6f, 567.6f), new(47.4f, 568.5f), new(46.2f, 569.2f)], MaterialId.BrushedGold, 56, hasBottomCap: false, hasTopCap: false);
         builder.AddRoundedBox(baseCenter + new Vector3(0.0f, 578.0f, 0.0f), new(52.0f, 9.0f, 52.0f), 2.2f, 0.0f, MaterialId.TravertineStone);
     }
 
@@ -978,6 +1005,7 @@ internal static class CornellBoxGeometry
         {
             builder.AddRoundedBox(baseCenter + new Vector3(0.0f, 1.2f, legZ), new(29.2f, 1.2f, 11.2f), 0.5f, 0.0f, MaterialId.BrushedGold);
             builder.AddRoundedBox(baseCenter + new Vector3(0.0f, 11.2f, legZ), new(28.0f, 8.8f, 10.0f), 2.0f, 0.0f, MaterialId.DarkBronze);
+            builder.AddRoundedBox(baseCenter + new Vector3(0.0f, 19.75f, legZ), new(28.5f, 0.35f, 10.4f), 0.18f, 0.0f, MaterialId.BrushedGold);
         }
 
         builder.AddRoundedBox(baseCenter + new Vector3(0.0f, 18.2f, 0.0f), new(24.5f, 1.4f, 3.2f), 0.5f, 0.0f, MaterialId.DarkBronze);
@@ -985,6 +1013,10 @@ internal static class CornellBoxGeometry
         foreach (float railX in (ReadOnlySpan<float>)[-16.5f, 16.5f])
         {
             builder.AddRoundedBox(baseCenter + new Vector3(railX, 19.1f, 0.0f), new(1.6f, 1.1f, 84.0f), 0.4f, 0.0f, MaterialId.DarkBronze);
+            foreach (float endSign in (ReadOnlySpan<float>)[-1.0f, 1.0f])
+            {
+                builder.AddRoundedBox(baseCenter + new Vector3(railX, 19.1f, endSign * 84.6f), new(1.9f, 1.35f, 1.1f), 0.35f, 0.0f, MaterialId.BrushedGold);
+            }
         }
 
         for (int i = 0; i < 4; i++)
@@ -1046,6 +1078,42 @@ internal static class CornellBoxGeometry
             Vector3 point = Vector3.Transform(local, orientation) + root;
 
             return new(point.X, MathF.Max(point.Y, 0.05f), point.Z);
+        }
+    }
+
+    private static void AddGimbalAxlePair(MeshBuilder builder, bool isXAxis, float innerOffset, float outerOffset, float axleRadius)
+    {
+        Vector3 axis = isXAxis ? Vector3.UnitX : Vector3.UnitY;
+
+        foreach (float sign in (ReadOnlySpan<float>)[-1.0f, 1.0f])
+        {
+            Vector3 start = axis * (sign * innerOffset);
+            Vector3 end = axis * (sign * outerOffset);
+            builder.AddTaperedRod(start, end, axleRadius, axleRadius, MaterialId.BrushedGold, 12);
+            builder.AddSphere(axis * (sign * (innerOffset + 0.6f)), axleRadius * 1.42f, MaterialId.BrushedGold, 14, 8);
+            builder.AddSphere(axis * (sign * (outerOffset - 0.6f)), axleRadius * 1.42f, MaterialId.BrushedGold, 14, 8);
+        }
+    }
+
+    private static void AddFacetedCone(MeshBuilder builder, int sides, float apexY, Vector2 ringRadiusAndY, bool pointDown, MaterialId materialId)
+    {
+        Vector3 apex = new(0.0f, apexY, 0.0f);
+
+        for (int i = 0; i < sides; i++)
+        {
+            float phi0 = i * MathF.Tau / sides;
+            float phi1 = (i + 1) * MathF.Tau / sides;
+            Vector3 p0 = new(MathF.Cos(phi0) * ringRadiusAndY.X, ringRadiusAndY.Y, MathF.Sin(phi0) * ringRadiusAndY.X);
+            Vector3 p1 = new(MathF.Cos(phi1) * ringRadiusAndY.X, ringRadiusAndY.Y, MathF.Sin(phi1) * ringRadiusAndY.X);
+
+            if (pointDown)
+            {
+                builder.AddTriangle(p0, p1, apex, materialId);
+            }
+            else
+            {
+                builder.AddTriangle(p0, apex, p1, materialId);
+            }
         }
     }
 

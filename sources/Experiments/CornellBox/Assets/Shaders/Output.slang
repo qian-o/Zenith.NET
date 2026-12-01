@@ -260,7 +260,12 @@ float4 ToneMappingFS(FullscreenVSOutput input) : SV_TARGET
     float bloomIntensity = output.ParameterB;
     float3 hdr = max(output.PrimaryTexture.Load(int3(pixel, 0)).rgb, 0.0) * exposure;
 
-    float3 bloomColor = max(output.SecondaryTexture.SampleLevel(output.LinearSampler, input.UV, 0).rgb, 0.0);
+    float2 bloomOffset = float2(0.35, 0.35) / max(float2(output.Width, output.Height) * 0.5, float2(1.0, 1.0));
+    float3 bloomColor =
+        0.25 * (max(output.SecondaryTexture.SampleLevel(output.LinearSampler, input.UV + float2(-bloomOffset.x, -bloomOffset.y), 0).rgb, 0.0) +
+                max(output.SecondaryTexture.SampleLevel(output.LinearSampler, input.UV + float2(bloomOffset.x, -bloomOffset.y), 0).rgb, 0.0) +
+                max(output.SecondaryTexture.SampleLevel(output.LinearSampler, input.UV + float2(-bloomOffset.x, bloomOffset.y), 0).rgb, 0.0) +
+                max(output.SecondaryTexture.SampleLevel(output.LinearSampler, input.UV + float2(bloomOffset.x, bloomOffset.y), 0).rgb, 0.0));
     float3 bloomTerm = bloomColor * (bloomIntensity * exposure);
     bool outputLuminance = (output.Flags & FlagOutputLuminance) != 0u;
 

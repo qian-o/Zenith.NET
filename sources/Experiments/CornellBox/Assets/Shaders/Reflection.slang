@@ -292,7 +292,7 @@ void TraceReflectionCS(uint3 dispatchThreadId: SV_DispatchThreadID)
     float3 mirrorDir = reflect(-viewDir, normal);
     float3 reflDir = mirrorDir;
 
-    if (traceRoughness > 0.05)
+    if (traceRoughness > MirrorRoughnessThreshold && materialId != WaterMaterialId)
     {
         float u;
         float v;
@@ -409,7 +409,8 @@ void TraceReflectionCS(uint3 dispatchThreadId: SV_DispatchThreadID)
     float accumHitDist = hitDist;
     float histLen = 1.0;
 
-    if (traceRoughness > MirrorRoughnessThreshold && (reflection.Reset & (FlagResetAll | FlagResetLight)) == 0u)
+    if (traceRoughness > MirrorRoughnessThreshold && materialId != WaterMaterialId &&
+        (reflection.Reset & (FlagResetAll | FlagResetLight)) == 0u)
     {
         int2 maxPixel = int2(reflection.Width - 1u, reflection.Height - 1u);
         float slopeFactor = clamp(1.0 / max(abs(dot(normal, viewDir)), 0.16), 1.0, 5.0);
@@ -525,7 +526,8 @@ void FilterReflectionCS(uint3 dispatchThreadId: SV_DispatchThreadID)
     float traceRoughness =
         ComputeDominantReflectionRoughness(material, effectiveRoughness, clearcoatRoughness, usesClearcoatLobe);
 
-    if (traceRoughness <= MirrorRoughnessThreshold || traceRoughness >= MaxReflectionRoughness)
+    if (traceRoughness <= MirrorRoughnessThreshold || traceRoughness >= MaxReflectionRoughness ||
+        materialId == WaterMaterialId)
     {
         reflection.FilterOutput.Store(pixel, centerValue);
 

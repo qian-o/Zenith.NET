@@ -201,9 +201,18 @@ void UpdateProbesCS(uint3 groupId: SV_GroupID, uint3 localId: SV_GroupThreadID)
             SceneMaterial material = giProbe.Materials[hit.MaterialId];
             float3 albedo = material.Albedo;
             float roughness = max(material.Roughness, MinimumRoughness);
-            float probeFw = clamp((hitDistance * 0.025) / max(material.PatternScale, 0.001), 0.02, 0.5);
-            EvaluateProceduralPattern(material, hit.ObjectPosition, hit.LocalNormal, float2(probeFw, probeFw), albedo,
-                                      roughness);
+            if (material.PatternType != PatternSolid)
+            {
+                float probeFw = clamp((hitDistance * 0.025) / max(material.PatternScale, 0.001), 0.02, 0.5);
+                EvaluateProceduralPattern(material, hit.ObjectPosition, hit.LocalNormal, float2(probeFw, probeFw),
+                                          albedo, roughness);
+            }
+            else
+            {
+                float probeDetailFade = saturate(1.0 - hitDistance * 0.004);
+                EvaluateSolidMaterialDetail(hit.MaterialId, hit.ObjectPosition, hit.LocalNormal, probeDetailFade,
+                                            albedo, roughness);
+            }
 
             float3 hitNormal = dot(hit.Normal, hit.GeometricNormal) < 0.0 ? -hit.Normal : hit.Normal;
             float3 keyDir = giProbe.Environment.KeyLightDirection;
@@ -249,7 +258,8 @@ void UpdateProbesCS(uint3 groupId: SV_GroupID, uint3 localId: SV_GroupThreadID)
                 float3 waterSub = EvaluateWaterAnalyticalSubsurface(giProbe.Environment, hit.Position, -rayDir, sunVis,
                                                                     indirect);
                 float3 waterRefl = EvaluateSkyAmbient(reflect(rayDir, hitNormal), giProbe.Environment) * 0.02;
-                rayRadiance = min(waterSub + waterRefl, float3(24.0));
+                float3 rawWater = waterSub + waterRefl;
+                rayRadiance = min(rawWater / (1.0 + Luminance(rawWater) * 0.032), float3(24.0));
             }
             else
             {
@@ -261,7 +271,8 @@ void UpdateProbesCS(uint3 groupId: SV_GroupID, uint3 localId: SV_GroupThreadID)
                                       ? 0.0
                                       : EvaluateMaterialEmission(hit.MaterialId, material, giProbe.Environment,
                                                                  hit.Position);
-                rayRadiance = min(directSun + directCeiling + directNight + bounceGI + emission, float3(24.0));
+                float3 rawRadiance = directSun + directCeiling + directNight + bounceGI + emission;
+                rayRadiance = min(rawRadiance / (1.0 + Luminance(rawRadiance) * 0.032), float3(24.0));
             }
         }
     }
