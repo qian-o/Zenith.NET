@@ -8,11 +8,10 @@ For guided examples, see the [samples](https://qian-o.github.io/Zenith.NET/learn
 
 | Project | Purpose |
 | --- | --- |
-| [CornellBox](CornellBox) | Interactive path-traced Cornell box scene with animated geometry and PBR materials. Requires a ray-tracing-capable GPU. |
-| [FluidTank](FluidTank) | Interactive fluid simulation with water surface rendering. |
+| [CornellBox](CornellBox) | Interactive Cornell box scene with ray-traced lighting and reflections. Requires a ray-tracing-capable GPU. |
 | [InkCanvas](InkCanvas) | Interactive drawing canvas. |
 | [PlatformDetection](PlatformDetection) | Console utility for inspecting graphics devices and backend capabilities. |
 
 ## Requirements
 
-Use the .NET 10 SDK and a graphics driver that supports the selected backend. The graphical applications select DirectX 12 on Windows, Metal on macOS, and Vulkan on Linux.
+Use the .NET SDK required by [Directory.Build.props](../Directory.Build.props) and a graphics driver that supports the selected backend. The graphical applications select DirectX 12 on Windows, Metal on macOS, and Vulkan on Linux.

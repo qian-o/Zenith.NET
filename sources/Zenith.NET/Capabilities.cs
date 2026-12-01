@@ -1,6 +1,6 @@
 ﻿namespace Zenith.NET;
 
-public abstract class Capabilities
+public abstract class Capabilities(GraphicsContext context) : GraphicsResource(context)
 {
     public abstract string DeviceName { get; }
 

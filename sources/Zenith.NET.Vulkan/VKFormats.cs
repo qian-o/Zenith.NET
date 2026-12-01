@@ -61,13 +61,19 @@ internal static class VKFormats
 
         if (barrierStages.HasFlag(BarrierStages.VertexShading))
         {
-            stage |= PipelineStageFlags2.DrawIndirectBit | PipelineStageFlags2.IndexInputBit | PipelineStageFlags2.VertexAttributeInputBit | PipelineStageFlags2.PreRasterizationShadersBit;
+            stage |= PipelineStageFlags2.DrawIndirectBit | PipelineStageFlags2.VertexShaderBit | PipelineStageFlags2.IndexInputBit | PipelineStageFlags2.VertexAttributeInputBit;
             access |= AccessFlags2.IndirectCommandReadBit | AccessFlags2.IndexReadBit | AccessFlags2.VertexAttributeReadBit | AccessFlags2.UniformReadBit | AccessFlags2.ShaderSampledReadBit | AccessFlags2.ShaderStorageReadBit | AccessFlags2.ShaderStorageWriteBit;
+        }
+
+        if (barrierStages.HasFlag(BarrierStages.MeshShading))
+        {
+            stage |= PipelineStageFlags2.DrawIndirectBit | PipelineStageFlags2.PreRasterizationShadersBit;
+            access |= AccessFlags2.IndirectCommandReadBit | AccessFlags2.UniformReadBit | AccessFlags2.ShaderSampledReadBit | AccessFlags2.ShaderStorageReadBit | AccessFlags2.ShaderStorageWriteBit;
         }
 
         if (barrierStages.HasFlag(BarrierStages.FragmentShading))
         {
-            stage |= PipelineStageFlags2.AllCommandsBit;
+            stage |= PipelineStageFlags2.FragmentShaderBit;
             access |= AccessFlags2.UniformReadBit | AccessFlags2.ShaderSampledReadBit | AccessFlags2.ShaderStorageReadBit | AccessFlags2.ShaderStorageWriteBit;
         }
 
@@ -75,6 +81,18 @@ internal static class VKFormats
         {
             stage |= PipelineStageFlags2.DrawIndirectBit | PipelineStageFlags2.ComputeShaderBit;
             access |= AccessFlags2.IndirectCommandReadBit | AccessFlags2.UniformReadBit | AccessFlags2.ShaderSampledReadBit | AccessFlags2.ShaderStorageReadBit | AccessFlags2.ShaderStorageWriteBit;
+        }
+
+        if (barrierStages.HasFlag(BarrierStages.ColorAttachment))
+        {
+            stage |= PipelineStageFlags2.ColorAttachmentOutputBit;
+            access |= AccessFlags2.ColorAttachmentReadBit | AccessFlags2.ColorAttachmentWriteBit;
+        }
+
+        if (barrierStages.HasFlag(BarrierStages.DepthStencilAttachment))
+        {
+            stage |= PipelineStageFlags2.EarlyFragmentTestsBit | PipelineStageFlags2.LateFragmentTestsBit;
+            access |= AccessFlags2.DepthStencilAttachmentReadBit | AccessFlags2.DepthStencilAttachmentWriteBit;
         }
 
         if (barrierStages.HasFlag(BarrierStages.Copy))
@@ -376,17 +394,17 @@ internal static class VKFormats
     {
         TransformMatrixKHR result = new();
         result.Matrix[0] = matrix4x4.M11;
-        result.Matrix[1] = matrix4x4.M12;
-        result.Matrix[2] = matrix4x4.M13;
-        result.Matrix[3] = matrix4x4.M14;
-        result.Matrix[4] = matrix4x4.M21;
+        result.Matrix[1] = matrix4x4.M21;
+        result.Matrix[2] = matrix4x4.M31;
+        result.Matrix[3] = matrix4x4.M41;
+        result.Matrix[4] = matrix4x4.M12;
         result.Matrix[5] = matrix4x4.M22;
-        result.Matrix[6] = matrix4x4.M23;
-        result.Matrix[7] = matrix4x4.M24;
-        result.Matrix[8] = matrix4x4.M31;
-        result.Matrix[9] = matrix4x4.M32;
+        result.Matrix[6] = matrix4x4.M32;
+        result.Matrix[7] = matrix4x4.M42;
+        result.Matrix[8] = matrix4x4.M13;
+        result.Matrix[9] = matrix4x4.M23;
         result.Matrix[10] = matrix4x4.M33;
-        result.Matrix[11] = matrix4x4.M34;
+        result.Matrix[11] = matrix4x4.M43;
 
         return result;
     }
@@ -408,6 +426,8 @@ internal static class VKFormats
     {
         Format format = pixelFormat switch
         {
+            PixelFormat.A8UNorm => Format.A8Unorm,
+
             PixelFormat.R8UNorm => Format.R8Unorm,
             PixelFormat.R8SNorm => Format.R8SNorm,
             PixelFormat.R8UInt => Format.R8Uint,
@@ -438,15 +458,18 @@ internal static class VKFormats
             PixelFormat.R32G32SInt => Format.R32G32Sint,
             PixelFormat.R32G32Float => Format.R32G32Sfloat,
 
-            PixelFormat.R32G32B32UInt => Format.R32G32B32Uint,
-            PixelFormat.R32G32B32SInt => Format.R32G32B32Sint,
-            PixelFormat.R32G32B32Float => Format.R32G32B32Sfloat,
+            PixelFormat.R9G9B9E5Float => Format.E5B9G9R9UfloatPack32,
+
+            PixelFormat.R11G11B10Float => Format.B10G11R11UfloatPack32,
 
             PixelFormat.R8G8B8A8UNorm => Format.R8G8B8A8Unorm,
             PixelFormat.R8G8B8A8SNorm => Format.R8G8B8A8SNorm,
             PixelFormat.R8G8B8A8UInt => Format.R8G8B8A8Uint,
             PixelFormat.R8G8B8A8SInt => Format.R8G8B8A8Sint,
             PixelFormat.R8G8B8A8SRgb => Format.R8G8B8A8Srgb,
+
+            PixelFormat.R10G10B10A2UNorm => Format.A2B10G10R10UnormPack32,
+            PixelFormat.R10G10B10A2UInt => Format.A2B10G10R10UintPack32,
 
             PixelFormat.R16G16B16A16UNorm => Format.R16G16B16A16Unorm,
             PixelFormat.R16G16B16A16SNorm => Format.R16G16B16A16SNorm,
@@ -462,10 +485,15 @@ internal static class VKFormats
             PixelFormat.B8G8R8A8SRgb => Format.B8G8R8A8Srgb,
 
             PixelFormat.D16UNorm => Format.D16Unorm,
-            PixelFormat.D24UNormS8UInt => Format.D24UnormS8Uint,
             PixelFormat.D32Float => Format.D32Sfloat,
             PixelFormat.D32FloatS8UInt => Format.D32SfloatS8Uint,
 
+            PixelFormat.BC1UNorm => Format.BC1RgbaUnormBlock,
+            PixelFormat.BC1SRgb => Format.BC1RgbaSrgbBlock,
+            PixelFormat.BC2UNorm => Format.BC2UnormBlock,
+            PixelFormat.BC2SRgb => Format.BC2SrgbBlock,
+            PixelFormat.BC3UNorm => Format.BC3UnormBlock,
+            PixelFormat.BC3SRgb => Format.BC3SrgbBlock,
             PixelFormat.BC4UNorm => Format.BC4UnormBlock,
             PixelFormat.BC4SNorm => Format.BC4SNormBlock,
             PixelFormat.BC5UNorm => Format.BC5UnormBlock,
@@ -474,6 +502,11 @@ internal static class VKFormats
             PixelFormat.BC6HSFloat => Format.BC6HSfloatBlock,
             PixelFormat.BC7UNorm => Format.BC7UnormBlock,
             PixelFormat.BC7SRgb => Format.BC7SrgbBlock,
+
+            PixelFormat.EACR11UNorm => Format.EacR11UnormBlock,
+            PixelFormat.EACR11SNorm => Format.EacR11SNormBlock,
+            PixelFormat.EACR11G11UNorm => Format.EacR11G11UnormBlock,
+            PixelFormat.EACR11G11SNorm => Format.EacR11G11SNormBlock,
 
             PixelFormat.ETC2UNorm => Format.Etc2R8G8B8UnormBlock,
             PixelFormat.ETC2SRgb => Format.Etc2R8G8B8SrgbBlock,
@@ -631,7 +664,7 @@ internal static class VKFormats
     {
         return textureLayout switch
         {
-            TextureLayout.Undefined => (PipelineStageFlags2.None, AccessFlags2.None, ImageLayout.Undefined),
+            TextureLayout.Undefined => (PipelineStageFlags2.AllCommandsBit, AccessFlags2.None, ImageLayout.Undefined),
             TextureLayout.Common => (PipelineStageFlags2.AllCommandsBit, AccessFlags2.MemoryReadBit | AccessFlags2.MemoryWriteBit, ImageLayout.General),
             TextureLayout.Sampled => (PipelineStageFlags2.AllCommandsBit, AccessFlags2.ShaderSampledReadBit, ImageLayout.ShaderReadOnlyOptimal),
             TextureLayout.Storage => (PipelineStageFlags2.AllCommandsBit, AccessFlags2.ShaderStorageReadBit | AccessFlags2.ShaderStorageWriteBit, ImageLayout.General),

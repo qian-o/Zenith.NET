@@ -1,4 +1,6 @@
-﻿namespace Zenith.NET.Metal;
+﻿using Metal.NET;
+
+namespace Zenith.NET.Metal;
 
 internal class MTLTextureView : TextureView
 {
@@ -6,7 +8,7 @@ internal class MTLTextureView : TextureView
 
     public MTLTextureView(MTLGraphicsContext context, TextureViewDesc desc) : base(context, desc)
     {
-        Texture = desc.Texture.Metal().Texture.MakeTextureView(MTLFormats.Metal(desc.Format).PixelFormat,
+        Texture = desc.Texture.Metal().Texture.MakeTextureView(MTLFormats.Metal(desc.Format),
                                                                MTLFormats.Metal(desc.Type, desc.Texture.Desc.SampleCount),
                                                                new(desc.Range.BaseMipLevel, desc.Range.LevelCount),
                                                                new(desc.Range.BaseArrayLayer, desc.Range.LayerCount));
@@ -26,7 +28,9 @@ internal class MTLTextureView : TextureView
 
     protected override void SetResourceName(string name)
     {
-        Texture.Label = name;
+        using NSString @string = new(name);
+
+        Texture.Label = @string;
     }
 
     protected override void Destroy()

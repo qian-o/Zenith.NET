@@ -3,12 +3,13 @@ using CornellBox.Handlers;
 using CornellBox.Helpers;
 using CornellBox.Models;
 using Hexa.NET.ImGui;
+using Silk.NET.Input;
 using Silk.NET.Maths;
 using Silk.NET.Windowing;
 using Zenith.NET;
 using Zenith.NET.DirectX12;
-using Zenith.NET.Extensions.DLSS;
 using Zenith.NET.Extensions.ImGui;
+using Zenith.NET.Extensions.Upscaling;
 using Zenith.NET.Metal;
 using Zenith.NET.Vulkan;
 
@@ -16,14 +17,16 @@ namespace CornellBox;
 
 internal static class App
 {
+    public const PixelFormat ColorFormat = PixelFormat.B8G8R8A8UNorm;
+
     private static readonly IWindow window;
-    private static readonly PlatformHandler platform;
+    private static readonly IInputContext input;
     private static readonly ImGuiHandler imGui;
-    private static readonly FramePresenter presenter;
+    private static readonly FrameGenerationSwapChain swapChain;
     private static readonly CameraHandler camera;
     private static readonly Renderer renderer;
 
-    private static readonly string frameGenerationItems = "1x\0";
+    private static bool isFrameGenerationEnabled;
 
     static App()
     {
@@ -45,112 +48,87 @@ internal static class App
             Context = GraphicsContext.CreateVulkan(useValidationLayer: true);
         }
 
-        switch (Technology)
+        Context.ValidationMessage += static (_, args) =>
         {
-            case RenderingTechnology.DLSS:
-                {
-                    Context.InitializeDLSS(Path.Combine(AppContext.BaseDirectory, "DLSS"));
+            // These validation messages are caused by known issues in Vulkan drivers when FSR is enabled.
+            if (args.Message.Contains("vkCmdDispatch(): the storage image descriptor", StringComparison.Ordinal))
+            {
+                return;
+            }
 
-                    frameGenerationItems = string.Concat(Enumerable.Range(1, (int)Context.DLSSCapabilities.MaxGeneratedFrameCount + 1).Select(static count => $"{count}x\0"));
-                }
-                break;
+            Console.WriteLine($"[{args.Severity}] {args.Message}");
+        };
 
-            case RenderingTechnology.MetalFX:
-                {
-                    // 后续新增 MetalFX 扩展后以便使用超分降噪、帧生成技术。
-                    // Context.InitializeMetalFX();
-
-                    frameGenerationItems = string.Concat(Enumerable.Range(1, 2).Select(static count => $"{count}x\0"));
-                }
-                break;
-        }
-
-        Context.ValidationMessage += static (_, args) => Console.WriteLine($"[{args.Severity}] {args.Message}");
+        Context.InitializeUpscaling();
 
         window = Window.Create(WindowOptions.Default with
         {
             Size = new(1280, 720),
             API = GraphicsAPI.None,
-            UpdatesPerSecond = 60.0,
-            FramesPerSecond = 60.0,
             Title = "Cornell Box - Zenith.NET"
         });
         window.Initialize();
         window.Center();
 
-        platform = new(window);
-        imGui = new(platform);
+        input = window.CreateInput();
+        imGui = new(input);
 
         Context.InitializeImGui(imGui, new()
         {
-            ColorFormats = [PixelFormat.B8G8R8A8UNorm],
+            ColorFormats = [ColorFormat],
             SampleCount = SampleCount.Count1
         }, ImGuiColorSpace.Legacy);
 
-        uint width = (uint)window.FramebufferSize.X;
-        uint height = (uint)window.FramebufferSize.Y;
+        isFrameGenerationEnabled = Context.Capabilities.FrameGenerationSupported;
 
-        Surface surface;
-        if (OperatingSystem.IsWindows())
+        swapChain = Context.CreateFrameGenerationSwapChain(new()
         {
-            surface = Surface.Win32(window.Native!.Win32!.Value.Hwnd, width, height);
-        }
-        else if (OperatingSystem.IsMacOS())
-        {
-            surface = Surface.Apple(CocoaHelper.CreateLayer(window.Native!.Cocoa!.Value), width, height);
-        }
-        else
-        {
-            surface = Surface.Xlib(window.Native!.X11!.Value.Display, (nint)window.Native.X11.Value.Window, width, height);
-        }
-
-        presenter = new(Context, new()
-        {
-            Surface = surface,
-            Format = PixelFormat.B8G8R8A8UNorm,
-            IsVerticalSyncEnabled = false,
-            IsPresentQueueEnabled = true
+            Surface = CreateSurface(),
+            Format = ColorFormat,
+            IsVerticalSyncEnabled = true
         });
 
-        camera = new(new(278.0f, 720.0f, -1900.0f), new(278.0f, 180.0f, 240.0f))
+        camera = new(input, new(0.0f, 212.0f, -950.0f), new(0.0f, 168.0f, 250.0f))
         {
-            FarPlane = 8000.0f,
-            Speed = 240.0f
+            NearPlane = 18.0f,
+            FarPlane = 16000.0f,
+            Speed = 280.0f
         };
 
-        renderer = new();
+        renderer = new(isFrameGenerationEnabled);
     }
 
     public static GraphicsContext Context { get; }
 
-    public static RenderingTechnology Technology { get; } = OperatingSystem.IsWindows() || OperatingSystem.IsLinux() ? RenderingTechnology.DLSS : RenderingTechnology.MetalFX;
+    public static uint LogicalWidth => (uint)window.Size.X;
 
-    public static uint Width => presenter.Width;
+    public static uint LogicalHeight => (uint)window.Size.Y;
 
-    public static uint Height => presenter.Height;
+    public static uint PhysicalWidth => (uint)window.FramebufferSize.X;
+
+    public static uint PhysicalHeight => (uint)window.FramebufferSize.Y;
+
+    public static Vector2 DpiScale => (Vector2)window.FramebufferSize / (Vector2)window.Size;
 
     public static void Run()
     {
-        presenter.Update += OnUpdate;
-        presenter.Render += OnRender;
-        presenter.Resize += OnResize;
-
+        window.Update += OnUpdate;
+        window.Render += OnRender;
         window.FramebufferResize += OnFramebufferResize;
-        window.Closing += OnClosing;
 
-        presenter.Start();
         window.Run();
 
-        window.Closing -= OnClosing;
         window.FramebufferResize -= OnFramebufferResize;
+        window.Render -= OnRender;
+        window.Update -= OnUpdate;
 
-        presenter.Resize -= OnResize;
-        presenter.Render -= OnRender;
-        presenter.Update -= OnUpdate;
+        Context.GraphicsQueue.Timeline.Signal().Wait();
 
         renderer.Dispose();
-        presenter.Dispose();
-        platform.Dispose();
+        camera.Dispose();
+        swapChain.Dispose();
+        imGui.Dispose();
+        input.Dispose();
         window.Dispose();
 
         Context.Dispose();
@@ -158,58 +136,70 @@ internal static class App
 
     private static void OnUpdate(double deltaSeconds)
     {
-        uint width = (uint)(Width / platform.DpiScale.X);
-        uint height = (uint)(Height / platform.DpiScale.Y);
-        ReadOnlySpan<Input> inputs = platform.CollectInput();
+        if (PhysicalWidth is 0 || PhysicalHeight is 0)
+        {
+            return;
+        }
 
-        camera.Update(deltaSeconds, width, height, inputs);
-        imGui.Update(inputs);
+        camera.Update(deltaSeconds);
         renderer.Update(deltaSeconds);
 
-        Context.BeginImGuiFrame(deltaSeconds, width, height);
+        Context.BeginImGuiFrame(deltaSeconds, LogicalWidth, LogicalHeight, DpiScale);
 
         ImGuiHelper.Overlay(DrawOverlay);
         ImGuiHelper.Settings(DrawSettings);
+
+        ImGui.GetBackgroundDrawList().AddImage(renderer.Color.ImGuiBinding, Vector2.Zero, new(LogicalWidth, LogicalHeight));
     }
 
     private static void OnRender(double deltaSeconds)
     {
+        if (PhysicalWidth is 0 || PhysicalHeight is 0)
+        {
+            return;
+        }
+
         CommandBuffer commandBuffer = Context.GraphicsQueue.CommandBuffer();
 
-        renderer.Render(commandBuffer, camera);
+        FrameGenerationSwapChainArgs args = renderer.Render(commandBuffer, camera, deltaSeconds);
 
-        commandBuffer.Transition(renderer.Overlay, default, TextureLayout.Undefined, TextureLayout.ColorAttachment);
-        Context.EndImGuiFrame(commandBuffer, ColorAttachment.Clear(renderer.Overlay, Vector4.Zero));
-        commandBuffer.Transition(renderer.Overlay, default, TextureLayout.ColorAttachment, TextureLayout.Sampled);
+        Texture drawable = swapChain.Drawable;
+        commandBuffer.Transition(drawable, default, TextureLayout.Undefined, TextureLayout.ColorAttachment);
+        Context.EndImGuiFrame(commandBuffer, ColorAttachment.Clear(drawable, default));
+        commandBuffer.Transition(drawable, default, TextureLayout.ColorAttachment, TextureLayout.Sampled);
 
-        renderer.Composite(commandBuffer);
+        commandBuffer.Submit();
 
-        foreach (int index in renderer.ReadOutputIndices(commandBuffer.Submit()))
+        if (isFrameGenerationEnabled)
         {
-            presenter.Submit(renderer.Colors[index], TextureLayout.ColorAttachment, index, renderer.Colors.Length);
+            swapChain.Present(args);
         }
-    }
-
-    private static void OnResize(uint width, uint height)
-    {
-        renderer.Resize(width, height);
+        else
+        {
+            swapChain.Present();
+        }
     }
 
     private static void OnFramebufferResize(Vector2D<int> size)
     {
-        presenter.RequestResize((uint)size.X, (uint)size.Y);
-    }
+        if (PhysicalWidth is 0 || PhysicalHeight is 0)
+        {
+            return;
+        }
 
-    private static void OnClosing()
-    {
-        presenter.Stop();
+        Context.GraphicsQueue.Timeline.Signal().Wait();
+
+        swapChain.Resize(PhysicalWidth, PhysicalHeight);
+        renderer.Resize(isFrameGenerationEnabled);
     }
 
     private static void DrawOverlay()
     {
+        float framerate = ImGui.GetIO().Framerate * (isFrameGenerationEnabled ? 2.0f : 1.0f);
+
         ImGui.Text(Context.Capabilities.DeviceName);
         ImGui.Text($"GraphicsApi: {Context.GraphicsApi}");
-        ImGui.Text($"FPS: {presenter.FramesPerSecond:F1}");
+        ImGui.Text($"FPS: {framerate:F1}");
     }
 
     private static void DrawSettings()
@@ -220,16 +210,76 @@ internal static class App
             renderer.IsPaused = isPaused;
         }
 
-        int denoisingUpscaling = (int)renderer.DenoisingUpscaling;
-        if (ImGui.Combo("Denoising Upscaling", ref denoisingUpscaling, "Off\0Native\0Quality\0Balanced\0Performance\0Ultra Performance\0"))
+        ImGui.SameLine();
+        ImGui.SetCursorPosX(ImGui.GetCursorPosX() + ImGui.GetContentRegionAvail().X - ImGui.CalcTextSize("Reset").X - (ImGui.GetStyle().FramePadding.X * 2.0f));
+
+        if (ImGui.Button("Reset"))
         {
-            renderer.DenoisingUpscaling = (DenoisingUpscalingMode)denoisingUpscaling;
+            camera.Reset();
+            renderer.Reset();
         }
 
-        int frameGeneration = (int)renderer.FrameGeneration;
-        if (ImGui.Combo("Frame Generation", ref frameGeneration, frameGenerationItems))
+        ImGui.Separator();
+
+        int presetIndex = (int)renderer.Preset;
+        if (ImGui.Combo("Atmosphere", ref presetIndex, "Day\0Sunset\0Night\0"))
         {
-            renderer.FrameGeneration = (FrameGenerationMode)frameGeneration;
+            renderer.Preset = (AtmospherePreset)presetIndex;
         }
+
+        ImGui.Separator();
+
+        bool hasRenderChanged = false;
+
+        ImGui.BeginDisabled(!Context.Capabilities.SuperResolutionSupported);
+
+        int qualityIndex = renderer.Quality is UpscalingQuality quality ? (int)quality + 1 : 0;
+        if (ImGui.Combo("Upscaling Quality", ref qualityIndex, "Off\0Native\0Quality\0Balanced\0Performance\0Ultra Performance\0"))
+        {
+            UpscalingQuality? selectedQuality = qualityIndex is 0 ? null : (UpscalingQuality)(qualityIndex - 1);
+            if (renderer.Quality != selectedQuality)
+            {
+                renderer.Quality = selectedQuality;
+                hasRenderChanged = true;
+            }
+        }
+
+        ImGui.EndDisabled();
+
+        ImGui.BeginDisabled(!Context.Capabilities.FrameGenerationSupported);
+
+        if (ImGui.Checkbox("Frame Generation", ref isFrameGenerationEnabled))
+        {
+            hasRenderChanged = true;
+        }
+
+        ImGui.EndDisabled();
+
+        if (hasRenderChanged)
+        {
+            Context.GraphicsQueue.Timeline.Signal().Wait();
+
+            renderer.Resize(isFrameGenerationEnabled);
+        }
+    }
+
+    private static Surface CreateSurface()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return Surface.Win32(window.Native!.Win32!.Value.Hwnd, PhysicalWidth, PhysicalHeight);
+        }
+
+        if (OperatingSystem.IsMacOS())
+        {
+            return Surface.Apple(CocoaHelper.CreateLayer(window.Native!.Cocoa!.Value), PhysicalWidth, PhysicalHeight);
+        }
+
+        if (window.Native!.Wayland.HasValue)
+        {
+            return Surface.Wayland(window.Native.Wayland.Value.Display, window.Native.Wayland.Value.Surface, PhysicalWidth, PhysicalHeight);
+        }
+
+        return Surface.Xlib(window.Native.X11!.Value.Display, (nint)window.Native.X11.Value.Window, PhysicalWidth, PhysicalHeight);
     }
 }

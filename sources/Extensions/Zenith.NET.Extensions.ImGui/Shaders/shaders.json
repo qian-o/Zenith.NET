@@ -1,0 +1,30 @@
+﻿[
+  {
+    "output": "ImGuiBridge.g.cs",
+    "file": "ImGui.slang",
+    "shaders": [
+      {
+        "name": "LegacyVS",
+        "entryPoint": "MainVS"
+      },
+      {
+        "name": "LegacyFS",
+        "entryPoint": "MainFS"
+      },
+      {
+        "name": "LinearVS",
+        "entryPoint": "MainVS",
+        "preprocessorMacros": {
+          "LINEAR": "1"
+        }
+      },
+      {
+        "name": "LinearFS",
+        "entryPoint": "MainFS",
+        "preprocessorMacros": {
+          "LINEAR": "1"
+        }
+      }
+    ]
+  }
+]

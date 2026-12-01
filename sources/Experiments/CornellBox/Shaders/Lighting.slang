@@ -1,0 +1,490 @@
+﻿#include "Shading.slang"
+
+static const uint FlagReset = 1u << 0;
+static const uint FlagHasReactiveMask = 1u << 1;
+
+struct LightingConstants
+{
+    float4x4 InverseJitteredViewProjection;
+
+    private float4 CameraPositionAndFlags;
+
+    private float4 RenderConfig;
+
+    SceneEnvironment Environment;
+
+    DescriptorHandle<RaytracingAccelerationStructure> Scene;
+
+    DescriptorHandle<StructuredBuffer<SceneVertex>> Vertices;
+
+    DescriptorHandle<StructuredBuffer<uint>> Indices;
+
+    DescriptorHandle<StructuredBuffer<SceneMaterial>> Materials;
+
+    DescriptorHandle<StructuredBuffer<SceneInstance>> Instances;
+
+    DescriptorHandle<Texture2D<float4>> AlbedoAndMaterial;
+
+    DescriptorHandle<Texture2D<float4>> NormalAndRoughness;
+
+    DescriptorHandle<Texture2D<float>> Depth;
+
+    DescriptorHandle<Texture2D<float2>> MotionVectors;
+
+    DescriptorHandle<Texture2D<float4>> ShadowAO;
+
+    DescriptorHandle<Texture2D<float4>> IrradianceAtlas;
+
+    DescriptorHandle<Texture2D<float2>> DistanceAtlas;
+
+    DescriptorHandle<SamplerState> LinearSampler;
+
+    DescriptorHandle<Texture2D<float>> PreviousLinearDepth;
+
+    DescriptorHandle<WTexture2D<float4>> Color;
+
+    DescriptorHandle<WTexture2D<float>> ReactiveMask;
+
+    DescriptorHandle<Texture2D<float4>> ProbeOffsets;
+
+    DescriptorHandle<Texture2D<float2>> ShadowHistoryLength;
+
+    DescriptorHandle<Texture2D<float4>> Reflection;
+
+    DescriptorHandle<Texture2D<float2>> ReflectionMetadata;
+
+    property float3 CameraPosition
+    {
+        get {
+            return CameraPositionAndFlags.xyz;
+        }
+    }
+
+    property uint Flags
+    {
+        get {
+            return asuint(CameraPositionAndFlags.w);
+        }
+    }
+
+    property float2 RenderSize
+    {
+        get {
+            return RenderConfig.xy;
+        }
+    }
+
+    property float PixelFootprintScale
+    {
+        get {
+            return RenderConfig.z;
+        }
+    }
+};
+
+ConstantBuffer<LightingConstants> lighting;
+
+float3 EvaluateWaterSubsurface(SceneEnvironment env, float3 worldPos, float3 normal, float3 viewDir, float sunVis,
+                               float floorSunVis, float ao, float nightVis, float3 ddgiIrradiance)
+{
+    float3 refrDir;
+    float2 minXZ;
+    float2 maxXZ;
+    float tCavity;
+    float3 cavityPos;
+    float3 cavityNormal;
+    bool hitPier;
+    IntersectPoolBasin(worldPos, normal, viewDir, -0.05, refrDir, minXZ, maxXZ, tCavity, cavityPos, cavityNormal,
+                       hitPier);
+
+    float3 nightBasinIrr =
+        EvaluateNightLightsSecondary(env, float3(cavityPos.x, WaterSurfaceY + 0.2, cavityPos.z), cavityNormal,
+                                     float3(1.0)) *
+        (lerp(0.45, 1.0, nightVis) * 0.65);
+
+    float3 basinRadiance = EvaluatePoolBasinShading(env, cavityPos, cavityNormal, minXZ, maxXZ, tCavity, floorSunVis,
+                                                    ao, ddgiIrradiance, nightBasinIrr, hitPier, true);
+    float waveTilt = dot(normal, env.KeyLightDirection) - env.KeyLightDirection.y;
+    float slopeShade = 1.0 + clamp(waveTilt * 1.35, -0.10, 0.12) * saturate(sunVis * 0.75 + 0.25);
+    float3 capReflDir = reflect(-viewDir, normal);
+    float3 capSkySheen = EvaluateSkyAmbient(capReflDir, env) * (0.026 * saturate(0.30 + 6.5 * length(normal.xz)));
+
+    return basinRadiance * slopeShade + capSkySheen;
+}
+
+float3 ShadeOpaqueSurface(uint materialId, float3 position, float3 shadingNormal, float3 viewDir,
+                          float pixelFootprint, float3 albedo, float roughness, SceneMaterial material, float3 F0,
+                          float3 envBaseSpec, float envCoatSpecScalar, float sunVis, float areaVis, float waterSunVis,
+                          float ao, float nightVis, out float3 outDdgiIrradiance)
+{
+    float metallic = saturate(material.Metallic);
+    float clearcoat = saturate(material.Clearcoat);
+    float clearcoatRoughness = max(material.ClearcoatRoughness, MinimumRoughness);
+    bool isPrimaryWater = materialId == WaterMaterialId;
+    float3 surfaceAlbedo = isPrimaryWater ? 0.0 : albedo;
+
+    float3 sunDirect = 0.0;
+    float sunNdotL = dot(shadingNormal, lighting.Environment.KeyLightDirection);
+    if (sunVis > 0.0 && sunNdotL > 0.0)
+    {
+        float sunSpecScale = ComputeRefractiveSunTransmittance(lighting.Environment.KeyLightDirection, position,
+                                                               lighting.Environment.ElapsedSeconds);
+        float microShadow = ComputeMicroShadow(ao, sunNdotL);
+        sunDirect = EvaluateDirectSunPBR(lighting.Environment, surfaceAlbedo, F0, roughness, metallic, clearcoat,
+                                         clearcoatRoughness, shadingNormal, viewDir, sunSpecScale) *
+                    (sunVis * microShadow);
+    }
+
+    float NdotV = saturate(dot(shadingNormal, viewDir));
+    float3 F = FresnelSchlick(NdotV, F0);
+    float3 kd = saturate(1.0 - envBaseSpec) * (1.0 - metallic) * (1.0 - envCoatSpecScalar);
+    bool hasDiffuse = any(kd * surfaceAlbedo > 1e-4);
+
+    float3 ceilingDiffuse = (hasDiffuse && areaVis > 0.0)
+                                ? kd * surfaceAlbedo *
+                                      EvaluateClippedQuadIrradiance(lighting.Environment, position, shadingNormal) *
+                                      areaVis
+                                : 0.0;
+
+    float3 nightDirect = EvaluateNightLightsPBR(lighting.Environment, position, shadingNormal, viewDir, surfaceAlbedo,
+                                                F0, roughness, metallic, clearcoat, clearcoatRoughness, nightVis, ao);
+
+    outDdgiIrradiance = SampleDDGIIrradiance(position, shadingNormal, viewDir, lighting.Environment,
+                                             lighting.IrradianceAtlas, lighting.DistanceAtlas, lighting.ProbeOffsets,
+                                             lighting.LinearSampler);
+    float3 multiBounceAo = lerp(float3(1.0), EvaluateMultiBounceAO(ao, surfaceAlbedo), 0.92);
+    float3 indirectDiffuse = hasDiffuse ? kd * surfaceAlbedo * outDdgiIrradiance * multiBounceAo : 0.0;
+    float3 emission =
+        EvaluateMaterialEmission(materialId, material, lighting.Environment, position, pixelFootprint, viewDir);
+    float3 caustics = EvaluateGlassCaustics(lighting.Environment, position, shadingNormal, sunVis, areaVis, nightVis,
+                                            kd * surfaceAlbedo);
+    float3 subsurface = isPrimaryWater ? (1.0 - F) * EvaluateWaterSubsurface(lighting.Environment, position,
+                                                                             shadingNormal, viewDir, sunVis,
+                                                                             waterSunVis, ao, nightVis,
+                                                                             outDdgiIrradiance)
+                                       : 0.0;
+
+    return max(sunDirect + ceilingDiffuse + indirectDiffuse + caustics, 0.0) + nightDirect + subsurface + emission;
+}
+
+float EvaluateReactivity(uint2 pixel, float2 motionVector, float linearDepth, bool isDynamicNow)
+{
+    if ((lighting.Flags & FlagReset) != 0u)
+    {
+        return 0.0;
+    }
+
+    float2 prevUv = (float2(pixel) + 0.5) / lighting.RenderSize + motionVector;
+    if (any(prevUv < 0.0) || any(prevUv > 1.0))
+    {
+        return 0.85;
+    }
+
+    int2 prevCenter = int2(prevUv * lighting.RenderSize);
+    int2 maxPixel = int2(lighting.RenderSize) - 1;
+    float maxPrevDepth = 0.0;
+    bool wasDynamicNearby = false;
+    static const int2 Offsets[5] = { int2(0, 0), int2(-1, 0), int2(1, 0), int2(0, -1), int2(0, 1) };
+
+    for (int i = 0; i < 5; i++)
+    {
+        int2 p = clamp(prevCenter + Offsets[i], int2(0, 0), maxPixel);
+        float rawPrev = lighting.PreviousLinearDepth.Load(int3(p, 0));
+        maxPrevDepth = max(maxPrevDepth, abs(rawPrev));
+        if (rawPrev < 0.0)
+        {
+            wasDynamicNearby = true;
+        }
+    }
+
+    float pixelSpeed = length(motionVector * lighting.RenderSize);
+    float reactivity = 0.0;
+
+    if (isDynamicNow)
+    {
+        reactivity = saturate(0.62 * saturate(pixelSpeed * 0.5) + 0.12);
+    }
+    else if (wasDynamicNearby)
+    {
+        reactivity = 0.65;
+    }
+    else if (pixelSpeed > 0.15 && maxPrevDepth > 0.0 && (linearDepth - maxPrevDepth) > max(16.0, linearDepth * 0.06))
+    {
+        reactivity = 0.65 * saturate((pixelSpeed - 0.15) * 0.5);
+    }
+
+    return reactivity;
+}
+
+float3 ShadeGlassPixel(float3 hitPos, float3 frontNormal, float3 viewDir, SceneMaterial material, float pixelSpeed,
+                       out float reflectionReactivity)
+{
+    float3 rayDir = -viewDir;
+    float ior = max(material.Ior, 1.0);
+    float cosTheta = abs(dot(frontNormal, viewDir));
+    float fresnel = DielectricFresnelSchlick(cosTheta, ior);
+    bool hitDynamic = false;
+    bool hitCeilingLight = false;
+    bool hitNightEmitter = false;
+
+    float3 reflectedRadiance = 0.0;
+    float3 reflDir = reflect(rayDir, frontNormal);
+    float3 reflOrigin = hitPos + frontNormal * max(RayOffset, length(hitPos - lighting.CameraPosition) * 0.0005);
+
+    uint rInst;
+    uint rPrim;
+    float2 rBary;
+    float rDist;
+    if (TraceClosestHit(lighting.Scene, reflOrigin, reflDir, RayMaskOpaque, rInst, rPrim, rBary, rDist))
+    {
+        GeometryHit rHit =
+            ReconstructGeometryHit(rInst, rPrim, rBary, lighting.Vertices, lighting.Indices, lighting.Instances);
+        hitCeilingLight = rHit.MaterialId == CeilingLightMaterialId;
+        hitNightEmitter =
+            rHit.MaterialId == CrystalUplightMaterialId || rHit.MaterialId == CofferLightMaterialId;
+        reflectedRadiance = ShadeSecondaryHit(rHit, reflDir, rDist, lighting.Environment, lighting.Scene,
+                                              lighting.Materials, lighting.IrradianceAtlas, lighting.DistanceAtlas,
+                                              lighting.ProbeOffsets, lighting.LinearSampler);
+        if (dot(rHit.Velocity, rHit.Velocity) > 1e-7)
+        {
+            hitDynamic = true;
+        }
+    }
+    else
+    {
+        reflectedRadiance = EvaluateSky(reflDir, lighting.Environment, 1.0, lighting.Environment.IsLunarDisk);
+    }
+
+    float glassRough = max(material.Roughness, MinimumRoughness);
+    float glassMirrorWeight = saturate(1.0 - smoothstep(0.06, 0.42, glassRough));
+    float glassAreaScale = 1.0 - glassMirrorWeight;
+    float3 glassF0 = ComputeDielectricF0(ior);
+    float3 keyHighlight = 0.0;
+    float3 keyDir = lighting.Environment.KeyLightDirection;
+    if (dot(frontNormal, keyDir) > 0.0 && TraceVisibilityRay(lighting.Scene, reflOrigin, keyDir, RayMaxDistance))
+    {
+        keyHighlight += EvaluateDielectricSpecular(keyDir, frontNormal, viewDir, glassRough, glassF0) *
+                        lighting.Environment.KeyLightIrradiance;
+    }
+
+    if (!hitCeilingLight && glassAreaScale > 1e-4 && IsCeilingLightPotentiallyVisible(hitPos))
+    {
+        bool belowCoffer = hitPos.y < 552.0;
+        float3 ceilTarget = float3(CeilingLightCenter.x, belowCoffer ? CeilingLightShadowY : CeilingLightCenter.y,
+                                   CeilingLightCenter.z);
+        float3 toCeiling = ceilTarget - hitPos;
+        float ceilingDist = length(toCeiling);
+        float3 dirToCeiling = toCeiling / max(ceilingDist, 1e-4);
+        if (dot(frontNormal, dirToCeiling) > 0.0 &&
+            TraceVisibilityRay(lighting.Scene, reflOrigin, dirToCeiling, ceilingDist - (belowCoffer ? 1.5 : 0.15)))
+        {
+            keyHighlight +=
+                EvaluateAreaLightSpecular(lighting.Environment, hitPos, frontNormal, viewDir, glassRough, glassF0) *
+                glassAreaScale;
+        }
+    }
+
+    if (!hitNightEmitter && lighting.Environment.NightLightIntensity > 0.001)
+    {
+        for (uint i = 0u; i < NightLightCount; i++)
+        {
+            float3 L;
+            float dist;
+            float atten = ComputeNightLightAttenuation(i, hitPos, L, dist);
+            if (atten <= 0.0)
+            {
+                continue;
+            }
+
+            float ndl = saturate(dot(frontNormal, L));
+            if (atten * ndl > 5e-8 &&
+                TraceVisibilityRay(lighting.Scene, reflOrigin, L, dist - NightLightShapeAndTrim[i].z))
+            {
+                float4 fluxRadius = NightLightFluxAndRadius[i];
+                float lightSinTheta = saturate(fluxRadius.w / max(dist, 1.0));
+                float effRough = clamp(sqrt(glassRough * glassRough + 0.5 * lightSinTheta), MinimumRoughness, 1.0);
+                keyHighlight += EvaluateDielectricSpecular(L, frontNormal, viewDir, effRough, glassF0) *
+                                (atten * lighting.Environment.NightLightIntensity * fluxRadius.xyz);
+            }
+        }
+    }
+
+    bool refrDynamic;
+    float3 refractedRadiance = TraceGlassRefraction(
+        hitPos, frontNormal, rayDir, material, lighting.Environment, lighting.Scene, lighting.Vertices,
+        lighting.Indices, lighting.Materials, lighting.Instances, lighting.IrradianceAtlas, lighting.DistanceAtlas,
+        lighting.ProbeOffsets, lighting.LinearSampler, refrDynamic);
+    hitDynamic = hitDynamic || refrDynamic;
+
+    if (hitDynamic)
+    {
+        reflectionReactivity = 0.85;
+    }
+    else if (pixelSpeed > 0.15)
+    {
+        reflectionReactivity = saturate(pixelSpeed * 0.6) * saturate(0.55 + fresnel * 0.35);
+    }
+    else
+    {
+        reflectionReactivity = 0.0;
+    }
+
+    return reflectedRadiance * fresnel + refractedRadiance * (1.0 - fresnel) + keyHighlight;
+}
+
+[shader("compute")]
+[numthreads(8, 8, 1)]
+void LightingCS(uint3 dispatchThreadId: SV_DispatchThreadID)
+{
+    uint2 pixel = dispatchThreadId.xy;
+    uint width = uint(lighting.RenderSize.x);
+    uint height = uint(lighting.RenderSize.y);
+    if (pixel.x >= width || pixel.y >= height)
+    {
+        return;
+    }
+
+    float2 uv = (float2(pixel) + 0.5) / lighting.RenderSize;
+    float deviceDepth = lighting.Depth.Load(int3(pixel, 0));
+
+    if (deviceDepth >= 0.999999)
+    {
+        float3 cameraForward =
+            GetCameraRayDirection(float2(0.5, 0.5), lighting.InverseJitteredViewProjection, lighting.CameraPosition);
+        float3 rayDir = GetCameraRayDirection(uv, lighting.InverseJitteredViewProjection, lighting.CameraPosition);
+        float3 skyColor = min(EvaluateSky(rayDir, lighting.Environment, 1.0, true, cameraForward), float3(56.0));
+        lighting.Color.Store(pixel, float4(skyColor, 1.0));
+
+        if ((lighting.Flags & FlagHasReactiveMask) != 0u)
+        {
+            lighting.ReactiveMask.Store(pixel, 0.0);
+        }
+
+        return;
+    }
+
+    float4 albedoMat = lighting.AlbedoAndMaterial.Load(int3(pixel, 0));
+    float3 albedo = albedoMat.rgb * albedoMat.rgb;
+    uint materialId = DecodeMaterialId(albedoMat.a);
+    SceneMaterial material = lighting.Materials[materialId];
+
+    float4 normalRough = lighting.NormalAndRoughness.Load(int3(pixel, 0));
+    float3 normal = normalize(normalRough.xyz);
+    bool isDynamic = normalRough.w < 0.0;
+    float effectiveRoughness = max(abs(normalRough.w), MinimumRoughness);
+
+    float3 worldPos = ReconstructWorldPosition(uv, deviceDepth, lighting.InverseJitteredViewProjection);
+    float3 toCamera = lighting.CameraPosition - worldPos;
+    float linearDepth = length(toCamera);
+    float3 viewDir = toCamera / max(linearDepth, 1e-4);
+
+    bool computeReactive = (lighting.Flags & FlagHasReactiveMask) != 0u;
+    float2 motionVector =
+        (computeReactive || material.Transmission > 0.5) ? lighting.MotionVectors.Load(int3(pixel, 0)) : 0.0;
+    float pixelSpeed = length(motionVector * lighting.RenderSize);
+    float reactivity = computeReactive ? EvaluateReactivity(pixel, motionVector, linearDepth, isDynamic) : 0.0;
+    if (computeReactive && (lighting.Flags & FlagReset) == 0u && !lighting.Environment.IsPaused && pixelSpeed < 0.25 &&
+        material.Transmission <= 0.5)
+    {
+        float lightHist = lighting.ShadowHistoryLength.Load(int3(pixel, 0)).y;
+        reactivity = max(reactivity, (1.0 - saturate((lightHist - 1.0) / 3.5)) * 0.42);
+    }
+
+    if (material.Transmission > 0.5)
+    {
+        float glassReactivity;
+        float3 glassColor = ShadeGlassPixel(worldPos, normal, viewDir, material, pixelSpeed, glassReactivity);
+        glassColor = ApplyAerialPerspective(glassColor, linearDepth, lighting.Environment);
+        lighting.Color.Store(pixel, float4(glassColor, 1.0));
+
+        if (computeReactive)
+        {
+            lighting.ReactiveMask.Store(pixel, saturate(max(reactivity, glassReactivity)));
+        }
+
+        return;
+    }
+
+    float4 shadowAO = lighting.ShadowAO.Load(int3(pixel, 0));
+    bool isWater = materialId == WaterMaterialId;
+    float sunVis = shadowAO.r;
+    float areaVis = isWater ? 0.0 : shadowAO.g;
+    float waterSunVis = isWater ? shadowAO.g : 0.0;
+    float ao = shadowAO.b;
+    float nightVis = shadowAO.a;
+
+    float metallic = saturate(material.Metallic);
+    float clearcoat = saturate(material.Clearcoat);
+    float clearcoatRoughness;
+    bool usesClearcoatLobe;
+    float traceRoughness =
+        ComputeDominantReflectionRoughness(material, effectiveRoughness, clearcoatRoughness, usesClearcoatLobe);
+
+    float pixelFootprint = linearDepth * lighting.PixelFootprintScale;
+    float NdotV = saturate(dot(normal, viewDir));
+    float3 F0 = lerp(ComputeDielectricF0(material.Ior), albedo, metallic);
+    float3 envBaseSpec = EvaluateEnvBrdf(F0, effectiveRoughness, metallic, NdotV);
+    float envCoatSpec =
+        clearcoat > 0.0 ? EvaluateEnvBrdf(float3(0.04), clearcoatRoughness, 0.0, NdotV).r * clearcoat : 0.0;
+    float3 totalSpecAlbedo = envBaseSpec * (1.0 - envCoatSpec) + envCoatSpec;
+
+    float3 ddgiIrradiance;
+    float3 directAndDiffuse = ShadeOpaqueSurface(materialId, worldPos, normal, viewDir, pixelFootprint, albedo,
+                                                 effectiveRoughness, material, F0, envBaseSpec, envCoatSpec, sunVis,
+                                                 areaVis, waterSunVis, ao, nightVis, ddgiIrradiance);
+
+    float4 reflSample = lighting.Reflection.Load(int3(pixel, 0));
+    float2 reflMeta = lighting.ReflectionMetadata.Load(int3(pixel, 0));
+    float rayWeight = 1.0 - smoothstep(0.42, MaxReflectionRoughness, traceRoughness);
+    float baseRayCoverage =
+        usesClearcoatLobe ? (1.0 - smoothstep(0.18, 0.42, effectiveRoughness)) * rayWeight : rayWeight;
+    float coatRayCoverage = clearcoat > 0.0 ? rayWeight : 0.0;
+
+    float3 roughSpecIrr = ddgiIrradiance;
+    if (baseRayCoverage < 0.999 && effectiveRoughness < 0.85)
+    {
+        float3 reflDir = reflect(-viewDir, normal);
+        float3 roughSpecDir = normalize(lerp(reflDir, normal, effectiveRoughness * effectiveRoughness));
+        roughSpecIrr = SampleDDGIIrradiance(worldPos, roughSpecDir, viewDir, lighting.Environment,
+                                            lighting.IrradianceAtlas, lighting.DistanceAtlas, lighting.ProbeOffsets,
+                                            lighting.LinearSampler);
+    }
+
+    float3 baseEnv = lerp(roughSpecIrr, reflSample.rgb, baseRayCoverage);
+    float3 coatEnv = lerp(ddgiIrradiance, reflSample.rgb, coatRayCoverage);
+
+    float baseAreaScale = areaVis * (1.0 - baseRayCoverage);
+    float coatAreaScale = areaVis * (1.0 - coatRayCoverage);
+    float3 analyticAreaSpec = 0.0;
+    if (max(baseAreaScale, coatAreaScale) > 1e-4)
+    {
+        float3 baseAreaSpec =
+            EvaluateAreaLightSpecular(lighting.Environment, worldPos, normal, viewDir, effectiveRoughness, F0) *
+            ((1.0 - envCoatSpec) * baseAreaScale);
+        float3 coatAreaSpec = clearcoat > 0.0 ? EvaluateAreaLightSpecular(lighting.Environment, worldPos, normal,
+                                                                          viewDir, clearcoatRoughness, float3(0.04)) *
+                                                    (clearcoat * coatAreaScale)
+                                              : 0.0;
+        analyticAreaSpec = baseAreaSpec + coatAreaSpec;
+    }
+
+    float specOcc = isWater ? lerp(1.0, ao, 0.25) : ComputeSpecularOcclusion(NdotV, ao, traceRoughness);
+    float3 specularRadiance =
+        (baseEnv * (envBaseSpec * (1.0 - envCoatSpec)) + coatEnv * envCoatSpec) * specOcc + analyticAreaSpec;
+
+    float3 totalColor = ApplyAerialPerspective(directAndDiffuse + specularRadiance, linearDepth, lighting.Environment);
+    lighting.Color.Store(pixel, float4(totalColor, 1.0));
+
+    if (computeReactive)
+    {
+        float specStrength = saturate(max(totalSpecAlbedo.r, max(totalSpecAlbedo.g, totalSpecAlbedo.b)) * 3.5);
+        reactivity = max(reactivity, reflMeta.g * rayWeight * specStrength);
+
+        if (isWater && !lighting.Environment.IsPaused)
+        {
+            reactivity = max(reactivity, 0.72);
+        }
+
+        lighting.ReactiveMask.Store(pixel, saturate(reactivity));
+    }
+}

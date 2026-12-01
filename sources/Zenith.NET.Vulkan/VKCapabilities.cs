@@ -5,7 +5,7 @@ namespace Zenith.NET.Vulkan;
 
 internal unsafe class VKCapabilities : Capabilities
 {
-    public VKCapabilities(VKGraphicsContext context)
+    public VKCapabilities(VKGraphicsContext context) : base(context)
     {
         using ZenithMarshal.Scope scope = new();
 
@@ -30,4 +30,17 @@ internal unsafe class VKCapabilities : Capabilities
     public override bool RayTracingSupported { get; }
 
     public override bool MeshShadingSupported { get; }
+
+    public override nint GetNativeObject(NativeObjectType type)
+    {
+        return 0;
+    }
+
+    protected override void SetResourceName(string name)
+    {
+    }
+
+    protected override void Destroy()
+    {
+    }
 }

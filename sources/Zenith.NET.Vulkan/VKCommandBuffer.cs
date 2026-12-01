@@ -284,7 +284,13 @@ internal unsafe class VKCommandBuffer : CommandBuffer
         VKTexture vkSrc = src.Vulkan();
         VKTexture vkDst = dst.Vulkan();
 
-        ZenithHelper.MipDimensions(vkSrc.Desc.Width, vkSrc.Desc.Height, vkSrc.Desc.Depth, srcSubresource.MipLevel, out uint mipWidth, out uint mipHeight, out uint mipDepth);
+        ZenithHelper.MipDimensions(vkSrc.Desc.Width,
+                                   vkSrc.Desc.Height,
+                                   vkSrc.Desc.Depth,
+                                   srcSubresource.MipLevel,
+                                   out uint mipWidth,
+                                   out uint mipHeight,
+                                   out uint mipDepth);
 
         ImageResolve2 region = new()
         {
@@ -357,7 +363,13 @@ internal unsafe class VKCommandBuffer : CommandBuffer
 
             VKTexture texture = attachment.Texture.Vulkan();
 
-            ZenithHelper.MipDimensions(texture.Desc.Width, texture.Desc.Height, texture.Desc.Depth, attachment.Subresource.MipLevel, out width, out height, out _);
+            ZenithHelper.MipDimensions(texture.Desc.Width,
+                                       texture.Desc.Height,
+                                       texture.Desc.Depth,
+                                       attachment.Subresource.MipLevel,
+                                       out width,
+                                       out height,
+                                       out _);
 
             pColorAttachments[i] = new()
             {
@@ -387,7 +399,13 @@ internal unsafe class VKCommandBuffer : CommandBuffer
 
             VKTexture texture = attachment.Texture.Vulkan();
 
-            ZenithHelper.MipDimensions(texture.Desc.Width, texture.Desc.Height, texture.Desc.Depth, attachment.Subresource.MipLevel, out width, out height, out _);
+            ZenithHelper.MipDimensions(texture.Desc.Width,
+                                       texture.Desc.Height,
+                                       texture.Desc.Depth,
+                                       attachment.Subresource.MipLevel,
+                                       out width,
+                                       out height,
+                                       out _);
 
             if (ZenithHelper.HasDepth(texture.Desc.Format))
             {
@@ -466,70 +484,16 @@ internal unsafe class VKCommandBuffer : CommandBuffer
 
     protected override void SetPipelineImpl(GraphicsPipeline pipeline)
     {
-        BindHeapInfoEXT resourceBindInfo = new()
-        {
-            SType = StructureType.BindHeapInfoExt(),
-            HeapRange = Context.ResourceHeap.Range,
-            ReservedRangeSize = Context.ResourceHeap.ReservedBytes
-        };
-
-        Context.DescriptorHeap?.CmdBindResourceHeap(CommandBuffer, &resourceBindInfo);
-
-        BindHeapInfoEXT samplerBindInfo = new()
-        {
-            SType = StructureType.BindHeapInfoExt(),
-            HeapRange = Context.SamplerHeap.Range,
-            ReservedRangeSize = Context.SamplerHeap.ReservedBytes
-        };
-
-        Context.DescriptorHeap?.CmdBindSamplerHeap(CommandBuffer, &samplerBindInfo);
-
         Context.Vk.CmdBindPipeline(CommandBuffer, PipelineBindPoint.Graphics, pipeline.Vulkan().Pipeline);
     }
 
     protected override void SetPipelineImpl(ComputePipeline pipeline)
     {
-        BindHeapInfoEXT resourceBindInfo = new()
-        {
-            SType = StructureType.BindHeapInfoExt(),
-            HeapRange = Context.ResourceHeap.Range,
-            ReservedRangeSize = Context.ResourceHeap.ReservedBytes
-        };
-
-        Context.DescriptorHeap?.CmdBindResourceHeap(CommandBuffer, &resourceBindInfo);
-
-        BindHeapInfoEXT samplerBindInfo = new()
-        {
-            SType = StructureType.BindHeapInfoExt(),
-            HeapRange = Context.SamplerHeap.Range,
-            ReservedRangeSize = Context.SamplerHeap.ReservedBytes
-        };
-
-        Context.DescriptorHeap?.CmdBindSamplerHeap(CommandBuffer, &samplerBindInfo);
-
         Context.Vk.CmdBindPipeline(CommandBuffer, PipelineBindPoint.Compute, pipeline.Vulkan().Pipeline);
     }
 
     protected override void SetPipelineImpl(MeshShadingPipeline pipeline)
     {
-        BindHeapInfoEXT resourceBindInfo = new()
-        {
-            SType = StructureType.BindHeapInfoExt(),
-            HeapRange = Context.ResourceHeap.Range,
-            ReservedRangeSize = Context.ResourceHeap.ReservedBytes
-        };
-
-        Context.DescriptorHeap?.CmdBindResourceHeap(CommandBuffer, &resourceBindInfo);
-
-        BindHeapInfoEXT samplerBindInfo = new()
-        {
-            SType = StructureType.BindHeapInfoExt(),
-            HeapRange = Context.SamplerHeap.Range,
-            ReservedRangeSize = Context.SamplerHeap.ReservedBytes
-        };
-
-        Context.DescriptorHeap?.CmdBindSamplerHeap(CommandBuffer, &samplerBindInfo);
-
         Context.Vk.CmdBindPipeline(CommandBuffer, PipelineBindPoint.Graphics, pipeline.Vulkan().Pipeline);
     }
 
@@ -708,6 +672,36 @@ internal unsafe class VKCommandBuffer : CommandBuffer
         Context.DebugUtils?.CmdInsertDebugUtilsLabel(CommandBuffer, &labelInfo);
     }
 
+    protected override void BeginExternalCommandsImpl()
+    {
+    }
+
+    protected override void EndExternalCommandsImpl()
+    {
+        if (Queue.Type is CommandQueueType.Transfer)
+        {
+            return;
+        }
+
+        BindHeapInfoEXT resourceBindInfo = new()
+        {
+            SType = StructureType.BindHeapInfoExt(),
+            HeapRange = Context.ResourceHeap.Range,
+            ReservedRangeSize = Context.ResourceHeap.ReservedBytes
+        };
+
+        Context.DescriptorHeap?.CmdBindResourceHeap(CommandBuffer, &resourceBindInfo);
+
+        BindHeapInfoEXT samplerBindInfo = new()
+        {
+            SType = StructureType.BindHeapInfoExt(),
+            HeapRange = Context.SamplerHeap.Range,
+            ReservedRangeSize = Context.SamplerHeap.ReservedBytes
+        };
+
+        Context.DescriptorHeap?.CmdBindSamplerHeap(CommandBuffer, &samplerBindInfo);
+    }
+
     protected override void BeginImpl()
     {
         CommandBufferBeginInfo beginInfo = new()
@@ -717,6 +711,29 @@ internal unsafe class VKCommandBuffer : CommandBuffer
         };
 
         Context.Vk.BeginCommandBuffer(CommandBuffer, &beginInfo).Success();
+
+        if (Queue.Type is CommandQueueType.Transfer)
+        {
+            return;
+        }
+
+        BindHeapInfoEXT resourceBindInfo = new()
+        {
+            SType = StructureType.BindHeapInfoExt(),
+            HeapRange = Context.ResourceHeap.Range,
+            ReservedRangeSize = Context.ResourceHeap.ReservedBytes
+        };
+
+        Context.DescriptorHeap?.CmdBindResourceHeap(CommandBuffer, &resourceBindInfo);
+
+        BindHeapInfoEXT samplerBindInfo = new()
+        {
+            SType = StructureType.BindHeapInfoExt(),
+            HeapRange = Context.SamplerHeap.Range,
+            ReservedRangeSize = Context.SamplerHeap.ReservedBytes
+        };
+
+        Context.DescriptorHeap?.CmdBindSamplerHeap(CommandBuffer, &samplerBindInfo);
     }
 
     protected override void EndImpl()

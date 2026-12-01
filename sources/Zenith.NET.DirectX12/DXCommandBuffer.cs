@@ -14,7 +14,13 @@ internal unsafe class DXCommandBuffer : CommandBuffer
     public DXCommandBuffer(DXGraphicsContext context, DXCommandQueue queue) : base(context, queue)
     {
         context.Device.CreateCommandAllocator(DXFormats.DirectX12(queue.Type), SilkMarshal.GuidPtrOf<ID3D12CommandAllocator>(), (void**)CommandAllocator.GetAddressOf()).Success();
-        context.Device.CreateCommandList(0, DXFormats.DirectX12(queue.Type), CommandAllocator, default(ID3D12PipelineState*), SilkMarshal.GuidPtrOf<ID3D12GraphicsCommandList7>(), (void**)CommandList.GetAddressOf()).Success();
+
+        context.Device.CreateCommandList(0,
+                                         DXFormats.DirectX12(queue.Type),
+                                         CommandAllocator,
+                                         default(ID3D12PipelineState*),
+                                         SilkMarshal.GuidPtrOf<ID3D12GraphicsCommandList7>(),
+                                         (void**)CommandList.GetAddressOf()).Success();
     }
 
     public new DXGraphicsContext Context => (DXGraphicsContext)base.Context;
@@ -213,7 +219,11 @@ internal unsafe class DXCommandBuffer : CommandBuffer
         DXTexture dxSrc = src.DirectX12();
         DXTexture dxDst = dst.DirectX12();
 
-        CommandList.ResolveSubresource(dxDst.Resource, dxDst.SubresourceIndex(dstSubresource), dxSrc.Resource, dxSrc.SubresourceIndex(srcSubresource), DXFormats.DirectX12(dxDst.Desc.Format));
+        CommandList.ResolveSubresource(dxDst.Resource,
+                                       dxDst.SubresourceIndex(dstSubresource),
+                                       dxSrc.Resource,
+                                       dxSrc.SubresourceIndex(srcSubresource),
+                                       DXFormats.DirectX12(dxDst.Desc.Format));
     }
 
     protected override BottomLevelAccelerationStructure BuildAccelerationStructureImpl(BottomLevelAccelerationStructureDesc desc)
@@ -305,9 +315,6 @@ internal unsafe class DXCommandBuffer : CommandBuffer
 
     protected override void SetPipelineImpl(GraphicsPipeline pipeline)
     {
-        ID3D12DescriptorHeap** ppDescriptorHeaps = stackalloc ID3D12DescriptorHeap*[] { Context.CbvSrvUavHeap.Heap, Context.SamplerHeap.Heap };
-        CommandList.SetDescriptorHeaps(2, ppDescriptorHeaps);
-
         CommandList.SetPipelineState(pipeline.DirectX12().PipelineState);
         CommandList.SetGraphicsRootSignature(Context.RootSignature);
 
@@ -316,18 +323,12 @@ internal unsafe class DXCommandBuffer : CommandBuffer
 
     protected override void SetPipelineImpl(ComputePipeline pipeline)
     {
-        ID3D12DescriptorHeap** ppDescriptorHeaps = stackalloc ID3D12DescriptorHeap*[] { Context.CbvSrvUavHeap.Heap, Context.SamplerHeap.Heap };
-        CommandList.SetDescriptorHeaps(2, ppDescriptorHeaps);
-
         CommandList.SetPipelineState(pipeline.DirectX12().PipelineState);
         CommandList.SetComputeRootSignature(Context.RootSignature);
     }
 
     protected override void SetPipelineImpl(MeshShadingPipeline pipeline)
     {
-        ID3D12DescriptorHeap** ppDescriptorHeaps = stackalloc ID3D12DescriptorHeap*[] { Context.CbvSrvUavHeap.Heap, Context.SamplerHeap.Heap };
-        CommandList.SetDescriptorHeaps(2, ppDescriptorHeaps);
-
         CommandList.SetPipelineState(pipeline.DirectX12().PipelineState);
         CommandList.SetGraphicsRootSignature(Context.RootSignature);
     }
@@ -516,8 +517,32 @@ internal unsafe class DXCommandBuffer : CommandBuffer
         CommandList.SetMarker(PixHelpers.Version, buffer, size);
     }
 
+    protected override void BeginExternalCommandsImpl()
+    {
+    }
+
+    protected override void EndExternalCommandsImpl()
+    {
+        if (Queue.Type is CommandQueueType.Transfer)
+        {
+            return;
+        }
+
+        ID3D12DescriptorHeap** ppDescriptorHeaps = stackalloc ID3D12DescriptorHeap*[] { Context.CbvSrvUavHeap.Heap, Context.SamplerHeap.Heap };
+
+        CommandList.SetDescriptorHeaps(2, ppDescriptorHeaps);
+    }
+
     protected override void BeginImpl()
     {
+        if (Queue.Type is CommandQueueType.Transfer)
+        {
+            return;
+        }
+
+        ID3D12DescriptorHeap** ppDescriptorHeaps = stackalloc ID3D12DescriptorHeap*[] { Context.CbvSrvUavHeap.Heap, Context.SamplerHeap.Heap };
+
+        CommandList.SetDescriptorHeaps(2, ppDescriptorHeaps);
     }
 
     protected override void EndImpl()

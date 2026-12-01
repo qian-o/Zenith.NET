@@ -4,9 +4,9 @@ namespace Zenith.NET.Metal;
 
 internal class MTLSwapChain : SwapChain
 {
-    public CAMetalLayer MetalLayer = CAMetalLayer.Null;
+    public CAMetalLayer MetalLayer;
 
-    public CAMetalDrawable MetalDrawable = CAMetalDrawable.Null;
+    public CAMetalDrawable MetalDrawable;
 
     private MTLTexture? drawable;
 
@@ -55,7 +55,7 @@ internal class MTLSwapChain : SwapChain
 
         MetalDrawable.Present();
         MetalDrawable.Dispose();
-        MetalDrawable = NSAutorelease.Own(MetalLayer.NextDrawable);
+        MetalDrawable = NSAutorelease.NextDrawable(MetalLayer);
     }
 
     protected override void ResizeImpl()
@@ -63,7 +63,7 @@ internal class MTLSwapChain : SwapChain
         MetalLayer.DrawableSize = new(Desc.Surface.Width, Desc.Surface.Height);
 
         MetalDrawable.Dispose();
-        MetalDrawable = NSAutorelease.Own(MetalLayer.NextDrawable);
+        MetalDrawable = NSAutorelease.NextDrawable(MetalLayer);
     }
 
     protected override void RefreshImpl()
@@ -91,10 +91,10 @@ internal class MTLSwapChain : SwapChain
 
     private void Initialize()
     {
-        MetalLayer = new(Desc.Surface.Handles[0], NativeObjectOwnership.Borrowed)
+        MetalLayer = new(Desc.Surface.Handles[0])
         {
             Device = Context.Device,
-            PixelFormat = MTLFormats.Metal(Desc.Format).PixelFormat,
+            PixelFormat = MTLFormats.Metal(Desc.Format),
             FramebufferOnly = false,
             DrawableSize = new(Desc.Surface.Width, Desc.Surface.Height)
         };
@@ -104,6 +104,6 @@ internal class MTLSwapChain : SwapChain
             MetalLayer.DisplaySyncEnabled = Desc.IsVerticalSyncEnabled;
         }
 
-        MetalDrawable = NSAutorelease.Own(MetalLayer.NextDrawable);
+        MetalDrawable = NSAutorelease.NextDrawable(MetalLayer.Retain());
     }
 }

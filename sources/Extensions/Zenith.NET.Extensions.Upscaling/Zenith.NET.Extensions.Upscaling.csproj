@@ -5,17 +5,15 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <Compile Remove="Shaders\**" />
-    </ItemGroup>
-
-    <ItemGroup>
         <ProjectReference Include="..\..\Zenith.NET\Zenith.NET.csproj" />
     </ItemGroup>
 
-    <Import Project="..\..\NuGet.Packaging.props" />
-
-    <ItemGroup Condition="'$(Configuration)' == 'Release'">
-        <None Include="ThirdParty\SGSR-LICENSE.txt" Pack="true" PackagePath="third-party-notices\SGSR-LICENSE.txt" />
+    <ItemGroup>
+        <PackageReference Include="FSR.NET" />
+        <PackageReference Include="Metal.NET" />
+        <PackageReference Include="NGX.NET" />
     </ItemGroup>
+
+    <Import Project="..\..\NuGet.Packaging.props" />
 
 </Project>

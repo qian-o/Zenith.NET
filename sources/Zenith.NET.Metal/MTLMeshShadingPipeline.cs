@@ -10,17 +10,17 @@ internal class MTLMeshShadingPipeline : MeshShadingPipeline
 
     public MTLMeshShadingPipeline(MTLGraphicsContext context, MeshShadingPipelineDesc desc) : base(context, desc)
     {
-        MTL4MeshRenderPipelineDescriptor descriptor = new()
+        using MTL4MeshRenderPipelineDescriptor descriptor = new()
         {
             MeshFunctionDescriptor = desc.MeshShader.Metal().Descriptor,
             FragmentFunctionDescriptor = desc.FragmentShader.Metal().Descriptor,
-            RequiredThreadsPerMeshThreadgroup = new(desc.MeshShader.Desc.ThreadGroupSize.X, desc.MeshShader.Desc.ThreadGroupSize.Y, desc.MeshShader.Desc.ThreadGroupSize.Z)
+            RequiredThreadsPerMeshThreadgroup = new(desc.MeshShader.Desc.ThreadGroup.X, desc.MeshShader.Desc.ThreadGroup.Y, desc.MeshShader.Desc.ThreadGroup.Z)
         };
 
         if (desc.TaskShader is not null)
         {
             descriptor.ObjectFunctionDescriptor = desc.TaskShader.Metal().Descriptor;
-            descriptor.RequiredThreadsPerObjectThreadgroup = new(desc.TaskShader.Desc.ThreadGroupSize.X, desc.TaskShader.Desc.ThreadGroupSize.Y, desc.TaskShader.Desc.ThreadGroupSize.Z);
+            descriptor.RequiredThreadsPerObjectThreadgroup = new(desc.TaskShader.Desc.ThreadGroup.X, desc.TaskShader.Desc.ThreadGroup.Y, desc.TaskShader.Desc.ThreadGroup.Z);
         }
 
         // AttachmentFormats and RenderState
@@ -44,46 +44,47 @@ internal class MTLMeshShadingPipeline : MeshShadingPipeline
             {
                 ColorAttachmentBlendState state = desc.RenderState.Blend.IsIndependentBlendEnabled ? states[i] : states[0];
 
-                descriptor.ColorAttachments[(uint)i] = new()
-                {
-                    PixelFormat = MTLFormats.Metal(desc.AttachmentFormats.ColorFormats[i]).PixelFormat,
-                    BlendingState = state.IsBlendingEnabled ? MTL4BlendState.Enabled : MTL4BlendState.Disabled,
-                    SourceRGBBlendFactor = MTLFormats.Metal(state.SrcRgbFactor),
-                    DestinationRGBBlendFactor = MTLFormats.Metal(state.DstRgbFactor),
-                    RgbBlendOperation = MTLFormats.Metal(state.RgbOp),
-                    SourceAlphaBlendFactor = MTLFormats.Metal(state.SrcAlphaFactor),
-                    DestinationAlphaBlendFactor = MTLFormats.Metal(state.DstAlphaFactor),
-                    AlphaBlendOperation = MTLFormats.Metal(state.AlphaOp),
-                    WriteMask = MTLFormats.Metal(state.ColorWrites)
-                };
+                MTL4RenderPipelineColorAttachmentDescriptor colorAttachment = descriptor.ColorAttachments[(uint)i];
+                colorAttachment.PixelFormat = MTLFormats.Metal(desc.AttachmentFormats.ColorFormats[i]);
+                colorAttachment.BlendingState = state.IsBlendingEnabled ? MTL4BlendState.Enabled : MTL4BlendState.Disabled;
+                colorAttachment.SourceRGBBlendFactor = MTLFormats.Metal(state.SrcRgbFactor);
+                colorAttachment.DestinationRGBBlendFactor = MTLFormats.Metal(state.DstRgbFactor);
+                colorAttachment.RgbBlendOperation = MTLFormats.Metal(state.RgbOp);
+                colorAttachment.SourceAlphaBlendFactor = MTLFormats.Metal(state.SrcAlphaFactor);
+                colorAttachment.DestinationAlphaBlendFactor = MTLFormats.Metal(state.DstAlphaFactor);
+                colorAttachment.AlphaBlendOperation = MTLFormats.Metal(state.AlphaOp);
+                colorAttachment.WriteMask = MTLFormats.Metal(state.ColorWrites);
             }
 
-            DepthStencilState = context.Device.MakeDepthStencilState(new()
+            using MTLDepthStencilDescriptor depthStencilDescriptor = new()
             {
                 DepthCompareFunction = desc.RenderState.DepthStencil.IsDepthEnabled ? MTLFormats.Metal(desc.RenderState.DepthStencil.DepthCompareOp) : MTLCompareFunction.Always,
-                IsDepthWriteEnabled = desc.RenderState.DepthStencil.IsDepthWriteEnabled,
-                FrontFaceStencil = desc.RenderState.DepthStencil.IsStencilEnabled ? new()
-                {
-                    StencilCompareFunction = MTLFormats.Metal(desc.RenderState.DepthStencil.FrontFace.CompareOp),
-                    StencilFailureOperation = MTLFormats.Metal(desc.RenderState.DepthStencil.FrontFace.FailOp),
-                    DepthFailureOperation = MTLFormats.Metal(desc.RenderState.DepthStencil.FrontFace.DepthFailOp),
-                    DepthStencilPassOperation = MTLFormats.Metal(desc.RenderState.DepthStencil.FrontFace.PassOp),
-                    ReadMask = desc.RenderState.DepthStencil.StencilReadMask,
-                    WriteMask = desc.RenderState.DepthStencil.StencilWriteMask
-                } : MTLStencilDescriptor.Null,
-                BackFaceStencil = desc.RenderState.DepthStencil.IsStencilEnabled ? new()
-                {
-                    StencilCompareFunction = MTLFormats.Metal(desc.RenderState.DepthStencil.BackFace.CompareOp),
-                    StencilFailureOperation = MTLFormats.Metal(desc.RenderState.DepthStencil.BackFace.FailOp),
-                    DepthFailureOperation = MTLFormats.Metal(desc.RenderState.DepthStencil.BackFace.DepthFailOp),
-                    DepthStencilPassOperation = MTLFormats.Metal(desc.RenderState.DepthStencil.BackFace.PassOp),
-                    ReadMask = desc.RenderState.DepthStencil.StencilReadMask,
-                    WriteMask = desc.RenderState.DepthStencil.StencilWriteMask
-                } : MTLStencilDescriptor.Null
-            });
+                IsDepthWriteEnabled = desc.RenderState.DepthStencil.IsDepthWriteEnabled
+            };
+
+            if (desc.RenderState.DepthStencil.IsStencilEnabled)
+            {
+                MTLStencilDescriptor frontFaceStencil = depthStencilDescriptor.FrontFaceStencil;
+                frontFaceStencil.StencilCompareFunction = MTLFormats.Metal(desc.RenderState.DepthStencil.FrontFace.CompareOp);
+                frontFaceStencil.StencilFailureOperation = MTLFormats.Metal(desc.RenderState.DepthStencil.FrontFace.FailOp);
+                frontFaceStencil.DepthFailureOperation = MTLFormats.Metal(desc.RenderState.DepthStencil.FrontFace.DepthFailOp);
+                frontFaceStencil.DepthStencilPassOperation = MTLFormats.Metal(desc.RenderState.DepthStencil.FrontFace.PassOp);
+                frontFaceStencil.ReadMask = desc.RenderState.DepthStencil.StencilReadMask;
+                frontFaceStencil.WriteMask = desc.RenderState.DepthStencil.StencilWriteMask;
+
+                MTLStencilDescriptor backFaceStencil = depthStencilDescriptor.BackFaceStencil;
+                backFaceStencil.StencilCompareFunction = MTLFormats.Metal(desc.RenderState.DepthStencil.BackFace.CompareOp);
+                backFaceStencil.StencilFailureOperation = MTLFormats.Metal(desc.RenderState.DepthStencil.BackFace.FailOp);
+                backFaceStencil.DepthFailureOperation = MTLFormats.Metal(desc.RenderState.DepthStencil.BackFace.DepthFailOp);
+                backFaceStencil.DepthStencilPassOperation = MTLFormats.Metal(desc.RenderState.DepthStencil.BackFace.PassOp);
+                backFaceStencil.ReadMask = desc.RenderState.DepthStencil.StencilReadMask;
+                backFaceStencil.WriteMask = desc.RenderState.DepthStencil.StencilWriteMask;
+            }
+
+            DepthStencilState = context.Device.MakeDepthStencilState(depthStencilDescriptor);
         }
 
-        RenderPipelineState = context.Compiler.MakeRenderPipelineState(descriptor, MTL4CompilerTaskOptions.Null, out NSError error);
+        RenderPipelineState = context.Compiler.MakeRenderPipelineState(descriptor, default(MTL4CompilerTaskOptions), out NSError error);
         error.Success();
     }
 

@@ -8,7 +8,9 @@ internal class MTLTexture : Texture
 
     public MTLTexture(MTLGraphicsContext context, TextureDesc desc) : base(context, desc)
     {
-        context.Register(Texture = context.Device.MakeTexture(Descriptor(desc)));
+        using MTLTextureDescriptor descriptor = Descriptor(desc);
+
+        context.Register(Texture = context.Device.MakeTexture(descriptor));
 
         View = new(context, new()
         {
@@ -51,7 +53,9 @@ internal class MTLTexture : Texture
 
     protected override void SetResourceName(string name)
     {
-        Texture.Label = name;
+        using NSString @string = new(name);
+
+        Texture.Label = @string;
     }
 
     protected override void Destroy()
@@ -67,7 +71,7 @@ internal class MTLTexture : Texture
         return new()
         {
             TextureType = MTLFormats.Metal(desc.Type, desc.SampleCount),
-            PixelFormat = MTLFormats.Metal(desc.Format).PixelFormat,
+            PixelFormat = MTLFormats.Metal(desc.Format),
             Width = desc.Width,
             Height = desc.Height,
             Depth = desc.Depth,

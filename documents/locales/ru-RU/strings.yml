@@ -169,7 +169,7 @@ concepts.shaders.compilation.guidance.link: 'учебном примере тр�
 concepts.shaders.compilation.title: 'Компиляция шейдеров'
 concepts.shaders.description: 'Объявления C# и Slang должны согласованно определять, где хранится каждое значение и как шейдер к нему обращается. Описания вершинного ввода задают атрибуты вершин, объявления буферов в шейдерах — параметры и массивы, а дескрипторы указывают используемые шейдером ресурсы.'
 concepts.shaders.dispatch.description: '{dispatch} задаёт число выполняемых групп потоков. В вычислительном примере объявлено {numthreads}, поэтому каждая группа содержит 16 × 16 потоков. Чтобы обработать всё изображение, разделите ширину и высоту на 16 и округлите каждый результат вверх. Для изображения 17 × 19 пикселей нужны 2 × 2 группы. Шейдер проверяет координаты каждого потока и пропускает те, что выходят за границы изображения.'
-concepts.shaders.dispatch.details: 'Объявленный размер группы доступен через {shaderDescThreadGroupSize}. По нему можно рассчитать число групп для {dispatch}; полный расчёт показан в {computeShaderRendererCs}. Последующие обращения к полученному изображению должны соблюдать требования из статьи «{link}».'
+concepts.shaders.dispatch.details: 'Объявленный размер группы доступен через {shaderDescThreadGroup}. По нему можно рассчитать число групп для {dispatch}; полный расчёт показан в {computeShaderRendererCs}. Последующие обращения к полученному изображению должны соблюдать требования из статьи «{link}».'
 concepts.shaders.dispatch.details.link: Синхронизация
 concepts.shaders.dispatch.title: 'Группы потоков'
 concepts.shaders.layout.context: 'Такая организация показана в {link}: они содержат размеры изображения и два дескриптора текстур. Явные смещения указывают начало каждого поля. Для объявления используются {systemRuntimeInteropServices} и {zenithNET}:'
@@ -189,8 +189,6 @@ concepts.shaders.title: Данные шейдеров и привязка
 concepts.synchronization.barriers.context: 'Выбирайте стадии, которые охватывают нужные обращения и поддерживаются очередью. {barrierStagesAll} включает все поддерживаемые стадии. Если зависимость затрагивает лишь часть из них, можно указать более узкий набор.'
 concepts.synchronization.barriers.description: 'Рассмотрим два запуска вычислений в одном командном буфере: первый записывает данные симуляции, второй их читает. Барьер между ними позволяет второму запуску увидеть результаты завершённых записей. Для буфера хранения он упорядочивает обращения без перехода состояния текстуры:'
 concepts.synchronization.barriers.details: 'Первый аргумент указывает стадии, которые произвели данные, второй — стадии, которым они понадобятся. Вместе они описывают порядок выполнения и видимость памяти, необходимые между двумя запусками.'
-concepts.synchronization.barriers.guidance: 'Этот порядок используется в {link} между шагами симуляции.'
-concepts.synchronization.barriers.guidance.link: симуляции FluidTank
 concepts.synchronization.barriers.title: 'Барьеры конвейера'
 concepts.synchronization.dependencies.description: 'Для каждого ресурса определите обращения к одним и тем же данным. Если хотя бы одно из них записывает, сохраните необходимый порядок. Два чтения не конфликтуют, хотя требования к состоянию текстуры и выводу изображения продолжают действовать. Обновление данных с CPU и освобождение ресурсов тоже должны ждать, пока GPU закончит использовать соответствующую память.'
 concepts.synchronization.dependencies.details: 'Выбор механизма зависит от места выполнения операций:'
@@ -293,7 +291,6 @@ samples.triangle.title: 'Треугольник'
 samples.workloads.description: 'Каталог {link} репозитория Zenith.NET содержит следующие приложения и утилиты.'
 samples.workloads.description.link: 'Experiments'
 samples.workloads.table.cornellBox.description: 'Интерактивная сцена комнаты для изучения освещения и отражений. Требуется поддержка трассировки лучей.'
-samples.workloads.table.fluidTank.description: 'Симуляция воды в резервуаре с режимами отображения поверхности и частиц.'
 samples.workloads.table.headings.description: 'Описание'
 samples.workloads.table.headings.example: Пример
 samples.workloads.table.inkCanvas.description: Холст для рисования от руки и стирания штрихов.
@@ -376,12 +373,12 @@ tutorial.pipeline.title: 'Графический конвейер'
 tutorial.presentation.title: 'Графический контекст и вывод'
 tutorial.project.context: 'В настройках сборки включите «{emphasis}» ({allowUnsafeBlocks}). Небезопасный код нужен для нативных вызовов вспомогательного класса для окна и загрузки вершин.'
 tutorial.project.context.emphasis: Разрешить небезопасный код
-tutorial.project.description: 'Создайте консольный проект C# с именем {firstTriangle} для .NET 10.'
+tutorial.project.description: 'Создайте консольный проект C# с именем {firstTriangle} для последней версии .NET.'
 tutorial.project.details: 'Добавьте в проект следующие пакеты NuGet:'
 tutorial.project.guidance: '{zenithNET} предоставляет общий API для графики и вычислений; три пакета для графических API реализуют его. {zenithNETCompiler} компилирует шейдеры Slang для выбранного API.'
 tutorial.project.title: 'Настройка проекта'
 tutorial.requirements.description: 'Нужны {emphasis} и базовые знания C#. GPU и драйвер должны поддерживать следующие графические возможности для вашей платформы:'
-tutorial.requirements.description.emphasis: .NET 10 SDK
+tutorial.requirements.description.emphasis: .NET SDK
 tutorial.requirements.guidance: 'Zenith.NET выполняет рендеринг на нативной поверхности, предоставленной приложением. Silk.NET.Windowing создаёт окно и обрабатывает его события.'
 tutorial.requirements.table.headings.graphicsSupport: 'Требования к графике'
 tutorial.requirements.table.headings.platform: Платформа

@@ -3,52 +3,61 @@ using CornellBox.Handlers;
 using CornellBox.Models;
 using CornellBox.Passes;
 using Zenith.NET;
-using Buffer = Zenith.NET.Buffer;
+using Zenith.NET.Extensions.Upscaling;
 
 namespace CornellBox;
 
 internal class Renderer : DisposableObject
 {
     private readonly SceneResources scene;
-    private readonly PathTracingPass pathTracingPass;
-    private readonly DenoisingUpscalingPass denoisingUpscalingPass;
+    private readonly GBufferPass gBufferPass;
+    private readonly GIProbePass giProbePass;
+    private readonly ShadowPass shadowPass;
+    private readonly ReflectionPass reflectionPass;
+    private readonly LightingPass lightingPass;
     private readonly OutputPass outputPass;
-    private readonly FrameGenerationPass frameGenerationPass;
-    private readonly CompositePass compositePass;
 
-    private Matrix4x4 previousView;
-    private Matrix4x4 previousProjection;
-    private int[] outputIndices = [0];
+    private UpscalingPass? upscalingPass;
     private double elapsedSeconds;
     private uint frameIndex;
+    private bool isFrameGenerationEnabled;
+    private bool hasPendingLightingReset;
+    private Matrix4x4 previousViewProjection = Matrix4x4.Identity;
+    private Vector3 previousCameraPosition;
+    private Vector2 previousJitterOffset;
 
-    public Renderer()
+    public Renderer(bool isFrameGenerationEnabled)
     {
-        RenderDesc desc = new()
-        {
-            InputWidth = App.Width,
-            InputHeight = App.Height,
-            OutputWidth = App.Width,
-            OutputHeight = App.Height
-        };
-
         scene = new();
-        denoisingUpscalingPass = new(desc);
-        pathTracingPass = new(desc);
-        outputPass = new(desc);
-        frameGenerationPass = new(desc);
-        compositePass = new(desc);
+        gBufferPass = new();
+        giProbePass = new();
+        shadowPass = new();
+        reflectionPass = new();
+        lightingPass = new();
+        outputPass = new();
+
+        Resize(isFrameGenerationEnabled);
     }
+
+    public UpscalingQuality? Quality { get; set; } = App.Context.Capabilities.SuperResolutionSupported ? UpscalingQuality.Quality : null;
+
+    public AtmospherePreset Preset
+    {
+        get;
+        set
+        {
+            if (field != value)
+            {
+                field = value;
+
+                hasPendingLightingReset = true;
+            }
+        }
+    } = AtmospherePreset.Day;
 
     public bool IsPaused { get; set; }
 
-    public DenoisingUpscalingMode DenoisingUpscaling { get; set; }
-
-    public FrameGenerationMode FrameGeneration { get; set; }
-
-    public Texture Overlay => compositePass.Overlay;
-
-    public ReadOnlySpan<Texture> Colors => compositePass.Colors;
+    public Texture Color => outputPass.Color;
 
     public void Update(double deltaSeconds)
     {
@@ -58,147 +67,123 @@ internal class Renderer : DisposableObject
         }
     }
 
-    public void Render(CommandBuffer commandBuffer, CameraHandler camera)
+    public void Reset()
     {
-        Resize(App.Width, App.Height);
+        IsPaused = false;
+        elapsedSeconds = 0.0;
+        frameIndex = 0;
+        hasPendingLightingReset = false;
+    }
 
-        Matrix4x4 view = camera.View;
-        Matrix4x4 projection = camera.Projection;
-        uint sample = frameIndex + 1u;
-        RenderArgs args = new()
+    public FrameGenerationSwapChainArgs Render(CommandBuffer commandBuffer, CameraHandler camera, double deltaSeconds)
+    {
+        bool reset = frameIndex is 0;
+        bool resetLighting = reset || hasPendingLightingReset;
+        hasPendingLightingReset = false;
+
+        uint renderWidth = upscalingPass?.RenderWidth ?? App.PhysicalWidth;
+        uint renderHeight = upscalingPass?.RenderHeight ?? App.PhysicalHeight;
+        FrameContext frame = FrameContext.Create(camera,
+                                                 SceneEnvironment.Create(Preset, (float)elapsedSeconds, IsPaused),
+                                                 previousViewProjection,
+                                                 previousCameraPosition,
+                                                 previousJitterOffset,
+                                                 frameIndex,
+                                                 renderWidth,
+                                                 renderHeight,
+                                                 App.PhysicalWidth,
+                                                 App.PhysicalHeight,
+                                                 (float)deltaSeconds,
+                                                 upscalingPass is not null,
+                                                 reset,
+                                                 resetLighting);
+
+        scene.Update(commandBuffer, elapsedSeconds, IsPaused, frame.Reset);
+
+        gBufferPass.Record(commandBuffer, scene, in frame);
+
+        giProbePass.Record(commandBuffer, scene, in frame);
+
+        shadowPass.Record(commandBuffer, scene, gBufferPass, in frame);
+
+        reflectionPass.Record(commandBuffer, scene, gBufferPass, giProbePass, shadowPass, in frame);
+
+        lightingPass.Record(commandBuffer, scene, gBufferPass, giProbePass, shadowPass, reflectionPass, in frame);
+
+        Texture color = lightingPass.Color;
+
+        if (upscalingPass is not null)
         {
-            Scene = scene,
-            Camera = camera,
-            Input = pathTracingPass.Output,
-            View = view,
-            Projection = projection,
-            PreviousView = frameIndex is 0 ? view : previousView,
-            PreviousProjection = frameIndex is 0 ? projection : previousProjection,
-            JitterOffset = denoisingUpscalingPass.Color is null ? Vector2.Zero : new(Halton(sample, 2u) - 0.5f, Halton(sample, 3u) - 0.5f),
-            FrameIndex = frameIndex
-        };
+            upscalingPass.Record(commandBuffer, gBufferPass, lightingPass, in frame);
+            color = upscalingPass.Color;
+        }
 
-        scene.Update(commandBuffer, elapsedSeconds);
+        outputPass.Record(commandBuffer, gBufferPass, color, in frame);
 
-        pathTracingPass.Record(commandBuffer, args);
-        denoisingUpscalingPass.Record(commandBuffer, args);
-
-        args = args with { Color = denoisingUpscalingPass.Color ?? args.Input.Color };
-        outputPass.Record(commandBuffer, args);
-
-        args = args with { Color = outputPass.Color };
-        frameGenerationPass.Record(commandBuffer, args);
-
-        previousView = view;
-        previousProjection = projection;
+        previousViewProjection = frame.ViewProjection;
+        previousCameraPosition = frame.CameraPosition;
+        previousJitterOffset = frame.JitterOffset;
         frameIndex++;
-    }
 
-    public void Composite(CommandBuffer commandBuffer)
-    {
-        compositePass.Record(commandBuffer, new()
+        bool useOutputMotionDepth = isFrameGenerationEnabled && gBufferPass.HasOutputMotionDepth;
+
+        return new()
         {
-            Color = outputPass.Color,
-            Generated = frameGenerationPass.Colors
-        });
-    }
-
-    public ReadOnlySpan<int> ReadOutputIndices(TimelineValue completion)
-    {
-        if (frameGenerationPass.Readback is not Buffer readback)
-        {
-            return outputIndices;
-        }
-
-        completion.Wait();
-
-        unsafe
-        {
-            byte* flags = (byte*)readback.Map();
-            int count = 0;
-
-            try
-            {
-                for (int i = 0; i < frameGenerationPass.Colors.Length; i++)
-                {
-                    if (flags[i * sizeof(uint)] is 0)
-                    {
-                        outputIndices[count++] = i;
-                    }
-                }
-            }
-            finally
-            {
-                readback.Unmap();
-            }
-
-            outputIndices[count++] = frameGenerationPass.Colors.Length;
-
-            return outputIndices.AsSpan(0, count);
-        }
-    }
-
-    public void Resize(uint width, uint height)
-    {
-        RenderDesc desc = new()
-        {
-            InputWidth = width,
-            InputHeight = height,
-            OutputWidth = width,
-            OutputHeight = height,
-            DenoisingUpscaling = DenoisingUpscaling,
-            FrameGeneration = FrameGeneration
+            Depth = useOutputMotionDepth ? gBufferPass.FrameGenerationDepth : gBufferPass.Depth,
+            MotionVectors = useOutputMotionDepth ? gBufferPass.FrameGenerationMotionVectors : gBufferPass.MotionVectors,
+            Hudless = outputPass.Color,
+            JitterOffset = useOutputMotionDepth ? Vector2.Zero : frame.JitterOffset,
+            View = frame.View,
+            Projection = frame.Projection,
+            DeltaTimeInSeconds = frame.DeltaTimeInSeconds,
+            Reset = frame.ResetLighting
         };
-        if (App.Technology is not RenderingTechnology.DLSS)
+    }
+
+    public void Resize(bool isFrameGenerationEnabled)
+    {
+        this.isFrameGenerationEnabled = isFrameGenerationEnabled;
+
+        if (Quality is UpscalingQuality quality)
         {
-            desc.DenoisingUpscaling = DenoisingUpscalingMode.Off;
-            desc.FrameGeneration = FrameGenerationMode.X1;
+            if (upscalingPass is null || upscalingPass.Quality != quality)
+            {
+                upscalingPass?.Dispose();
+                upscalingPass = new(quality);
+            }
+            else
+            {
+                upscalingPass.Resize();
+            }
+        }
+        else
+        {
+            upscalingPass?.Dispose();
+            upscalingPass = null;
         }
 
-        if (outputPass.Color.Desc.Width == width && outputPass.Color.Desc.Height == height && denoisingUpscalingPass.Desc.DenoisingUpscaling == desc.DenoisingUpscaling && frameGenerationPass.Colors.Length == (int)desc.FrameGeneration)
-        {
-            return;
-        }
+        uint renderWidth = upscalingPass?.RenderWidth ?? App.PhysicalWidth;
+        uint renderHeight = upscalingPass?.RenderHeight ?? App.PhysicalHeight;
 
-        denoisingUpscalingPass.Resize(desc);
-        desc.InputWidth = denoisingUpscalingPass.Desc.InputWidth;
-        desc.InputHeight = denoisingUpscalingPass.Desc.InputHeight;
-
-        pathTracingPass.Resize(desc);
-        outputPass.Resize(desc);
-        frameGenerationPass.Resize(desc);
-        compositePass.Resize(desc);
-
-        if (outputIndices.Length != Colors.Length)
-        {
-            outputIndices = new int[Colors.Length];
-        }
+        gBufferPass.Resize(renderWidth, renderHeight, App.PhysicalWidth, App.PhysicalHeight, isFrameGenerationEnabled);
+        shadowPass.Resize(renderWidth, renderHeight);
+        reflectionPass.Resize(renderWidth, renderHeight);
+        lightingPass.Resize(renderWidth, renderHeight, upscalingPass is not null);
+        outputPass.Resize(App.PhysicalWidth, App.PhysicalHeight, upscalingPass is null);
 
         frameIndex = 0;
     }
 
     protected override void Destroy()
     {
-        compositePass?.Dispose();
-        frameGenerationPass?.Dispose();
+        upscalingPass?.Dispose();
+        upscalingPass = null;
         outputPass?.Dispose();
-        pathTracingPass?.Dispose();
-        denoisingUpscalingPass?.Dispose();
+        lightingPass?.Dispose();
+        reflectionPass?.Dispose();
+        shadowPass?.Dispose();
+        giProbePass?.Dispose();
+        gBufferPass?.Dispose();
         scene?.Dispose();
-    }
-
-    private static float Halton(uint index, uint radix)
-    {
-        float value = 0.0f;
-        float weight = 1.0f;
-
-        while (index > 0u)
-        {
-            weight /= radix;
-            value += weight * (index % radix);
-            index /= radix;
-        }
-
-        return value;
     }
 }

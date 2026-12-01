@@ -4,7 +4,7 @@
         <IsAotCompatible>true</IsAotCompatible>
         <PackageOutputPath>$(MSBuildThisFileDirectory)..\.nuget</PackageOutputPath>
 
-        <Version>1.1.0</Version>
+        <Version>1.2.0</Version>
         <Authors>qian-o</Authors>
         <Copyright>Copyright (c) 2026 qian-o</Copyright>
         <Description>A cross-platform rendering hardware interface for .NET with a shared C# API for graphics and compute across DirectX 12, Metal 4, and Vulkan 1.4.</Description>

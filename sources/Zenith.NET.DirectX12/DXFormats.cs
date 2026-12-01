@@ -68,9 +68,15 @@ internal static class DXFormats
             access |= BarrierAccess.VertexBuffer | BarrierAccess.ConstantBuffer | BarrierAccess.IndexBuffer | BarrierAccess.UnorderedAccess | BarrierAccess.ShaderResource | BarrierAccess.IndirectArgument;
         }
 
+        if (barrierStages.HasFlag(BarrierStages.MeshShading))
+        {
+            sync |= BarrierSync.VertexShading | BarrierSync.ExecuteIndirect;
+            access |= BarrierAccess.ConstantBuffer | BarrierAccess.UnorderedAccess | BarrierAccess.ShaderResource | BarrierAccess.IndirectArgument;
+        }
+
         if (barrierStages.HasFlag(BarrierStages.FragmentShading))
         {
-            sync |= BarrierSync.AllShading;
+            sync |= BarrierSync.PixelShading;
             access |= BarrierAccess.ConstantBuffer | BarrierAccess.UnorderedAccess | BarrierAccess.ShaderResource;
         }
 
@@ -78,6 +84,18 @@ internal static class DXFormats
         {
             sync |= BarrierSync.ComputeShading | BarrierSync.ExecuteIndirect;
             access |= BarrierAccess.ConstantBuffer | BarrierAccess.UnorderedAccess | BarrierAccess.ShaderResource | BarrierAccess.IndirectArgument;
+        }
+
+        if (barrierStages.HasFlag(BarrierStages.ColorAttachment))
+        {
+            sync |= BarrierSync.RenderTarget;
+            access |= BarrierAccess.RenderTarget;
+        }
+
+        if (barrierStages.HasFlag(BarrierStages.DepthStencilAttachment))
+        {
+            sync |= BarrierSync.DepthStencil;
+            access |= BarrierAccess.DepthStencilWrite | BarrierAccess.DepthStencilRead;
         }
 
         if (barrierStages.HasFlag(BarrierStages.Copy))
@@ -377,6 +395,8 @@ internal static class DXFormats
     {
         return pixelFormat switch
         {
+            PixelFormat.A8UNorm => Format.FormatA8Unorm,
+
             PixelFormat.R8UNorm => Format.FormatR8Unorm,
             PixelFormat.R8SNorm => Format.FormatR8SNorm,
             PixelFormat.R8UInt => Format.FormatR8Uint,
@@ -407,15 +427,18 @@ internal static class DXFormats
             PixelFormat.R32G32SInt => Format.FormatR32G32Sint,
             PixelFormat.R32G32Float => Format.FormatR32G32Float,
 
-            PixelFormat.R32G32B32UInt => Format.FormatR32G32B32Uint,
-            PixelFormat.R32G32B32SInt => Format.FormatR32G32B32Sint,
-            PixelFormat.R32G32B32Float => Format.FormatR32G32B32Float,
+            PixelFormat.R9G9B9E5Float => Format.FormatR9G9B9E5Sharedexp,
+
+            PixelFormat.R11G11B10Float => Format.FormatR11G11B10Float,
 
             PixelFormat.R8G8B8A8UNorm => Format.FormatR8G8B8A8Unorm,
             PixelFormat.R8G8B8A8SNorm => Format.FormatR8G8B8A8SNorm,
             PixelFormat.R8G8B8A8UInt => Format.FormatR8G8B8A8Uint,
             PixelFormat.R8G8B8A8SInt => Format.FormatR8G8B8A8Sint,
             PixelFormat.R8G8B8A8SRgb => Format.FormatR8G8B8A8UnormSrgb,
+
+            PixelFormat.R10G10B10A2UNorm => Format.FormatR10G10B10A2Unorm,
+            PixelFormat.R10G10B10A2UInt => Format.FormatR10G10B10A2Uint,
 
             PixelFormat.R16G16B16A16UNorm => Format.FormatR16G16B16A16Unorm,
             PixelFormat.R16G16B16A16SNorm => Format.FormatR16G16B16A16SNorm,
@@ -431,19 +454,21 @@ internal static class DXFormats
             PixelFormat.B8G8R8A8SRgb => Format.FormatB8G8R8A8UnormSrgb,
 
             PixelFormat.D16UNorm => Format.FormatD16Unorm,
-            PixelFormat.D24UNormS8UInt => Format.FormatD24UnormS8Uint,
             PixelFormat.D32Float => Format.FormatD32Float,
             PixelFormat.D32FloatS8UInt => Format.FormatD32FloatS8X24Uint,
 
+            PixelFormat.BC1UNorm => Format.FormatBC1Unorm,
+            PixelFormat.BC1SRgb => Format.FormatBC1UnormSrgb,
+            PixelFormat.BC2UNorm => Format.FormatBC2Unorm,
+            PixelFormat.BC2SRgb => Format.FormatBC2UnormSrgb,
+            PixelFormat.BC3UNorm => Format.FormatBC3Unorm,
+            PixelFormat.BC3SRgb => Format.FormatBC3UnormSrgb,
             PixelFormat.BC4UNorm => Format.FormatBC4Unorm,
             PixelFormat.BC4SNorm => Format.FormatBC4SNorm,
-
             PixelFormat.BC5UNorm => Format.FormatBC5Unorm,
             PixelFormat.BC5SNorm => Format.FormatBC5SNorm,
-
             PixelFormat.BC6HUFloat => Format.FormatBC6HUF16,
             PixelFormat.BC6HSFloat => Format.FormatBC6HSF16,
-
             PixelFormat.BC7UNorm => Format.FormatBC7Unorm,
             PixelFormat.BC7SRgb => Format.FormatBC7UnormSrgb,
 
@@ -580,7 +605,7 @@ internal static class DXFormats
     {
         return textureLayout switch
         {
-            TextureLayout.Undefined => (BarrierSync.None, BarrierAccess.NoAccess, BarrierLayout.Undefined),
+            TextureLayout.Undefined => (BarrierSync.All, BarrierAccess.NoAccess, BarrierLayout.Undefined),
             TextureLayout.Common => (BarrierSync.All, BarrierAccess.ShaderResource | BarrierAccess.CopyDest | BarrierAccess.CopySource, BarrierLayout.Common),
             TextureLayout.Sampled => (BarrierSync.AllShading, BarrierAccess.ShaderResource, BarrierLayout.ShaderResource),
             TextureLayout.Storage => (BarrierSync.AllShading, BarrierAccess.UnorderedAccess, BarrierLayout.UnorderedAccess),

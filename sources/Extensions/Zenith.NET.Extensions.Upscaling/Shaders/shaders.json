@@ -1,0 +1,19 @@
+﻿[
+  {
+    "output": "UpscalingBridge.g.cs",
+    "file": "RayReconstruction.slang",
+    "shaders": [
+      {
+        "name": "RayReconstructionPrepareCS",
+        "entryPoint": "PrepareCS",
+        "preprocessorMacros": {
+          "PREPARE": "1"
+        }
+      },
+      {
+        "name": "RayReconstructionComposeCS",
+        "entryPoint": "ComposeCS"
+      }
+    ]
+  }
+]

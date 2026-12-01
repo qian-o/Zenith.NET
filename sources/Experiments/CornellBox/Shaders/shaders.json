@@ -1,0 +1,98 @@
+﻿[
+  {
+    "output": "Passes/GBufferPass.g.cs",
+    "file": "GBuffer.slang",
+    "shaders": [
+      {
+        "entryPoint": "SkyVS"
+      },
+      {
+        "entryPoint": "SkyMotionFS"
+      },
+      {
+        "entryPoint": "SkyMotionDepthFS"
+      },
+      {
+        "entryPoint": "MainVS"
+      },
+      {
+        "entryPoint": "MainFS"
+      },
+      {
+        "entryPoint": "MotionDepthVS"
+      },
+      {
+        "entryPoint": "MotionDepthFS"
+      },
+      {
+        "entryPoint": "StaticDepthFS"
+      },
+      {
+        "entryPoint": "DynamicMotionDepthFS"
+      }
+    ]
+  },
+  {
+    "output": "Passes/GIProbePass.g.cs",
+    "file": "GIProbe.slang",
+    "shaders": [
+      {
+        "entryPoint": "UpdateProbesCS"
+      }
+    ]
+  },
+  {
+    "output": "Passes/ShadowPass.g.cs",
+    "file": "Shadow.slang",
+    "shaders": [
+      {
+        "entryPoint": "TraceShadowCS"
+      },
+      {
+        "entryPoint": "FilterShadowCS"
+      }
+    ]
+  },
+  {
+    "output": "Passes/ReflectionPass.g.cs",
+    "file": "Reflection.slang",
+    "shaders": [
+      {
+        "entryPoint": "TraceReflectionCS"
+      },
+      {
+        "entryPoint": "FilterReflectionCS"
+      }
+    ]
+  },
+  {
+    "output": "Passes/LightingPass.g.cs",
+    "file": "Lighting.slang",
+    "shaders": [
+      {
+        "entryPoint": "LightingCS"
+      }
+    ]
+  },
+  {
+    "output": "Passes/OutputPass.g.cs",
+    "file": "Output.slang",
+    "shaders": [
+      {
+        "entryPoint": "BloomDownsampleCS"
+      },
+      {
+        "entryPoint": "BloomUpsampleCS"
+      },
+      {
+        "entryPoint": "FullscreenVS"
+      },
+      {
+        "entryPoint": "ToneMappingFS"
+      },
+      {
+        "entryPoint": "AntialiasingFS"
+      }
+    ]
+  }
+]

@@ -1,24 +1,37 @@
 ﻿using System.Numerics;
-using CornellBox.Models;
 using Silk.NET.Input;
+using Zenith.NET;
 
 namespace CornellBox.Handlers;
 
-internal class CameraHandler
+internal class CameraHandler : DisposableObject
 {
+    private const float MaxPitchInRadians = 89.0f * MathF.PI / 180.0f;
+
+    private readonly IMouse mouse;
+    private readonly IKeyboard keyboard;
     private readonly HashSet<Key> keyDowns = [];
+    private readonly Vector3 initialPosition;
+    private readonly Vector3 initialTarget;
 
     private Vector2? lastMousePosition;
+    private float yawInRadians;
+    private float pitchInRadians;
 
-    public CameraHandler(Vector3 position, Vector3 target)
+    public CameraHandler(IInputContext input, Vector3 position, Vector3 target)
     {
-        Position = position;
-        Forward = Vector3.Normalize(target - position);
-        Right = Vector3.Normalize(Vector3.Cross(Forward, Vector3.UnitY));
-        Up = Vector3.Normalize(Vector3.Cross(Right, Forward));
-    }
+        mouse = input.Mice[0];
+        keyboard = input.Keyboards[0];
 
-    public Vector2 Size { get; private set; } = new(800, 600);
+        initialPosition = position;
+        initialTarget = target;
+
+        SetLookAt(position, target);
+
+        mouse.MouseMove += OnMouseMove;
+        keyboard.KeyDown += OnKeyDown;
+        keyboard.KeyUp += OnKeyUp;
+    }
 
     public Vector3 Position { get; private set; }
 
@@ -36,43 +49,21 @@ internal class CameraHandler
 
     public float Speed { get; set; } = 12.0f;
 
-    public float AspectRatio => Size.X / Size.Y;
-
     public Matrix4x4 View => Matrix4x4.CreateLookAt(Position, Position + Forward, Up);
 
-    public Matrix4x4 Projection => Matrix4x4.CreatePerspectiveFieldOfView(float.DegreesToRadians(Fov), AspectRatio, NearPlane, FarPlane);
+    public Matrix4x4 Projection => Matrix4x4.CreatePerspectiveFieldOfView(float.DegreesToRadians(Fov), (float)App.PhysicalWidth / App.PhysicalHeight, NearPlane, FarPlane);
 
-    public void Update(double deltaSeconds, uint width, uint height, ReadOnlySpan<Input> inputs)
+    public void Reset()
     {
-        Size = new(width, height);
+        lastMousePosition = null;
+        keyDowns.Clear();
+        SetLookAt(initialPosition, initialTarget);
+    }
 
-        foreach (Input input in inputs)
-        {
-            switch (input.Type)
-            {
-                case InputType.MouseDown when input.Button is MouseButton.Right:
-                    lastMousePosition = input.Position;
-                    break;
-
-                case InputType.MouseUp when input.Button is MouseButton.Right:
-                    lastMousePosition = null;
-                    break;
-
-                case InputType.MouseMove:
-                    Rotate(input.Position);
-                    break;
-
-                case InputType.KeyDown:
-                    keyDowns.Add(input.Key);
-                    break;
-
-                case InputType.KeyUp:
-                    keyDowns.Remove(input.Key);
-                    break;
-            }
-        }
-
-        float distance = Speed * (float)deltaSeconds;
+    public void Update(double deltaSeconds)
+    {
+        float multiplier = (keyDowns.Contains(Key.ShiftLeft) || keyDowns.Contains(Key.ShiftRight)) ? 2.5f : 1.0f;
+        float distance = Speed * multiplier * (float)deltaSeconds;
 
         if (keyDowns.Contains(Key.W))
         {
@@ -105,29 +96,57 @@ internal class CameraHandler
         }
     }
 
-    private void Rotate(Vector2 position)
+    protected override void Destroy()
     {
-        const float ClipRadians = 89.0f * MathF.PI / 180.0f;
+        keyboard?.KeyUp -= OnKeyUp;
+        keyboard?.KeyDown -= OnKeyDown;
+        mouse?.MouseMove -= OnMouseMove;
 
-        if (!lastMousePosition.HasValue)
-        {
-            return;
-        }
+        keyDowns.Clear();
+        lastMousePosition = null;
+    }
 
-        Vector2 delta = position - lastMousePosition.Value;
+    private void SetLookAt(Vector3 position, Vector3 target)
+    {
+        Vector3 direction = Vector3.Normalize(target - position);
 
-        float yaw = -(delta.X * MathF.PI / Size.X);
-        float pitch = -(delta.Y * MathF.PI / Size.Y);
-        float newPitch = Math.Clamp(MathF.Asin(Forward.Y) + pitch, -ClipRadians, ClipRadians);
+        Position = position;
+        pitchInRadians = Math.Clamp(MathF.Asin(Math.Clamp(direction.Y, -1.0f, 1.0f)), -MaxPitchInRadians, MaxPitchInRadians);
+        yawInRadians = MathF.Atan2(direction.X, direction.Z);
 
-        pitch = newPitch - MathF.Asin(Forward.Y);
+        UpdateBasis();
+    }
 
-        Forward = Vector3.TransformNormal(Forward, Matrix4x4.CreateFromAxisAngle(Up, yaw));
-        Forward = Vector3.TransformNormal(Forward, Matrix4x4.CreateFromAxisAngle(Right, pitch));
-        Forward = Vector3.Normalize(Forward);
+    private void UpdateBasis()
+    {
+        float cosPitch = MathF.Cos(pitchInRadians);
+
+        Forward = Vector3.Normalize(new(MathF.Sin(yawInRadians) * cosPitch, MathF.Sin(pitchInRadians), MathF.Cos(yawInRadians) * cosPitch));
         Right = Vector3.Normalize(Vector3.Cross(Forward, Vector3.UnitY));
         Up = Vector3.Normalize(Vector3.Cross(Right, Forward));
+    }
+
+    private void OnMouseMove(IMouse mouse, Vector2 position)
+    {
+        if (mouse.IsButtonPressed(MouseButton.Right) && lastMousePosition is Vector2 lastPosition && App.LogicalWidth > 0 && App.LogicalHeight > 0)
+        {
+            Vector2 delta = position - lastPosition;
+
+            yawInRadians -= delta.X * (MathF.PI / App.LogicalWidth);
+            pitchInRadians = Math.Clamp(pitchInRadians - (delta.Y * (MathF.PI / App.LogicalHeight)), -MaxPitchInRadians, MaxPitchInRadians);
+            UpdateBasis();
+        }
 
         lastMousePosition = position;
+    }
+
+    private void OnKeyDown(IKeyboard keyboard, Key key, int scanCode)
+    {
+        keyDowns.Add(key);
+    }
+
+    private void OnKeyUp(IKeyboard keyboard, Key key, int scanCode)
+    {
+        keyDowns.Remove(key);
     }
 }

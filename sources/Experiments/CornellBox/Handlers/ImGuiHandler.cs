@@ -1,28 +1,46 @@
-﻿using CornellBox.Models;
+﻿using System.Numerics;
 using Hexa.NET.ImGui;
 using Silk.NET.Input;
+using Zenith.NET;
 using Zenith.NET.Extensions.ImGui;
 
 namespace CornellBox.Handlers;
 
-internal class ImGuiHandler(PlatformHandler platform) : IImGuiPlatform
+internal class ImGuiHandler : DisposableObject, IImGuiPlatform
 {
+    private readonly IMouse mouse;
+    private readonly IKeyboard keyboard;
+
+    public ImGuiHandler(IInputContext input)
+    {
+        mouse = input.Mice[0];
+        keyboard = input.Keyboards[0];
+
+        mouse.MouseDown += OnMouseDown;
+        mouse.MouseUp += OnMouseUp;
+        mouse.MouseMove += OnMouseMove;
+        mouse.Scroll += OnMouseScroll;
+
+        keyboard.KeyDown += OnKeyDown;
+        keyboard.KeyUp += OnKeyUp;
+        keyboard.KeyChar += OnKeyChar;
+    }
+
+    public string ClipboardText
+    {
+        get => keyboard.ClipboardText;
+        set => keyboard.ClipboardText = value;
+    }
+
     public event EventHandler<ImGuiInputArgs>? Input;
 
     public void Initialize(ImGuiIOPtr io)
     {
-        io.DisplayFramebufferScale = platform.DpiScale;
-
-        unsafe
-        {
-            io.Fonts.Clear();
-            io.Fonts.AddFontFromFileTTF(Path.Combine(AppContext.BaseDirectory, "Assets", "Fonts", "msyh.ttf"));
-        }
     }
 
     public void SetCursor(ImGuiMouseCursor cursor)
     {
-        platform.Cursor = cursor switch
+        mouse.Cursor.StandardCursor = cursor switch
         {
             ImGuiMouseCursor.Arrow => StandardCursor.Arrow,
             ImGuiMouseCursor.TextInput => StandardCursor.IBeam,
@@ -37,57 +55,63 @@ internal class ImGuiHandler(PlatformHandler platform) : IImGuiPlatform
         };
     }
 
-    public string GetClipboardText()
-    {
-        return platform.ClipboardText;
-    }
-
-    public void SetClipboardText(string text)
-    {
-        platform.ClipboardText = text;
-    }
-
     public void SetImeData(ImGuiViewportPtr viewport, ImGuiPlatformImeDataPtr data)
     {
     }
 
-    public void Update(ReadOnlySpan<Input> inputs)
+    protected override void Destroy()
     {
-        foreach (Input input in inputs)
+        keyboard?.KeyChar -= OnKeyChar;
+        keyboard?.KeyUp -= OnKeyUp;
+        keyboard?.KeyDown -= OnKeyDown;
+
+        mouse?.Scroll -= OnMouseScroll;
+        mouse?.MouseMove -= OnMouseMove;
+        mouse?.MouseUp -= OnMouseUp;
+        mouse?.MouseDown -= OnMouseDown;
+    }
+
+    private void OnMouseDown(IMouse mouse, MouseButton button)
+    {
+        if (button >= MouseButton.Left && button <= MouseButton.Button5)
         {
-            switch (input.Type)
-            {
-                case InputType.MouseDown when input.Button <= MouseButton.Button5:
-                    Input?.Invoke(this, new(ImGuiInput.MouseDown) { MouseButton = (ImGuiMouseButton)input.Button });
-                    break;
-
-                case InputType.MouseUp when input.Button <= MouseButton.Button5:
-                    Input?.Invoke(this, new(ImGuiInput.MouseUp) { MouseButton = (ImGuiMouseButton)input.Button });
-                    break;
-
-                case InputType.MouseMove:
-                    Input?.Invoke(this, new(ImGuiInput.MouseMove) { Position = input.Position });
-                    break;
-
-                case InputType.MouseWheel:
-                    Input?.Invoke(this, new(ImGuiInput.MouseWheel) { Offset = input.Offset });
-                    break;
-
-                case InputType.KeyDown:
-                    Input?.Invoke(this, new(ImGuiInput.KeyDown) { Key = TranslateInputKeyToImGuiKey(input.Key) });
-                    Input?.Invoke(this, new(ImGuiInput.KeyDown) { Key = TranslateInputKeyToImGuiModifier(input.Key) });
-                    break;
-
-                case InputType.KeyUp:
-                    Input?.Invoke(this, new(ImGuiInput.KeyUp) { Key = TranslateInputKeyToImGuiKey(input.Key) });
-                    Input?.Invoke(this, new(ImGuiInput.KeyUp) { Key = TranslateInputKeyToImGuiModifier(input.Key) });
-                    break;
-
-                case InputType.TextInput:
-                    Input?.Invoke(this, new(ImGuiInput.TextInput) { Character = input.Character });
-                    break;
-            }
+            Input?.Invoke(this, new(ImGuiInput.MouseDown) { MouseButton = (ImGuiMouseButton)button });
         }
+    }
+
+    private void OnMouseUp(IMouse mouse, MouseButton button)
+    {
+        if (button >= MouseButton.Left && button <= MouseButton.Button5)
+        {
+            Input?.Invoke(this, new(ImGuiInput.MouseUp) { MouseButton = (ImGuiMouseButton)button });
+        }
+    }
+
+    private void OnMouseMove(IMouse mouse, Vector2 position)
+    {
+        Input?.Invoke(this, new(ImGuiInput.MouseMove) { Position = position });
+    }
+
+    private void OnMouseScroll(IMouse mouse, ScrollWheel offset)
+    {
+        Input?.Invoke(this, new(ImGuiInput.MouseWheel) { Offset = new(offset.X, offset.Y) });
+    }
+
+    private void OnKeyDown(IKeyboard keyboard, Key key, int scanCode)
+    {
+        Input?.Invoke(this, new(ImGuiInput.KeyDown) { Key = TranslateInputKeyToImGuiKey(key) });
+        Input?.Invoke(this, new(ImGuiInput.KeyDown) { Key = TranslateInputKeyToImGuiModifier(key) });
+    }
+
+    private void OnKeyUp(IKeyboard keyboard, Key key, int scanCode)
+    {
+        Input?.Invoke(this, new(ImGuiInput.KeyUp) { Key = TranslateInputKeyToImGuiKey(key) });
+        Input?.Invoke(this, new(ImGuiInput.KeyUp) { Key = TranslateInputKeyToImGuiModifier(key) });
+    }
+
+    private void OnKeyChar(IKeyboard keyboard, char c)
+    {
+        Input?.Invoke(this, new(ImGuiInput.TextInput) { Character = c });
     }
 
     private static ImGuiKey TranslateInputKeyToImGuiKey(Key key)
@@ -174,10 +198,18 @@ internal class ImGuiHandler(PlatformHandler platform) : IImGuiPlatform
     {
         return key switch
         {
-            Key.ShiftLeft or Key.ShiftRight => ImGuiKey.ModShift,
-            Key.ControlLeft or Key.ControlRight => ImGuiKey.ModCtrl,
-            Key.AltLeft or Key.AltRight => ImGuiKey.ModAlt,
-            Key.SuperLeft or Key.SuperRight => ImGuiKey.ModSuper,
+            Key.ShiftLeft or
+            Key.ShiftRight => ImGuiKey.ModShift,
+
+            Key.ControlLeft or
+            Key.ControlRight => ImGuiKey.ModCtrl,
+
+            Key.AltLeft or
+            Key.AltRight => ImGuiKey.ModAlt,
+
+            Key.SuperLeft or
+            Key.SuperRight => ImGuiKey.ModSuper,
+
             _ => ImGuiKey.None
         };
     }

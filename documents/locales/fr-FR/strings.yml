@@ -169,7 +169,7 @@ concepts.shaders.compilation.guidance.link: Premier triangle
 concepts.shaders.compilation.title: 'Compilation des shaders'
 concepts.shaders.description: 'Les déclarations C# et Slang doivent s’accorder sur l’emplacement de chaque valeur et sur son accès par le shader. Les dispositions d’entrée décrivent les attributs de sommets ; les déclarations de tampons dans les shaders décrivent les paramètres et les tableaux ; les handles identifient les ressources utilisées par le shader.'
 concepts.shaders.dispatch.description: '{dispatch} indique le nombre de groupes de threads à exécuter. L’exemple de calcul déclare {numthreads} : chaque groupe contient donc 16 × 16 threads. Pour couvrir l’image, diviser sa largeur et sa hauteur par 16, puis arrondir chaque résultat à l’entier supérieur. Une image de 17 × 19 pixels demande ainsi 2 × 2 groupes. Le shader vérifie les coordonnées de chaque thread et ignore ceux qui sont hors de l’image.'
-concepts.shaders.dispatch.details: 'La taille de groupe déclarée est disponible dans {shaderDescThreadGroupSize} et permet de calculer le nombre de groupes à transmettre à {dispatch}. Le calcul complet figure dans {computeShaderRendererCs}. Les accès ultérieurs à l’image produite doivent respecter les conditions décrites dans {link}.'
+concepts.shaders.dispatch.details: 'La taille de groupe déclarée est disponible dans {shaderDescThreadGroup} et permet de calculer le nombre de groupes à transmettre à {dispatch}. Le calcul complet figure dans {computeShaderRendererCs}. Les accès ultérieurs à l’image produite doivent respecter les conditions décrites dans {link}.'
 concepts.shaders.dispatch.details.link: Synchronisation
 concepts.shaders.dispatch.title: 'Groupes de threads'
 concepts.shaders.layout.context: 'Les {link} illustrent cette organisation avec les dimensions de l’image et deux handles de textures. Des décalages explicites indiquent le début de chaque champ. La déclaration utilise {systemRuntimeInteropServices} et {zenithNET} :'
@@ -189,8 +189,6 @@ concepts.shaders.title: Données de shaders et liaison
 concepts.synchronization.barriers.context: 'Choisir des étapes qui couvrent les accès concernés et sont prises en charge par la file. {barrierStagesAll} inclut toutes les étapes disponibles ; une sélection plus restreinte convient lorsque la dépendance ne concerne que certaines d’entre elles.'
 concepts.synchronization.barriers.description: 'Considérons deux calculs enregistrés dans le même tampon de commandes : le premier écrit des données de simulation, le second les lit. Une barrière entre les deux garantit que le second voit les écritures achevées. Pour un tampon de stockage, elle ordonne les accès sans transition de layout de texture :'
 concepts.synchronization.barriers.details: 'Le premier argument indique les étapes qui ont produit les données ; le second indique celles qui vont les utiliser. Ensemble, ils décrivent l’ordre d’exécution et la visibilité mémoire nécessaires entre les deux calculs.'
-concepts.synchronization.barriers.guidance: 'La {link} applique ce principe entre les étapes de simulation.'
-concepts.synchronization.barriers.guidance.link: simulation FluidTank
 concepts.synchronization.barriers.title: 'Barrières de pipeline'
 concepts.synchronization.dependencies.description: 'Pour chaque ressource, repérer les accès qui portent sur les mêmes données. Si l’un d’eux écrit, préserver l’ordre requis entre eux. Deux lectures ne sont pas en conflit, même si les contraintes de layout et de présentation continuent de s’appliquer. Les mises à jour CPU et la libération des ressources doivent aussi attendre que le GPU ait fini d’utiliser la mémoire concernée.'
 concepts.synchronization.dependencies.details: 'Le mécanisme dépend du lieu d’exécution des opérations :'
@@ -293,7 +291,6 @@ samples.triangle.title: Bonjour triangle
 samples.workloads.description: 'Le {link} du dépôt Zenith.NET contient ces applications et utilitaires.'
 samples.workloads.description.link: répertoire Experiments
 samples.workloads.table.cornellBox.description: 'Une scène d’intérieur interactive pour observer l’éclairage et les reflets. Nécessite la prise en charge du lancer de rayons.'
-samples.workloads.table.fluidTank.description: 'Une simulation d’eau dans un réservoir, avec une vue de la surface et une vue des particules.'
 samples.workloads.table.headings.description: 'Description'
 samples.workloads.table.headings.example: Exemple
 samples.workloads.table.inkCanvas.description: Une zone de dessin pour tracer et effacer des traits à main levée.
@@ -376,12 +373,12 @@ tutorial.pipeline.title: 'Pipeline graphique'
 tutorial.presentation.title: 'Contexte graphique et présentation'
 tutorial.project.context: 'Activez {emphasis} ({allowUnsafeBlocks}) dans les paramètres de compilation. Les appels natifs de la classe auxiliaire de fenêtre et le transfert des sommets nécessitent du code non sécurisé.'
 tutorial.project.context.emphasis: Autoriser le code non sécurisé
-tutorial.project.description: 'Créez un projet console C# nommé {firstTriangle} ciblant .NET 10.'
+tutorial.project.description: 'Créez un projet console C# nommé {firstTriangle} ciblant la dernière version de .NET.'
 tutorial.project.details: 'Ajoutez les paquets NuGet suivants au projet :'
 tutorial.project.guidance: '{zenithNET} fournit l’API commune pour le rendu et le calcul ; les trois paquets propres aux API graphiques l’implémentent. {zenithNETCompiler} compile les shaders Slang pour l’API choisie.'
 tutorial.project.title: 'Configuration du projet'
 tutorial.requirements.description: 'Vous devez disposer du {emphasis} et connaître les bases de C#. Le GPU et son pilote doivent prendre en charge les capacités graphiques suivantes selon la plateforme :'
-tutorial.requirements.description.emphasis: SDK .NET 10
+tutorial.requirements.description.emphasis: SDK .NET
 tutorial.requirements.guidance: 'Zenith.NET effectue le rendu sur une surface native fournie par l’application. Silk.NET.Windowing crée la fenêtre et traite ses événements.'
 tutorial.requirements.table.headings.graphicsSupport: 'Prise en charge graphique'
 tutorial.requirements.table.headings.platform: Plateforme

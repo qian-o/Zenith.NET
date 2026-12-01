@@ -169,7 +169,7 @@ concepts.shaders.compilation.guidance.link: 첫 번째 삼각형
 concepts.shaders.compilation.title: '셰이더 컴파일'
 concepts.shaders.description: 'C#과 Slang의 선언은 각 값의 위치와 셰이더의 접근 방식이 일치해야 합니다. 정점 입력 레이아웃은 정점 속성을 기술하고, 셰이더의 버퍼 선언은 매개변수와 배열을 기술하며, 리소스 핸들은 셰이더가 사용할 리소스를 가리킵니다.'
 concepts.shaders.dispatch.description: '{dispatch}는 실행할 스레드 그룹 수를 지정합니다. 컴퓨트 예제는 {numthreads}를 선언하므로 한 그룹은 16 × 16개 스레드로 구성됩니다. 이미지 전체를 처리하려면 너비와 높이를 각각 16으로 나누고 올림합니다. 예를 들어 17 × 19 이미지는 2 × 2개 그룹이 필요합니다. 셰이더는 각 스레드의 좌표를 확인하고 이미지 범위 밖이면 처리를 건너뜁니다.'
-concepts.shaders.dispatch.details: '선언한 그룹 크기는 {shaderDescThreadGroupSize}에서 확인할 수 있으며, 이 값으로 {dispatch}에 전달할 그룹 수를 계산합니다. 전체 계산은 {computeShaderRendererCs}에 있습니다. 디스패치 이후 결과 이미지에 접근할 때는 {link} 문서의 요구 사항을 따릅니다.'
+concepts.shaders.dispatch.details: '선언한 그룹 크기는 {shaderDescThreadGroup}에서 확인할 수 있으며, 이 값으로 {dispatch}에 전달할 그룹 수를 계산합니다. 전체 계산은 {computeShaderRendererCs}에 있습니다. 디스패치 이후 결과 이미지에 접근할 때는 {link} 문서의 요구 사항을 따릅니다.'
 concepts.shaders.dispatch.details.link: 동기화
 concepts.shaders.dispatch.title: '스레드 그룹'
 concepts.shaders.layout.context: '{link}는 이미지 크기와 텍스처 핸들 두 개로 이 구성을 보여 줍니다. 명시적 오프셋으로 각 필드의 시작 위치를 지정합니다. 다음 선언에는 {systemRuntimeInteropServices}와 {zenithNET} 네임스페이스를 사용합니다.'
@@ -189,8 +189,6 @@ concepts.shaders.title: 셰이더 데이터 및 바인딩
 concepts.synchronization.barriers.context: '관련 접근을 포함하고 큐에서 지원하는 단계를 선택합니다. {barrierStagesAll}은 지원되는 모든 단계를 포함합니다. 의존성이 일부 단계에만 관련된다면 해당 단계만 선택합니다.'
 concepts.synchronization.barriers.description: '같은 명령 버퍼에 두 컴퓨트 디스패치를 기록한다고 가정합니다. 첫 번째는 시뮬레이션 데이터를 쓰고 두 번째는 이를 읽습니다. 두 번째가 완료된 쓰기를 볼 수 있도록 디스패치 사이에 배리어를 둡니다. 스토리지 버퍼라면 텍스처 레이아웃을 전환하지 않고 다음과 같이 접근 순서를 정할 수 있습니다.'
 concepts.synchronization.barriers.details: '첫 번째 인수는 데이터를 만든 단계를, 두 번째는 데이터를 사용할 단계를 지정합니다. 두 인수는 디스패치 사이에 필요한 실행 순서와 메모리 가시성을 기술합니다.'
-concepts.synchronization.barriers.guidance: '{link}은 시뮬레이션 단계 사이에 이 패턴을 적용합니다.'
-concepts.synchronization.barriers.guidance.link: FluidTank 시뮬레이션
 concepts.synchronization.barriers.title: '파이프라인 배리어'
 concepts.synchronization.dependencies.description: '각 리소스에서 같은 데이터를 다루는 접근을 확인합니다. 어느 한쪽이라도 쓰기라면 필요한 순서를 지켜야 합니다. 읽기끼리는 충돌하지 않지만 텍스처 레이아웃과 화면 표시 요구 사항은 여전히 적용됩니다. CPU가 데이터를 갱신하거나 리소스를 해제할 때도 GPU가 해당 저장 공간을 다 쓸 때까지 기다려야 합니다.'
 concepts.synchronization.dependencies.details: '작업이 실행되는 위치에 따라 적절한 수단을 선택합니다.'
@@ -293,7 +291,6 @@ samples.triangle.title: Hello Triangle
 samples.workloads.description: 'Zenith.NET 저장소의 {link}에는 다음 애플리케이션과 도구가 있습니다.'
 samples.workloads.description.link: Experiments 디렉터리
 samples.workloads.table.cornellBox.description: '조명과 반사를 살펴볼 수 있는 인터랙티브 실내 장면입니다. 레이 트레이싱 지원이 필요합니다.'
-samples.workloads.table.fluidTank.description: '수면 또는 입자 형태로 볼 수 있는 수조 속 물 시뮬레이션입니다.'
 samples.workloads.table.headings.description: '설명'
 samples.workloads.table.headings.example: 예제
 samples.workloads.table.inkCanvas.description: '자유롭게 선을 그리고 지울 수 있는 캔버스입니다.'
@@ -376,12 +373,12 @@ tutorial.pipeline.title: '그래픽스 파이프라인'
 tutorial.presentation.title: '그래픽스 컨텍스트와 표시'
 tutorial.project.context: '프로젝트 빌드 설정에서 {emphasis}({allowUnsafeBlocks})를 켭니다. 창 보조 클래스의 네이티브 호출과 정점 업로드에는 unsafe 코드가 필요합니다.'
 tutorial.project.context.emphasis: 안전하지 않은 코드 허용
-tutorial.project.description: '.NET 10을 대상으로 하는 {firstTriangle} C# 콘솔 프로젝트를 만듭니다.'
+tutorial.project.description: '최신 .NET 버전을 대상으로 하는 {firstTriangle} C# 콘솔 프로젝트를 만듭니다.'
 tutorial.project.details: '다음 NuGet 패키지를 프로젝트에 추가합니다.'
 tutorial.project.guidance: '{zenithNET}은 그래픽스와 컴퓨트를 위한 공통 API를 제공하고, 그래픽스 API별 패키지 세 개가 이를 구현합니다. {zenithNETCompiler}는 선택한 API에 맞게 Slang 셰이더를 컴파일합니다.'
 tutorial.project.title: '프로젝트 준비'
 tutorial.requirements.description: '{emphasis}와 기본 C# 지식이 필요합니다. GPU와 드라이버는 플랫폼에 맞는 다음 그래픽스 기능을 지원해야 합니다.'
-tutorial.requirements.description.emphasis: .NET 10 SDK
+tutorial.requirements.description.emphasis: .NET SDK
 tutorial.requirements.guidance: 'Zenith.NET은 애플리케이션이 제공하는 네이티브 서피스에 렌더링합니다. Silk.NET.Windowing은 창을 만들고 이벤트를 처리합니다.'
 tutorial.requirements.table.headings.graphicsSupport: '그래픽스 지원 조건'
 tutorial.requirements.table.headings.platform: 플랫폼
