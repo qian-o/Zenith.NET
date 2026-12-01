@@ -9,9 +9,6 @@ internal unsafe class FSRVendor : Vendor
     private readonly nint device;
     private readonly FSRVkDeviceContext deviceContext;
 
-    private ComputePipeline? preparePipeline;
-    private ComputePipeline? composePipeline;
-
     public FSRVendor(GraphicsContext context) : base(context)
     {
         switch (context.GraphicsApi)
@@ -36,9 +33,9 @@ internal unsafe class FSRVendor : Vendor
 
     public override bool FrameGenerationSupported { get; }
 
-    public ComputePipeline PreparePipeline => preparePipeline ??= UpscalingBridge.CreatePipeline(Context, UpscalingBridge.RayReconstructionPrepareCS(Context.GraphicsApi));
+    public ComputePipeline PreparePipeline => field ??= UpscalingBridge.CreatePipeline(Context, UpscalingBridge.RayReconstructionPrepareCS(Context.GraphicsApi));
 
-    public ComputePipeline ComposePipeline => composePipeline ??= UpscalingBridge.CreatePipeline(Context, UpscalingBridge.RayReconstructionComposeCS(Context.GraphicsApi));
+    public ComputePipeline ComposePipeline => field ??= UpscalingBridge.CreatePipeline(Context, UpscalingBridge.RayReconstructionComposeCS(Context.GraphicsApi));
 
     public override SuperResolution CreateSuperResolution(SuperResolutionDesc desc)
     {
@@ -168,8 +165,8 @@ internal unsafe class FSRVendor : Vendor
 
     protected override void Destroy()
     {
-        composePipeline?.Dispose();
-        preparePipeline?.Dispose();
+        ComposePipeline.Dispose();
+        PreparePipeline.Dispose();
     }
 
     private bool IsSupported(ulong createDescType)

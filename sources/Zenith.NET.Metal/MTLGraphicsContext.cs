@@ -111,14 +111,23 @@ internal class MTLGraphicsContext(bool useValidationLayer) : GraphicsContext(Gra
 
     protected override Texture CreateTextureImpl(TextureDesc desc, NativeTextureType nativeTextureType, nint nativeTexture)
     {
-        using MTLTextureDescriptor descriptor = MTLTexture.Descriptor(desc);
-
-        return new MTLTexture(this, desc, nativeTextureType switch
+        MtlTexture texture = default;
+        switch (nativeTextureType)
         {
-            NativeTextureType.MTLSharedTextureHandle => Device.MakeSharedTexture(new MTLSharedTextureHandle(nativeTexture)),
-            NativeTextureType.IOSurfaceRef => Device.MakeTexture(descriptor, nativeTexture, 0),
-            _ => default
-        });
+            case NativeTextureType.MTLSharedTextureHandle:
+                texture = Device.MakeSharedTexture(new MTLSharedTextureHandle(nativeTexture));
+                break;
+
+            case NativeTextureType.IOSurfaceRef:
+                {
+                    using MTLTextureDescriptor descriptor = MTLTexture.Descriptor(desc);
+
+                    texture = Device.MakeTexture(descriptor, nativeTexture, 0);
+                }
+                break;
+        }
+
+        return new MTLTexture(this, desc, texture);
     }
 
     protected override TextureView CreateTextureViewImpl(TextureViewDesc desc)
