@@ -42,9 +42,11 @@ internal enum MaterialId : uint
 
     ReflectingWater = 19,
 
-    LanternCore = 20,
+    CrystalUplight = 20,
 
     WarmAccentStrip = 21,
 
-    FlutedLimestone = 22
+    FlutedLimestone = 22,
+
+    CofferLight = 23
 }

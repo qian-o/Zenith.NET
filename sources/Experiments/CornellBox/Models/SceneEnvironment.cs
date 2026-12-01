@@ -86,7 +86,7 @@ internal struct SceneEnvironment
                 SkyHorizonColor = new(0.88f, 0.36f, 0.13f),
                 StarIntensity = 0.08f,
                 CeilingLightRadiance = new(18.5f, 15.6f, 11.2f),
-                NightLightIntensity = 0.68f,
+                NightLightIntensity = 0.48f,
                 ElapsedSeconds = elapsedSeconds,
                 SunAtmosphereFactor = 0.42f,
                 Exposure = 0.96f,
@@ -95,19 +95,19 @@ internal struct SceneEnvironment
 
             AtmospherePreset.Night => new()
             {
-                KeyLightDirection = Vector3.Normalize(new(0.376f, 0.118f, 0.919f)),
+                KeyLightDirection = Vector3.Normalize(new(0.380f, 0.200f, 0.903f)),
                 KeyLightCosRadius = 0.99968f,
-                KeyLightIrradiance = new(0.48f, 0.68f, 1.08f),
+                KeyLightIrradiance = new(0.56f, 0.82f, 1.34f),
                 SoftKeyCosRadius = 0.99935f,
-                SkyZenithColor = new(0.0045f, 0.0088f, 0.024f),
+                SkyZenithColor = new(0.0075f, 0.015f, 0.042f),
                 CloudCoverage = 0.22f,
-                SkyHorizonColor = new(0.016f, 0.030f, 0.064f),
+                SkyHorizonColor = new(0.024f, 0.044f, 0.095f),
                 StarIntensity = 1.0f,
                 CeilingLightRadiance = new(15.0f, 12.2f, 8.6f),
                 NightLightIntensity = 1.0f,
                 ElapsedSeconds = elapsedSeconds,
                 SunAtmosphereFactor = 0.0f,
-                Exposure = 1.15f,
+                Exposure = 1.16f,
                 EnvironmentFlags = flags | FlagIsLunarDisk
             },
 

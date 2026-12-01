@@ -254,7 +254,8 @@ void UpdateProbesCS(uint3 groupId: SV_GroupID, uint3 localId: SV_GroupThreadID)
             else
             {
                 bool isAnalyticalLight = hit.MaterialId == CeilingLightMaterialId ||
-                                         hit.MaterialId == LanternCoreMaterialId ||
+                                         hit.MaterialId == CrystalUplightMaterialId ||
+                                         hit.MaterialId == CofferLightMaterialId ||
                                          hit.MaterialId == RecessedStripMaterialId;
                 float3 emission = isAnalyticalLight
                                       ? 0.0

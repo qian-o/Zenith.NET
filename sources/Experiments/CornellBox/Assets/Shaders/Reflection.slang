@@ -372,7 +372,7 @@ void TraceReflectionCS(uint3 dispatchThreadId: SV_DispatchThreadID)
 
     if (traceRoughness > 0.06)
     {
-        float maxPeak = lerp(96.0, 28.0, saturate((traceRoughness - 0.06) * 2.5));
+        float maxPeak = lerp(64.0, 22.0, saturate((traceRoughness - 0.06) * 2.8));
         float peak = max(tracedRadiance.r, max(tracedRadiance.g, tracedRadiance.b));
         if (peak > maxPeak)
         {
@@ -466,7 +466,7 @@ void TraceReflectionCS(uint3 dispatchThreadId: SV_DispatchThreadID)
             }
             else if (materialId == WaterMaterialId && !reflection.Environment.IsPaused)
             {
-                maxHist = min(maxHist, 4.5);
+                maxHist = min(maxHist, 2.0);
             }
 
             maxHist = min(maxHist, lerp(16.0, 3.0, saturate(prevMeta.y * 1.5)));
@@ -474,7 +474,11 @@ void TraceReflectionCS(uint3 dispatchThreadId: SV_DispatchThreadID)
 
             histLen = min(prevMeta.x + 1.0, maxHist);
             float alpha = 1.0 / histLen;
-            accumRadiance = lerp(prevHist.rgb, tracedRadiance, alpha);
+            float karisK = 0.16 * saturate((traceRoughness - 0.06) * 5.0);
+            float3 prevMapped = prevHist.rgb / (1.0 + karisK * Luminance(prevHist.rgb));
+            float3 currMapped = tracedRadiance / (1.0 + karisK * Luminance(tracedRadiance));
+            float3 blendedMapped = lerp(prevMapped, currMapped, alpha);
+            accumRadiance = blendedMapped / max(1.0 - karisK * Luminance(blendedMapped), 1e-4);
             accumHitDist = lerp(prevHist.a, hitDist, alpha);
         }
     }
@@ -541,10 +545,11 @@ void FilterReflectionCS(uint3 dispatchThreadId: SV_DispatchThreadID)
     }
 
     float histLen = reflection.PreviousHistoryMetadata.Load(int3(pixel, 0)).x;
-    float2 uv = (float2(pixel) + 0.5) / float2(reflection.Width, reflection.Height);
+    float2 renderSize = float2(reflection.Width, reflection.Height);
+    float2 uv = (float2(pixel) + 0.5) / renderSize;
     float3 rayDir = GetCameraRayDirection(uv, reflection.InverseJitteredViewProjection, reflection.CameraPosition);
-    float slopeFactor = clamp(1.0 / max(abs(dot(centerNormal, rayDir)), 0.16), 1.0, 5.0);
-    float depthScale = max(centerDepth * 0.012 * slopeFactor * float(step), 1.0);
+    float centerNdotR = dot(centerNormal, rayDir);
+    float depthScale = max(1.4 + centerDepth * 0.0035 * float(step), 1.0);
     float centerLogLuma = log2(1.0 + max(Luminance(centerValue.rgb), 0.0));
     float lumaPhi = lerp(18.0, 6.5, saturate((histLen - 6.0) / 10.0));
 
@@ -595,13 +600,18 @@ void FilterReflectionCS(uint3 dispatchThreadId: SV_DispatchThreadID)
                 continue;
             }
 
+            float2 sampleUv = (float2(samplePixel) + 0.5) / renderSize;
+            float3 sampleRayDir =
+                GetCameraRayDirection(sampleUv, reflection.InverseJitteredViewProjection, reflection.CameraPosition);
+            float planeDiff = abs(sampleDepth * dot(centerNormal, sampleRayDir) - centerDepth * centerNdotR);
+            float geomDiff = max(planeDiff, abs(sampleDepth - centerDepth) * 0.12);
             float nd = saturate(dot(centerNormal, sampleNormal));
             float nd2 = nd * nd;
             float nd4 = nd2 * nd2;
             float nd8 = nd4 * nd4;
             float nd16 = nd8 * nd8;
             float wNormal = nd16 * nd16;
-            float wDepth = exp(-abs(sampleDepth - centerDepth) / depthScale);
+            float wDepth = exp(-geomDiff / depthScale);
             float wRough = exp(-abs(sampleTraceRough - traceRoughness) * 14.0);
 
             float4 sampleVal = reflection.FilterInput.Load(int3(samplePixel, 0));

@@ -124,7 +124,7 @@ struct ShadowConstants
 
 ConstantBuffer<ShadowConstants> shadow;
 
-float TraceAO(float3 origin, float3 normal, float u1, float u2, float uRange)
+float TraceAO(float3 origin, float3 normal, float u1, float u2)
 {
     float phi = TwoPI * u1;
     float sinTheta = sqrt(u2);
@@ -139,32 +139,47 @@ float TraceAO(float3 origin, float3 normal, float u1, float u2, float uRange)
     ray.Origin = origin;
     ray.Direction = dir;
     ray.TMin = RayMinDistance;
-    ray.TMax = AoRadius * lerp(0.08, 1.0, uRange * uRange);
+    ray.TMax = AoRadius;
 
-    RayQuery<RAY_FLAG_FORCE_OPAQUE | RAY_FLAG_ACCEPT_FIRST_HIT_AND_END_SEARCH | RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES>
-        query;
+    RayQuery<RAY_FLAG_FORCE_OPAQUE | RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES> query;
     query.TraceRayInline(shadow.Scene, RAY_FLAG_NONE, RayMaskOpaque, ray);
     query.Proceed();
 
-    return query.CommittedStatus() == COMMITTED_NOTHING ? 1.0 : 0.0;
+    if (query.CommittedStatus() == COMMITTED_NOTHING)
+    {
+        return 1.0;
+    }
+
+    return sqrt(saturate((query.CommittedRayT() / AoRadius - 0.05) / 0.95));
 }
 
-float TraceLanternSoftVis(uint lanternIdx, float3 shadowOrigin, float u, float v)
+float TraceNightLightSoftVis(uint lightIdx, float3 shadowOrigin, float u, float v)
 {
-    float3 toCenter = NightLanternPositions[lanternIdx] - shadowOrigin;
-    float3 lightT;
-    float3 lightB;
-    BuildOrthonormalBasis(normalize(toCenter), lightT, lightB);
-    float r = 7.5 * sqrt(u);
+    float3 lightPos = NightLightPosAndRange[lightIdx].xyz;
+    float radius = NightLightFluxAndRadius[lightIdx].w;
+    float4 shape = NightLightShapeAndTrim[lightIdx];
+    float r = radius * sqrt(u);
     float a = TwoPI * v;
-    float3 sampleTarget = NightLanternPositions[lanternIdx] + (lightT * cos(a) + lightB * sin(a)) * r;
+
+    float3 sampleTarget;
+    if (shape.x > 0.5)
+    {
+        sampleTarget = lightPos + float3(cos(a) * r, 0.0, sin(a) * r);
+    }
+    else
+    {
+        float3 toCenter = lightPos - shadowOrigin;
+        float3 lightT;
+        float3 lightB;
+        BuildOrthonormalBasis(normalize(toCenter), lightT, lightB);
+        sampleTarget = lightPos + (lightT * cos(a) + lightB * sin(a)) * r;
+    }
+
     float3 toSample = sampleTarget - shadowOrigin;
     float sampleDist = length(toSample);
     float3 sampleDir = toSample / max(sampleDist, 1e-4);
 
-    return TraceVisibilityRay(shadow.Scene, shadowOrigin, sampleDir, sampleDist - GetLanternShadowTrim(sampleDir))
-               ? 1.0
-               : 0.0;
+    return TraceVisibilityRay(shadow.Scene, shadowOrigin, sampleDir, sampleDist - shape.z) ? 1.0 : 0.0;
 }
 
 float TraceWaterFloorSunVis(float3 worldPos, float3 normal, float3 viewDir, float3 keyDir, float u, float v,
@@ -293,21 +308,21 @@ void TraceShadowCS(uint3 dispatchThreadId: SV_DispatchThreadID)
         }
     }
 
-    float ao = TraceAO(shadowOrigin, normal, frac(u + 0.5), frac(v + 0.5), uRange);
+    float ao = TraceAO(shadowOrigin, normal, frac(u + 0.5), frac(v + 0.5));
 
     float nightVis = 1.0;
     if (shadow.NightLightIntensity > 0.001)
     {
-        float scores[NightLanternCount];
+        float scores[NightLightCount];
         int bestIdx = -1;
         float bestScore = 0.0;
         float totalScore = 0.0;
-        for (uint i = 0u; i < NightLanternCount; i++)
+        for (uint i = 0u; i < NightLightCount; i++)
         {
             float3 L;
             float dist;
-            float att = ComputeLanternAttenuation(worldPos, NightLanternPositions[i], L, dist);
-            float s = att > 0.0 ? att * saturate(dot(normal, L)) : 0.0;
+            float att = ComputeNightLightAttenuation(i, worldPos, L, dist);
+            float s = att > 0.0 ? att * Luminance(NightLightFluxAndRadius[i].xyz) * saturate(dot(normal, L)) : 0.0;
             scores[i] = s;
             totalScore += s;
             if (s > bestScore)
@@ -319,14 +334,14 @@ void TraceShadowCS(uint3 dispatchThreadId: SV_DispatchThreadID)
 
         if (bestIdx >= 0 && totalScore > 1e-9)
         {
-            float visBest = TraceLanternSoftVis(uint(bestIdx), shadowOrigin, u, v);
+            float visBest = TraceNightLightSoftVis(uint(bestIdx), shadowOrigin, u, v);
             float restScore = max(totalScore - bestScore, 0.0);
             if (restScore > bestScore * 0.01)
             {
                 float threshold = uRange * restScore;
                 float accum = 0.0;
                 uint secondIdx = uint(bestIdx);
-                for (uint i = 0u; i < NightLanternCount; i++)
+                for (uint i = 0u; i < NightLightCount; i++)
                 {
                     if (int(i) == bestIdx || scores[i] <= 0.0)
                     {
@@ -341,7 +356,7 @@ void TraceShadowCS(uint3 dispatchThreadId: SV_DispatchThreadID)
                     }
                 }
 
-                float visRest = TraceLanternSoftVis(secondIdx, shadowOrigin, frac(u + 0.37), frac(v + 0.61));
+                float visRest = TraceNightLightSoftVis(secondIdx, shadowOrigin, frac(u + 0.37), frac(v + 0.61));
                 nightVis = (bestScore * visBest + restScore * visRest) / totalScore;
             }
             else
@@ -411,17 +426,23 @@ void TraceShadowCS(uint3 dispatchThreadId: SV_DispatchThreadID)
                     lightHistoryLen = min(lightHistoryLen, 4.0);
                 }
 
-                float areaHistoryLen = isWater ? min(lightHistoryLen, 12.0) : geoHistoryLen;
+                float areaHistoryLen = isWater ? min(lightHistoryLen, 5.0) : geoHistoryLen;
                 if (isWater && !resetLight && (prevHist.g > 0.98 || prevHist.g < 0.02) &&
                     abs(currentSignal.g - prevHist.g) > 0.80)
                 {
                     areaHistoryLen = min(areaHistoryLen, 4.0);
                 }
 
+                float nightHistoryLen = lightHistoryLen;
+                if (!resetLight && (prevHist.a > 0.96 || prevHist.a < 0.04) && abs(currentSignal.a - prevHist.a) > 0.75)
+                {
+                    nightHistoryLen = min(nightHistoryLen, 4.0);
+                }
+
                 accumSignal.r = resetLight ? currentSignal.r : lerp(prevHist.r, currentSignal.r, 1.0 / lightHistoryLen);
                 accumSignal.g = lerp(prevHist.g, currentSignal.g, 1.0 / areaHistoryLen);
                 accumSignal.b = lerp(prevHist.b, currentSignal.b, 1.0 / geoHistoryLen);
-                accumSignal.a = resetLight ? currentSignal.a : lerp(prevHist.a, currentSignal.a, 1.0 / lightHistoryLen);
+                accumSignal.a = resetLight ? currentSignal.a : lerp(prevHist.a, currentSignal.a, 1.0 / nightHistoryLen);
             }
         }
     }
@@ -457,9 +478,10 @@ void FilterShadowCS(uint3 dispatchThreadId: SV_DispatchThreadID)
     float geoHist = histLens.x;
     float lightHist = histLens.y;
 
-    float2 uv = (float2(pixel) + 0.5) / float2(shadow.Width, shadow.Height);
+    float2 renderSize = float2(shadow.Width, shadow.Height);
+    float2 uv = (float2(pixel) + 0.5) / renderSize;
     float3 rayDir = GetCameraRayDirection(uv, shadow.InverseJitteredViewProjection, shadow.CameraPosition);
-    float slopeFactor = clamp(1.0 / max(abs(dot(centerNormal, rayDir)), 0.16), 1.0, 5.0);
+    float centerNdotR = dot(centerNormal, rayDir);
 
     int step = int(shadow.StepSize);
     float step4WeightGeo = step == 4 ? (1.0 - smoothstep(4.0, 12.0, geoHist)) : 1.0;
@@ -472,9 +494,9 @@ void FilterShadowCS(uint3 dispatchThreadId: SV_DispatchThreadID)
     }
 
     int2 maxPixel = int2(shadow.Width - 1u, shadow.Height - 1u);
-    float baseDepthScale = centerDepth * 0.010 * slopeFactor * float(step);
-    float geoDepthScale = max(baseDepthScale * (geoHist < 6.0 ? 2.2 : 1.0), 0.75);
-    float lightDepthScale = max(baseDepthScale * (lightHist < 6.0 ? 2.5 : 1.0), 0.75);
+    float basePlaneScale = 1.4 + centerDepth * 0.0032 * float(step);
+    float geoDepthScale = max(basePlaneScale * (geoHist < 6.0 ? 1.8 : 1.0), 0.85);
+    float lightDepthScale = max(basePlaneScale * (lightHist < 6.0 ? 2.0 : 1.0), 0.85);
 
     float sumArea = centerValue.g;
     float sumWeightArea = 1.0;
@@ -507,7 +529,11 @@ void FilterShadowCS(uint3 dispatchThreadId: SV_DispatchThreadID)
             }
 
             float3 sampleNormal = normalize(shadow.NormalAndRoughness.Load(int3(samplePixel, 0)).xyz);
-            float depthDiff = abs(sampleDepth - centerDepth);
+            float2 sampleUv = (float2(samplePixel) + 0.5) / renderSize;
+            float3 sampleRayDir =
+                GetCameraRayDirection(sampleUv, shadow.InverseJitteredViewProjection, shadow.CameraPosition);
+            float planeDiff = abs(sampleDepth * dot(centerNormal, sampleRayDir) - centerDepth * centerNdotR);
+            float geomDiff = max(planeDiff, abs(sampleDepth - centerDepth) * 0.12);
             float nd = saturate(dot(centerNormal, sampleNormal));
             float nd2 = nd * nd;
             float nd4 = nd2 * nd2;
@@ -517,7 +543,7 @@ void FilterShadowCS(uint3 dispatchThreadId: SV_DispatchThreadID)
             float4 sampleValue = shadow.FilterInput.Load(int3(samplePixel, 0));
 
             float wNormalGeo = geoHist < 6.0 ? (nd8 * nd4) : (nd16 * nd16);
-            float wGeo = wKernel * exp(-depthDiff / geoDepthScale) * wNormalGeo * step4WeightGeo;
+            float wGeo = wKernel * exp(-geomDiff / geoDepthScale) * wNormalGeo * step4WeightGeo;
             if (wGeo > 1e-4)
             {
                 sumAo += sampleValue.b * wGeo;
@@ -525,7 +551,7 @@ void FilterShadowCS(uint3 dispatchThreadId: SV_DispatchThreadID)
             }
 
             float wNormalLight = lightHist < 6.0 ? (nd4 * nd2) : (nd16 * nd16);
-            float wLight = wKernel * exp(-depthDiff / lightDepthScale) * wNormalLight * step4WeightLight;
+            float wLight = wKernel * exp(-geomDiff / lightDepthScale) * wNormalLight * step4WeightLight;
             if (wLight > 1e-4)
             {
                 sumLight += sampleValue.ra * wLight;

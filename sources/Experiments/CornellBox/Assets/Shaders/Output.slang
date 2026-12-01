@@ -261,10 +261,33 @@ float4 ToneMappingFS(FullscreenVSOutput input) : SV_TARGET
     float3 hdr = max(output.PrimaryTexture.Load(int3(pixel, 0)).rgb, 0.0) * exposure;
 
     float3 bloomColor = max(output.SecondaryTexture.SampleLevel(output.LinearSampler, input.UV, 0).rgb, 0.0);
-    hdr += bloomColor * (bloomIntensity * exposure);
-
-    float3 srgbColor = LinearToSrgb(AcesFilm(hdr));
+    float3 bloomTerm = bloomColor * (bloomIntensity * exposure);
     bool outputLuminance = (output.Flags & FlagOutputLuminance) != 0u;
+
+    int2 ip = int2(pixel);
+    int2 maxPixel = int2(int(output.Width) - 1, int(output.Height) - 1);
+    float3 c = AcesFilm(hdr + bloomTerm);
+    float3 cN = AcesFilm(
+        max(output.PrimaryTexture.Load(int3(clamp(ip + int2(0, -1), int2(0, 0), maxPixel), 0)).rgb, 0.0) * exposure +
+        bloomTerm);
+    float3 cS = AcesFilm(
+        max(output.PrimaryTexture.Load(int3(clamp(ip + int2(0, 1), int2(0, 0), maxPixel), 0)).rgb, 0.0) * exposure +
+        bloomTerm);
+    float3 cW = AcesFilm(
+        max(output.PrimaryTexture.Load(int3(clamp(ip + int2(-1, 0), int2(0, 0), maxPixel), 0)).rgb, 0.0) * exposure +
+        bloomTerm);
+    float3 cE = AcesFilm(
+        max(output.PrimaryTexture.Load(int3(clamp(ip + int2(1, 0), int2(0, 0), maxPixel), 0)).rgb, 0.0) * exposure +
+        bloomTerm);
+
+    float3 minRgb = min(c, min(min(cN, cS), min(cW, cE)));
+    float3 maxRgb = max(c, max(max(cN, cS), max(cW, cE)));
+    float3 casAmp = sqrt(saturate(min(minRgb, 1.0 - maxRgb) / max(maxRgb, 1e-4)));
+    float casStrength = outputLuminance ? 0.06 : 0.13;
+    float3 casWeight = -casAmp * casStrength;
+    float3 resolvedLinear =
+        clamp((c + (cN + cS + cW + cE) * casWeight) / max(1.0 + 4.0 * casWeight, 0.25), minRgb, maxRgb);
+    float3 srgbColor = LinearToSrgb(resolvedLinear);
     if (!outputLuminance)
     {
         srgbColor = ApplyTriangularDither(srgbColor, pixel, output.Width, output.FrameIndex);
