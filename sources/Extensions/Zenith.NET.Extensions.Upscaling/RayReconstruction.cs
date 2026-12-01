@@ -76,6 +76,8 @@ public abstract class RayReconstruction : GraphicsResource
 
         public readonly PixelFormat Exposure = args.Exposure?.Desc.Format ?? default;
 
+        public readonly bool OutputResolutionMotionVectors = UpscalingHelper.IsOutputResolutionMotionVectors(args.Depth, args.MotionVectors);
+
         public readonly bool DepthReversed = UpscalingHelper.IsDepthReversed(args.Projection);
 
         public readonly bool DepthInfinite = UpscalingHelper.IsDepthInfinite(args.Projection);
@@ -93,6 +95,7 @@ public abstract class RayReconstruction : GraphicsResource
                    && ReactiveMask == other.ReactiveMask
                    && TransparencyOverlay == other.TransparencyOverlay
                    && Exposure == other.Exposure
+                   && OutputResolutionMotionVectors == other.OutputResolutionMotionVectors
                    && DepthReversed == other.DepthReversed
                    && DepthInfinite == other.DepthInfinite;
         }

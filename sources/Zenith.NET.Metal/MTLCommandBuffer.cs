@@ -495,14 +495,12 @@ internal unsafe class MTLCommandBuffer : CommandBuffer
     {
         using NSString @string = new(label);
 
-        Render.PushDebugGroup(@string);
-        Compute.PushDebugGroup(@string);
+        CommandBuffer.PushDebugGroup(@string);
     }
 
     protected override void EndDebugEventImpl()
     {
-        Render.PopDebugGroup();
-        Compute.PopDebugGroup();
+        CommandBuffer.PopDebugGroup();
     }
 
     protected override void InsertDebugMarkerImpl(string label)
