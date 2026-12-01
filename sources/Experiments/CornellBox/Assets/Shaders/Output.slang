@@ -252,38 +252,41 @@ FullscreenVSOutput FullscreenVS(uint vertexId: SV_VertexID)
     return result;
 }
 
+float3 SampleBloomTap(float2 uv)
+{
+    return max(output.SecondaryTexture.SampleLevel(output.LinearSampler, uv, 0).rgb, 0.0);
+}
+
+float3 ToneMapPrimaryTexel(int2 texel, int2 maxPixel, float exposure, float3 bloomTerm)
+{
+    int2 clamped = clamp(texel, int2(0, 0), maxPixel);
+    float3 hdr = max(output.PrimaryTexture.Load(int3(clamped, 0)).rgb, 0.0) * exposure;
+
+    return AcesFilm(hdr + bloomTerm);
+}
+
 [shader("fragment")]
 float4 ToneMappingFS(FullscreenVSOutput input) : SV_TARGET
 {
     uint2 pixel = uint2(input.Position.xy);
     float exposure = output.ParameterA;
     float bloomIntensity = output.ParameterB;
-    float3 hdr = max(output.PrimaryTexture.Load(int3(pixel, 0)).rgb, 0.0) * exposure;
 
     float2 bloomOffset = float2(0.35, 0.35) / max(float2(output.Width, output.Height) * 0.5, float2(1.0, 1.0));
-    float3 bloomColor =
-        0.25 * (max(output.SecondaryTexture.SampleLevel(output.LinearSampler, input.UV + float2(-bloomOffset.x, -bloomOffset.y), 0).rgb, 0.0) +
-                max(output.SecondaryTexture.SampleLevel(output.LinearSampler, input.UV + float2(bloomOffset.x, -bloomOffset.y), 0).rgb, 0.0) +
-                max(output.SecondaryTexture.SampleLevel(output.LinearSampler, input.UV + float2(-bloomOffset.x, bloomOffset.y), 0).rgb, 0.0) +
-                max(output.SecondaryTexture.SampleLevel(output.LinearSampler, input.UV + float2(bloomOffset.x, bloomOffset.y), 0).rgb, 0.0));
+    float3 bloomColor = 0.25 * (SampleBloomTap(input.UV + float2(-bloomOffset.x, -bloomOffset.y)) +
+                                SampleBloomTap(input.UV + float2(bloomOffset.x, -bloomOffset.y)) +
+                                SampleBloomTap(input.UV + float2(-bloomOffset.x, bloomOffset.y)) +
+                                SampleBloomTap(input.UV + float2(bloomOffset.x, bloomOffset.y)));
     float3 bloomTerm = bloomColor * (bloomIntensity * exposure);
     bool outputLuminance = (output.Flags & FlagOutputLuminance) != 0u;
 
     int2 ip = int2(pixel);
     int2 maxPixel = int2(int(output.Width) - 1, int(output.Height) - 1);
-    float3 c = AcesFilm(hdr + bloomTerm);
-    float3 cN = AcesFilm(
-        max(output.PrimaryTexture.Load(int3(clamp(ip + int2(0, -1), int2(0, 0), maxPixel), 0)).rgb, 0.0) * exposure +
-        bloomTerm);
-    float3 cS = AcesFilm(
-        max(output.PrimaryTexture.Load(int3(clamp(ip + int2(0, 1), int2(0, 0), maxPixel), 0)).rgb, 0.0) * exposure +
-        bloomTerm);
-    float3 cW = AcesFilm(
-        max(output.PrimaryTexture.Load(int3(clamp(ip + int2(-1, 0), int2(0, 0), maxPixel), 0)).rgb, 0.0) * exposure +
-        bloomTerm);
-    float3 cE = AcesFilm(
-        max(output.PrimaryTexture.Load(int3(clamp(ip + int2(1, 0), int2(0, 0), maxPixel), 0)).rgb, 0.0) * exposure +
-        bloomTerm);
+    float3 c = ToneMapPrimaryTexel(ip, maxPixel, exposure, bloomTerm);
+    float3 cN = ToneMapPrimaryTexel(ip + int2(0, -1), maxPixel, exposure, bloomTerm);
+    float3 cS = ToneMapPrimaryTexel(ip + int2(0, 1), maxPixel, exposure, bloomTerm);
+    float3 cW = ToneMapPrimaryTexel(ip + int2(-1, 0), maxPixel, exposure, bloomTerm);
+    float3 cE = ToneMapPrimaryTexel(ip + int2(1, 0), maxPixel, exposure, bloomTerm);
 
     float3 minRgb = min(c, min(min(cN, cS), min(cW, cE)));
     float3 maxRgb = max(c, max(max(cN, cS), max(cW, cE)));

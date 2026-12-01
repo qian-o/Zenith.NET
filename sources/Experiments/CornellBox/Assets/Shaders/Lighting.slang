@@ -97,13 +97,13 @@ float3 EvaluateWaterSubsurface(SceneEnvironment env, float3 worldPos, float3 nor
     IntersectPoolBasin(worldPos, normal, viewDir, -0.05, refrDir, minXZ, maxXZ, tCavity, cavityPos, cavityNormal,
                        hitPier);
 
-    float3 lanternFloor =
+    float3 nightBasinIrr =
         EvaluateNightLightsSecondary(env, float3(cavityPos.x, WaterSurfaceY + 0.2, cavityPos.z), cavityNormal,
                                      float3(1.0)) *
         (lerp(0.45, 1.0, nightVis) * 0.65);
 
     float3 basinRadiance = EvaluatePoolBasinShading(env, cavityPos, cavityNormal, minXZ, maxXZ, tCavity, floorSunVis,
-                                                    ao, ddgiIrradiance, lanternFloor, hitPier, true);
+                                                    ao, ddgiIrradiance, nightBasinIrr, hitPier, true);
     float waveTilt = dot(normal, env.KeyLightDirection) - env.KeyLightDirection.y;
     float slopeShade = 1.0 + clamp(waveTilt * 1.35, -0.10, 0.12) * saturate(sunVis * 0.75 + 0.25);
     float3 capReflDir = reflect(-viewDir, normal);
@@ -242,7 +242,7 @@ float3 ShadeGlassPixel(float3 hitPos, float3 frontNormal, float3 viewDir, SceneM
         hitCeilingLight = rHit.MaterialId == CeilingLightMaterialId;
         hitNightEmitter =
             rHit.MaterialId == CrystalUplightMaterialId || rHit.MaterialId == CofferLightMaterialId;
-        reflectedRadiance = ShadeSecondaryHit(rHit, reflDir, rDist, true, lighting.Environment, lighting.Scene,
+        reflectedRadiance = ShadeSecondaryHit(rHit, reflDir, rDist, lighting.Environment, lighting.Scene,
                                               lighting.Materials, lighting.IrradianceAtlas, lighting.DistanceAtlas,
                                               lighting.ProbeOffsets, lighting.LinearSampler);
         if (dot(rHit.Velocity, rHit.Velocity) > 1e-7)
@@ -415,7 +415,6 @@ void LightingCS(uint3 dispatchThreadId: SV_DispatchThreadID)
 
     float metallic = saturate(material.Metallic);
     float clearcoat = saturate(material.Clearcoat);
-    float baseRoughness = effectiveRoughness;
     float clearcoatRoughness;
     bool usesClearcoatLobe;
     float traceRoughness =
@@ -424,27 +423,28 @@ void LightingCS(uint3 dispatchThreadId: SV_DispatchThreadID)
     float pixelFootprint = linearDepth * lighting.PixelFootprintScale;
     float NdotV = saturate(dot(normal, viewDir));
     float3 F0 = lerp(ComputeDielectricF0(material.Ior), albedo, metallic);
-    float3 envBaseSpec = EvaluateEnvBrdf(F0, baseRoughness, metallic, NdotV);
-    float3 envCoatSpec =
-        clearcoat > 0.0 ? EvaluateEnvBrdf(float3(0.04), clearcoatRoughness, 0.0, NdotV) * clearcoat : 0.0;
-    float3 totalSpecAlbedo = envBaseSpec * (1.0 - envCoatSpec.r) + envCoatSpec;
+    float3 envBaseSpec = EvaluateEnvBrdf(F0, effectiveRoughness, metallic, NdotV);
+    float envCoatSpec =
+        clearcoat > 0.0 ? EvaluateEnvBrdf(float3(0.04), clearcoatRoughness, 0.0, NdotV).r * clearcoat : 0.0;
+    float3 totalSpecAlbedo = envBaseSpec * (1.0 - envCoatSpec) + envCoatSpec;
 
     float3 ddgiIrradiance;
     float3 directAndDiffuse = ShadeOpaqueSurface(materialId, worldPos, normal, viewDir, pixelFootprint, albedo,
-                                                 baseRoughness, material, F0, envBaseSpec, envCoatSpec.r, sunVis,
+                                                 effectiveRoughness, material, F0, envBaseSpec, envCoatSpec, sunVis,
                                                  areaVis, waterSunVis, ao, nightVis, ddgiIrradiance);
 
     float4 reflSample = lighting.Reflection.Load(int3(pixel, 0));
     float2 reflMeta = lighting.ReflectionMetadata.Load(int3(pixel, 0));
     float rayWeight = 1.0 - smoothstep(0.42, MaxReflectionRoughness, traceRoughness);
-    float baseRayCoverage = usesClearcoatLobe ? (1.0 - smoothstep(0.18, 0.42, baseRoughness)) * rayWeight : rayWeight;
+    float baseRayCoverage =
+        usesClearcoatLobe ? (1.0 - smoothstep(0.18, 0.42, effectiveRoughness)) * rayWeight : rayWeight;
     float coatRayCoverage = clearcoat > 0.0 ? rayWeight : 0.0;
 
     float3 roughSpecIrr = ddgiIrradiance;
-    if (baseRayCoverage < 0.999 && baseRoughness < 0.85)
+    if (baseRayCoverage < 0.999 && effectiveRoughness < 0.85)
     {
         float3 reflDir = reflect(-viewDir, normal);
-        float3 roughSpecDir = normalize(lerp(reflDir, normal, baseRoughness * baseRoughness));
+        float3 roughSpecDir = normalize(lerp(reflDir, normal, effectiveRoughness * effectiveRoughness));
         roughSpecIrr = SampleDDGIIrradiance(worldPos, roughSpecDir, viewDir, lighting.Environment,
                                             lighting.IrradianceAtlas, lighting.DistanceAtlas, lighting.ProbeOffsets,
                                             lighting.LinearSampler);
@@ -459,8 +459,8 @@ void LightingCS(uint3 dispatchThreadId: SV_DispatchThreadID)
     if (max(baseAreaScale, coatAreaScale) > 1e-4)
     {
         float3 baseAreaSpec =
-            EvaluateAreaLightSpecular(lighting.Environment, worldPos, normal, viewDir, baseRoughness, F0) *
-            ((1.0 - envCoatSpec.r) * baseAreaScale);
+            EvaluateAreaLightSpecular(lighting.Environment, worldPos, normal, viewDir, effectiveRoughness, F0) *
+            ((1.0 - envCoatSpec) * baseAreaScale);
         float3 coatAreaSpec = clearcoat > 0.0 ? EvaluateAreaLightSpecular(lighting.Environment, worldPos, normal,
                                                                           viewDir, clearcoatRoughness, float3(0.04)) *
                                                     (clearcoat * coatAreaScale)
@@ -470,7 +470,7 @@ void LightingCS(uint3 dispatchThreadId: SV_DispatchThreadID)
 
     float specOcc = isWater ? lerp(1.0, ao, 0.25) : ComputeSpecularOcclusion(NdotV, ao, traceRoughness);
     float3 specularRadiance =
-        (baseEnv * (envBaseSpec * (1.0 - envCoatSpec.r)) + coatEnv * envCoatSpec) * specOcc + analyticAreaSpec;
+        (baseEnv * (envBaseSpec * (1.0 - envCoatSpec)) + coatEnv * envCoatSpec) * specOcc + analyticAreaSpec;
 
     float3 totalColor = ApplyAerialPerspective(directAndDiffuse + specularRadiance, linearDepth, lighting.Environment);
     lighting.Color.Store(pixel, float4(totalColor, 1.0));

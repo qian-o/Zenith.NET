@@ -218,62 +218,60 @@ void UpdateProbesCS(uint3 groupId: SV_GroupID, uint3 localId: SV_GroupThreadID)
             float3 keyDir = giProbe.Environment.KeyLightDirection;
             float3 shadowOrigin = OffsetRayOrigin(hit.Position, hit.GeometricNormal, keyDir);
 
-            float3 directSun = 0.0;
             float sunNdotL = saturate(dot(hitNormal, keyDir));
             float sunVis = (sunNdotL > 0.0 && TraceVisibilityRay(giProbe.Scene, shadowOrigin, keyDir, RayMaxDistance))
                                ? 1.0
                                : 0.0;
-            if (sunVis > 0.0)
-            {
-                directSun = albedo * (1.0 - saturate(material.Metallic)) * InvPI * sunNdotL *
-                            giProbe.Environment.KeyLightIrradiance;
-            }
-
-            float3 directCeiling = 0.0;
-            if (IsCeilingLightPotentiallyVisible(hit.Position))
-            {
-                float3 ceilIrradiance = EvaluateClippedQuadIrradiance(giProbe.Environment, hit.Position, hitNormal);
-                if (dot(ceilIrradiance, ceilIrradiance) > 1e-6 &&
-                    TraceCeilingPointVisibility(giProbe.Scene, hit.Position, hit.GeometricNormal, hitNormal, -1.0))
-                {
-                    directCeiling = albedo * (1.0 - saturate(material.Metallic)) * ceilIrradiance;
-                }
-            }
-
-            float3 directNight = EvaluateNightLightsSecondary(giProbe.Environment, hit.Position, hitNormal,
-                                                              albedo * (1.0 - saturate(material.Metallic)));
 
             float3 indirect = 0.0;
-            float3 bounceGI = 0.0;
             if (giProbe.Reset == 0u)
             {
                 indirect = SampleDDGIIrradiance(hit.Position, hitNormal, -rayDir, giProbe.Environment,
                                                 giProbe.PreviousIrradianceAtlas, giProbe.PreviousDistanceAtlas,
                                                 giProbe.PreviousProbeOffsets, giProbe.LinearSampler);
-                bounceGI = albedo * (1.0 - saturate(material.Metallic)) * indirect;
             }
 
+            float3 rawRadiance;
             if (hit.MaterialId == WaterMaterialId)
             {
                 float3 waterSub = EvaluateWaterAnalyticalSubsurface(giProbe.Environment, hit.Position, -rayDir, sunVis,
                                                                     indirect);
                 float3 waterRefl = EvaluateSkyAmbient(reflect(rayDir, hitNormal), giProbe.Environment) * 0.02;
-                float3 rawWater = waterSub + waterRefl;
-                rayRadiance = min(rawWater / (1.0 + Luminance(rawWater) * 0.032), float3(24.0));
+                rawRadiance = waterSub + waterRefl;
             }
             else
             {
+                float3 diffuseAlbedo = albedo * (1.0 - saturate(material.Metallic));
+                float3 directSun =
+                    sunVis > 0.0 ? diffuseAlbedo * (InvPI * sunNdotL) * giProbe.Environment.KeyLightIrradiance : 0.0;
+
+                float3 directCeiling = 0.0;
+                if (IsCeilingLightPotentiallyVisible(hit.Position))
+                {
+                    float3 ceilIrradiance = EvaluateClippedQuadIrradiance(giProbe.Environment, hit.Position, hitNormal);
+                    if (dot(ceilIrradiance, ceilIrradiance) > 1e-6 &&
+                        TraceCeilingPointVisibility(giProbe.Scene, hit.Position, hit.GeometricNormal, hitNormal, -1.0))
+                    {
+                        directCeiling = diffuseAlbedo * ceilIrradiance;
+                    }
+                }
+
+                float3 directNight =
+                    EvaluateNightLightsSecondary(giProbe.Environment, hit.Position, hitNormal, diffuseAlbedo);
+                float3 bounceGI = diffuseAlbedo * indirect;
+
                 bool isAnalyticalLight = hit.MaterialId == CeilingLightMaterialId ||
                                          hit.MaterialId == CrystalUplightMaterialId ||
                                          hit.MaterialId == CofferLightMaterialId ||
-                                         hit.MaterialId == RecessedStripMaterialId;
+                                         hit.MaterialId == WarmAccentStripMaterialId;
                 float3 emission = isAnalyticalLight
                                       ? 0.0
                                       : EvaluateMaterialEmission(hit.MaterialId, material, giProbe.Environment,
                                                                  hit.Position);
-                float3 rawRadiance = directSun + directCeiling + directNight + bounceGI + emission;
-                rayRadiance = min(rawRadiance / (1.0 + Luminance(rawRadiance) * 0.032), float3(24.0));
+                rawRadiance = directSun + directCeiling + directNight + bounceGI + emission;
             }
+
+            rayRadiance = min(rawRadiance / (1.0 + Luminance(rawRadiance) * 0.032), float3(24.0));
         }
     }
 

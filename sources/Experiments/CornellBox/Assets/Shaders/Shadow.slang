@@ -182,6 +182,18 @@ float TraceNightLightSoftVis(uint lightIdx, float3 shadowOrigin, float u, float 
     return TraceVisibilityRay(shadow.Scene, shadowOrigin, sampleDir, sampleDist - shape.z) ? 1.0 : 0.0;
 }
 
+float3 SampleConeDirection(float3 axis, float cosRadius, float u, float v)
+{
+    float3 tangent;
+    float3 bitangent;
+    BuildOrthonormalBasis(axis, tangent, bitangent);
+    float cosTheta = lerp(1.0, cosRadius, u);
+    float sinTheta = sqrt(max(0.0, 1.0 - cosTheta * cosTheta));
+    float phi = TwoPI * v;
+
+    return normalize(axis * cosTheta + (tangent * cos(phi) + bitangent * sin(phi)) * sinTheta);
+}
+
 float TraceWaterFloorSunVis(float3 worldPos, float3 normal, float3 viewDir, float3 keyDir, float u, float v,
                             float uRange)
 {
@@ -200,13 +212,7 @@ float TraceWaterFloorSunVis(float3 worldPos, float3 normal, float3 viewDir, floa
     IntersectPoolBasin(worldPos, normal, viewDir, -0.05, refrDir, minXZ, maxXZ, tCavity, cavityPos, cavityNormal,
                        hitPier);
 
-    float3 sunT;
-    float3 sunB;
-    BuildOrthonormalBasis(keyDir, sunT, sunB);
-    float cosTheta = lerp(1.0, shadow.SoftKeyCosRadius, frac(u + 0.29));
-    float sinTheta = sqrt(max(0.0, 1.0 - cosTheta * cosTheta));
-    float phi = TwoPI * frac(v + 0.73);
-    float3 waterSunDir = normalize(keyDir * cosTheta + (sunT * cos(phi) + sunB * sin(phi)) * sinTheta);
+    float3 waterSunDir = SampleConeDirection(keyDir, shadow.SoftKeyCosRadius, frac(u + 0.29), frac(v + 0.73));
     if (dot(cavityNormal, waterSunDir) <= 0.0)
     {
         return 0.0;
@@ -242,7 +248,7 @@ void TraceShadowCS(uint3 dispatchThreadId: SV_DispatchThreadID)
     float deviceDepth = shadow.Depth.Load(int3(pixel, 0));
     if (deviceDepth >= 0.999999)
     {
-        shadow.CurrentLinearDepth.Store(pixel, 65504.0);
+        shadow.CurrentLinearDepth.Store(pixel, SkyLinearDepth);
         shadow.CurrentHistory.Store(pixel, float4(1.0, 1.0, 1.0, 1.0));
         shadow.CurrentHistoryLength.Store(pixel, float2(0.0, 0.0));
 
@@ -275,13 +281,7 @@ void TraceShadowCS(uint3 dispatchThreadId: SV_DispatchThreadID)
     float3 keyDir = shadow.KeyLightDirection;
     if (dot(normal, keyDir) > 0.0)
     {
-        float3 sunT;
-        float3 sunB;
-        BuildOrthonormalBasis(keyDir, sunT, sunB);
-        float cosTheta = lerp(1.0, shadow.SoftKeyCosRadius, u);
-        float sinTheta = sqrt(max(0.0, 1.0 - cosTheta * cosTheta));
-        float phi = TwoPI * v;
-        float3 sunDir = normalize(keyDir * cosTheta + (sunT * cos(phi) + sunB * sin(phi)) * sinTheta);
+        float3 sunDir = SampleConeDirection(keyDir, shadow.SoftKeyCosRadius, u, v);
         sunVis =
             TraceVisibilityRay(shadow.Scene, shadowOrigin + keyDir * (bias * 0.35), sunDir, RayMaxDistance) ? 1.0 : 0.0;
     }
@@ -314,7 +314,7 @@ void TraceShadowCS(uint3 dispatchThreadId: SV_DispatchThreadID)
     if (shadow.NightLightIntensity > 0.001)
     {
         float scores[NightLightCount];
-        int bestIdx = -1;
+        uint bestIdx = 0u;
         float bestScore = 0.0;
         float totalScore = 0.0;
         for (uint i = 0u; i < NightLightCount; i++)
@@ -328,22 +328,22 @@ void TraceShadowCS(uint3 dispatchThreadId: SV_DispatchThreadID)
             if (s > bestScore)
             {
                 bestScore = s;
-                bestIdx = int(i);
+                bestIdx = i;
             }
         }
 
-        if (bestIdx >= 0 && totalScore > 1e-9)
+        if (totalScore > 1e-9)
         {
-            float visBest = TraceNightLightSoftVis(uint(bestIdx), shadowOrigin, u, v);
+            float visBest = TraceNightLightSoftVis(bestIdx, shadowOrigin, u, v);
             float restScore = max(totalScore - bestScore, 0.0);
             if (restScore > bestScore * 0.01)
             {
                 float threshold = uRange * restScore;
                 float accum = 0.0;
-                uint secondIdx = uint(bestIdx);
+                uint secondIdx = bestIdx;
                 for (uint i = 0u; i < NightLightCount; i++)
                 {
-                    if (int(i) == bestIdx || scores[i] <= 0.0)
+                    if (i == bestIdx || scores[i] <= 0.0)
                     {
                         continue;
                     }
@@ -389,9 +389,9 @@ void TraceShadowCS(uint3 dispatchThreadId: SV_DispatchThreadID)
             float4 sumHist = 0.0;
             float2 sumHistLen = 0.0;
             float weightSum = 0.0;
-            float slopeFactor = clamp(1.0 / max(abs(dot(normal, viewDir)), 0.16), 1.0, 5.0);
-            float expectedPrevDepth = length(worldPos - shadow.PreviousCameraPosition);
-            float depthThreshold = max(movingDynamic ? 6.5 : 2.5, expectedPrevDepth * 0.015 * slopeFactor);
+            float expectedPrevDepth;
+            float depthThreshold = ComputeTemporalDepthThreshold(worldPos, shadow.PreviousCameraPosition, normal,
+                                                                 viewDir, movingDynamic, expectedPrevDepth);
 
             for (int dy = 0; dy <= 1; dy++)
             {
@@ -401,7 +401,8 @@ void TraceShadowCS(uint3 dispatchThreadId: SV_DispatchThreadID)
                     float rawPrevD = shadow.PreviousLinearDepth.Load(int3(p, 0));
                     float prevD = abs(rawPrevD);
                     bool prevDyn = rawPrevD < 0.0;
-                    if (prevD < 60000.0 && prevDyn == movingDynamic && abs(prevD - expectedPrevDepth) < depthThreshold)
+                    if (prevD < SkyLinearDepthThreshold && prevDyn == movingDynamic &&
+                        abs(prevD - expectedPrevDepth) < depthThreshold)
                     {
                         float bilinear =
                             (dx == 0 ? 1.0 - fracCoord.x : fracCoord.x) * (dy == 0 ? 1.0 - fracCoord.y : fracCoord.y);
@@ -463,7 +464,7 @@ void FilterShadowCS(uint3 dispatchThreadId: SV_DispatchThreadID)
     }
 
     float centerDepth = abs(shadow.PreviousLinearDepth.Load(int3(pixel, 0)));
-    if (centerDepth >= 60000.0)
+    if (centerDepth >= SkyLinearDepthThreshold)
     {
         shadow.FilterOutput.Store(pixel, float4(1.0, 1.0, 1.0, 1.0));
 
@@ -517,7 +518,7 @@ void FilterShadowCS(uint3 dispatchThreadId: SV_DispatchThreadID)
 
             int2 samplePixel = clamp(int2(pixel) + int2(dx, dy) * step, int2(0, 0), maxPixel);
             float sampleDepth = abs(shadow.PreviousLinearDepth.Load(int3(samplePixel, 0)));
-            if (sampleDepth >= 60000.0)
+            if (sampleDepth >= SkyLinearDepthThreshold)
             {
                 continue;
             }
@@ -530,10 +531,8 @@ void FilterShadowCS(uint3 dispatchThreadId: SV_DispatchThreadID)
 
             float3 sampleNormal = normalize(shadow.NormalAndRoughness.Load(int3(samplePixel, 0)).xyz);
             float2 sampleUv = (float2(samplePixel) + 0.5) / renderSize;
-            float3 sampleRayDir =
-                GetCameraRayDirection(sampleUv, shadow.InverseJitteredViewProjection, shadow.CameraPosition);
-            float planeDiff = abs(sampleDepth * dot(centerNormal, sampleRayDir) - centerDepth * centerNdotR);
-            float geomDiff = max(planeDiff, abs(sampleDepth - centerDepth) * 0.12);
+            float geomDiff = ComputeTangentPlaneDepthDiff(sampleUv, sampleDepth, centerDepth, centerNormal, centerNdotR,
+                                                          shadow.InverseJitteredViewProjection, shadow.CameraPosition);
             float nd = saturate(dot(centerNormal, sampleNormal));
             float nd2 = nd * nd;
             float nd4 = nd2 * nd2;

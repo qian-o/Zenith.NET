@@ -70,10 +70,10 @@ internal unsafe class GIProbePass : DisposableObject
         {
             remainingWarmupFrameCount = 16;
 
-            slots[0] = CreateConstants(scene, in frame, frame.FrameIndex, 0.0f, 1, 0, reset: true);
-            slots[1] = CreateConstants(scene, in frame, frame.FrameIndex + 1, 0.0f, 1, 0, reset: false, isSwapped: true);
-            slots[2] = CreateConstants(scene, in frame, frame.FrameIndex + 2, 0.5f, 1, 0, reset: false);
-            slots[3] = CreateConstants(scene, in frame, frame.FrameIndex + 3, 0.67f, 1, 0, reset: false, isSwapped: true);
+            slots[0] = CreateConstants(in frame, frame.FrameIndex, 0.0f, 1, 0, reset: true);
+            slots[1] = CreateConstants(in frame, frame.FrameIndex + 1, 0.0f, 1, 0, reset: false, isSwapped: true);
+            slots[2] = CreateConstants(in frame, frame.FrameIndex + 2, 0.5f, 1, 0, reset: false);
+            slots[3] = CreateConstants(in frame, frame.FrameIndex + 3, 0.67f, 1, 0, reset: false, isSwapped: true);
 
             constantBuffer.Upload(0, new()
             {
@@ -90,7 +90,7 @@ internal unsafe class GIProbePass : DisposableObject
         {
             remainingWarmupFrameCount--;
 
-            slots[0] = CreateConstants(scene, in frame, frame.FrameIndex, 0.80f, 1, 0, reset: false);
+            slots[0] = CreateConstants(in frame, frame.FrameIndex, 0.80f, 1, 0, reset: false);
 
             constantBuffer.Upload(0, new()
             {
@@ -111,7 +111,7 @@ internal unsafe class GIProbePass : DisposableObject
             }
 
             uint phase = frame.FrameIndex & (SteadyStateStride - 1);
-            slots[0] = CreateConstants(scene, in frame, frame.FrameIndex, hysteresis, SteadyStateStride, phase, reset: false);
+            slots[0] = CreateConstants(in frame, frame.FrameIndex, hysteresis, SteadyStateStride, phase, reset: false);
 
             constantBuffer.Upload(0, new()
             {
@@ -169,8 +169,7 @@ internal unsafe class GIProbePass : DisposableObject
 
         commandBuffer.EndDebugEvent();
 
-        GIProbeConstants CreateConstants(SceneResources scene,
-                                         in FrameContext frame,
+        GIProbeConstants CreateConstants(in FrameContext context,
                                          uint slotFrameIndex,
                                          float hysteresis,
                                          uint probeStride,
@@ -191,7 +190,7 @@ internal unsafe class GIProbePass : DisposableObject
                 Hysteresis = hysteresis,
                 ProbeStride = probeStride,
                 PhaseAndReset = (probePhase << 1) | (reset ? 1u : 0u),
-                Environment = frame.Environment,
+                Environment = context.Environment,
                 Scene = scene.AccelerationStructure,
                 Vertices = scene.Vertices,
                 Indices = scene.Indices,

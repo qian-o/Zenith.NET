@@ -112,19 +112,23 @@ SkyVSOutput SkyVS(uint vertexId: SV_VertexID)
     return output;
 }
 
-[shader("fragment")]
-GBufferFSOutput SkyMotionFS(SkyVSOutput input)
+float2 ComputeSkyMotionVector(float2 uv)
 {
-    float3 direction = GetCameraRayDirection(input.UV - gBuffer.ClipJitter * float2(0.5, -0.5),
-                                             gBuffer.InverseViewProjection, gBuffer.CameraPosition);
+    float3 direction = GetCameraRayDirection(uv, gBuffer.InverseViewProjection, gBuffer.CameraPosition);
     float4 currentClip = mul(float4(direction, 0.0), gBuffer.ViewProjection);
     float4 previousClip = mul(float4(direction, 0.0), gBuffer.PreviousViewProjection);
 
+    return ComputeMotionVector(currentClip, previousClip);
+}
+
+[shader("fragment")]
+GBufferFSOutput SkyMotionFS(SkyVSOutput input)
+{
     GBufferFSOutput output;
     output.AlbedoAndMaterial = float4(0.0, 0.0, 0.0, 1.0);
     output.NormalAndRoughness = float4(0.0, 0.0, 1.0, 0.0);
     output.Depth = 1.0;
-    output.MotionVectors = ComputeMotionVector(currentClip, previousClip);
+    output.MotionVectors = ComputeSkyMotionVector(input.UV - gBuffer.ClipJitter * float2(0.5, -0.5));
 
     return output;
 }
@@ -182,9 +186,7 @@ GBufferFSOutput MainFS(MeshVSOutput input)
 
     if (material.PatternType != PatternSolid)
     {
-        float3 an = abs(objectNormal);
-        float2 duv = (an.y >= max(an.x, an.z) ? dpObj.xz : (an.x >= an.z ? dpObj.zy : dpObj.xy)) /
-                     max(material.PatternScale, 0.001);
+        float2 duv = TriplanarCoords(dpObj, objectNormal, material.PatternScale);
         EvaluateProceduralPattern(material, input.ObjectPosition, objectNormal, clamp(duv, 1e-4, 0.5), albedo,
                                   roughness);
     }
@@ -231,13 +233,9 @@ struct MotionDepthFSOutput
 [shader("fragment")]
 MotionDepthFSOutput SkyMotionDepthFS(SkyVSOutput input)
 {
-    float3 direction = GetCameraRayDirection(input.UV, gBuffer.InverseViewProjection, gBuffer.CameraPosition);
-    float4 currentClip = mul(float4(direction, 0.0), gBuffer.ViewProjection);
-    float4 previousClip = mul(float4(direction, 0.0), gBuffer.PreviousViewProjection);
-
     MotionDepthFSOutput output;
     output.Depth = 1.0;
-    output.MotionVectors = ComputeMotionVector(currentClip, previousClip);
+    output.MotionVectors = ComputeSkyMotionVector(input.UV);
 
     return output;
 }

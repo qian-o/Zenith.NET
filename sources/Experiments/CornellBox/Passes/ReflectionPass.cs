@@ -127,20 +127,9 @@ internal unsafe class ReflectionPass : DisposableObject
         commandBuffer.Transition(currentHistory, default, TextureLayout.Storage, TextureLayout.Sampled);
         commandBuffer.Transition(currentHistoryMetadata, default, TextureLayout.Storage, TextureLayout.Sampled);
 
-        commandBuffer.Transition(Reflection, default, TextureLayout.Undefined, TextureLayout.Storage);
-        commandBuffer.Barrier(BarrierStages.ComputeShading, BarrierStages.ComputeShading);
-        Dispatch(commandBuffer, filterPipeline, strideInBytes);
-        commandBuffer.Transition(Reflection, default, TextureLayout.Storage, TextureLayout.Sampled);
-
-        commandBuffer.Transition(filterScratch, default, TextureLayout.Undefined, TextureLayout.Storage);
-        commandBuffer.Barrier(BarrierStages.ComputeShading, BarrierStages.ComputeShading);
-        Dispatch(commandBuffer, filterPipeline, strideInBytes * 2);
-        commandBuffer.Transition(filterScratch, default, TextureLayout.Storage, TextureLayout.Sampled);
-
-        commandBuffer.Transition(Reflection, default, TextureLayout.Sampled, TextureLayout.Storage);
-        commandBuffer.Barrier(BarrierStages.ComputeShading, BarrierStages.ComputeShading);
-        Dispatch(commandBuffer, filterPipeline, strideInBytes * 3);
-        commandBuffer.Transition(Reflection, default, TextureLayout.Storage, TextureLayout.Sampled);
+        DispatchFilterStep(commandBuffer, Reflection, TextureLayout.Undefined, strideInBytes);
+        DispatchFilterStep(commandBuffer, filterScratch, TextureLayout.Undefined, strideInBytes * 2);
+        DispatchFilterStep(commandBuffer, Reflection, TextureLayout.Sampled, strideInBytes * 3);
 
         commandBuffer.Barrier(BarrierStages.ComputeShading, BarrierStages.ComputeShading);
 
@@ -168,6 +157,14 @@ internal unsafe class ReflectionPass : DisposableObject
         filterPipeline?.Dispose();
         tracePipeline?.Dispose();
         constantBuffer?.Dispose();
+    }
+
+    private void DispatchFilterStep(CommandBuffer commandBuffer, Texture output, TextureLayout oldLayout, uint offsetInBytes)
+    {
+        commandBuffer.Transition(output, default, oldLayout, TextureLayout.Storage);
+        commandBuffer.Barrier(BarrierStages.ComputeShading, BarrierStages.ComputeShading);
+        Dispatch(commandBuffer, filterPipeline, offsetInBytes);
+        commandBuffer.Transition(output, default, TextureLayout.Storage, TextureLayout.Sampled);
     }
 
     private void Dispatch(CommandBuffer commandBuffer, ComputePipeline pipeline, uint offsetInBytes)

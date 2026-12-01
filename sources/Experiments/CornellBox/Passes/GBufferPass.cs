@@ -172,16 +172,11 @@ internal unsafe class GBufferPass : DisposableObject
 
         if (staticOutputDepth is not null && outputDepth is not null && outputMotionVectors is not null && outputDepthStencil is not null)
         {
-            if (frame.Reset || frame.ViewProjection != frame.PreviousViewProjection)
-            {
-                hasValidStaticDepth = false;
-            }
-
             if (frame.ViewProjection == frame.PreviousViewProjection)
             {
                 bool hasRenderedStaticDepth = false;
 
-                if (!hasValidStaticDepth)
+                if (frame.Reset || !hasValidStaticDepth)
                 {
                     commandBuffer.Transition(staticOutputDepth, default, TextureLayout.Undefined, TextureLayout.ColorAttachment);
                     commandBuffer.Transition(outputDepthStencil, default, TextureLayout.Undefined, TextureLayout.DepthStencilAttachment);
@@ -224,6 +219,8 @@ internal unsafe class GBufferPass : DisposableObject
             }
             else
             {
+                hasValidStaticDepth = false;
+
                 commandBuffer.Transition(outputDepth, default, TextureLayout.Undefined, TextureLayout.ColorAttachment);
                 commandBuffer.Transition(outputMotionVectors, default, TextureLayout.Undefined, TextureLayout.ColorAttachment);
                 commandBuffer.Transition(outputDepthStencil, default, TextureLayout.Undefined, TextureLayout.DepthStencilAttachment);

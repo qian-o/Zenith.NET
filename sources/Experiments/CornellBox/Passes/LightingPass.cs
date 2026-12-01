@@ -37,7 +37,13 @@ internal unsafe class LightingPass : DisposableObject
 
     public Texture? ReactiveMask { get; private set; }
 
-    public void Record(CommandBuffer commandBuffer, SceneResources scene, GBufferPass gBuffer, GIProbePass giProbe, ShadowPass shadow, ReflectionPass reflection, in FrameContext frame)
+    public void Record(CommandBuffer commandBuffer,
+                       SceneResources scene,
+                       GBufferPass gBuffer,
+                       GIProbePass giProbe,
+                       ShadowPass shadow,
+                       ReflectionPass reflection,
+                       in FrameContext frame)
     {
         commandBuffer.BeginDebugEvent("Lighting");
 
