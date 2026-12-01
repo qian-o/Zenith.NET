@@ -200,7 +200,6 @@ internal unsafe class FSRVendor : Vendor
     private FSRContext CreateContext<T>(ref T desc) where T : unmanaged
     {
         FSRContext context = default;
-
         switch (Context.GraphicsApi)
         {
             case GraphicsApi.DirectX12:

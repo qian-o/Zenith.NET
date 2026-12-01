@@ -97,8 +97,11 @@ internal unsafe class VKTexture : Texture
                 Image = Image,
                 ViewType = Desc.Type switch
                 {
-                    TextureType.Texture1D or TextureType.Texture1DArray => ImageViewType.Type1D,
+                    TextureType.Texture1D or
+                    TextureType.Texture1DArray => ImageViewType.Type1D,
+
                     TextureType.Texture3D => ImageViewType.Type3D,
+
                     _ => ImageViewType.Type2D
                 },
                 Format = VKFormats.Vulkan(Desc.Format).Format,
