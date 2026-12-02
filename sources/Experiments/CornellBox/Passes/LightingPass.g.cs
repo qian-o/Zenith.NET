@@ -13,19 +13,19 @@ internal partial class LightingPass
     {
         return graphicsApi switch
         {
-            GraphicsApi.DirectX12 => LoadShader(997495, 365152, "LightingCS", new()
+            GraphicsApi.DirectX12 => LoadShader(995637, 365152, "LightingCS", new()
             {
                 X = 8,
                 Y = 8,
                 Z = 1
             }),
-            GraphicsApi.Metal => LoadShader(1227137, 129376, "LightingCS", new()
+            GraphicsApi.Metal => LoadShader(1225358, 129376, "LightingCS", new()
             {
                 X = 8,
                 Y = 8,
                 Z = 1
             }),
-            GraphicsApi.Vulkan => LoadShader(1296593, 2694568, "LightingCS", new()
+            GraphicsApi.Vulkan => LoadShader(1294933, 2694568, "LightingCS", new()
             {
                 X = 8,
                 Y = 8,

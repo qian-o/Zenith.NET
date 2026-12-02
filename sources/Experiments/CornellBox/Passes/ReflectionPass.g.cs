@@ -13,19 +13,19 @@ internal partial class ReflectionPass
     {
         return graphicsApi switch
         {
-            GraphicsApi.DirectX12 => LoadShader(304730, 292620, "TraceReflectionCS", new()
+            GraphicsApi.DirectX12 => LoadShader(302308, 292620, "TraceReflectionCS", new()
             {
                 X = 8,
                 Y = 8,
                 Z = 1
             }),
-            GraphicsApi.Metal => LoadShader(496390, 121024, "TraceReflectionCS", new()
+            GraphicsApi.Metal => LoadShader(487313, 121024, "TraceReflectionCS", new()
             {
                 X = 8,
                 Y = 8,
                 Z = 1
             }),
-            GraphicsApi.Vulkan => LoadShader(579523, 2237076, "TraceReflectionCS", new()
+            GraphicsApi.Vulkan => LoadShader(558587, 2237076, "TraceReflectionCS", new()
             {
                 X = 8,
                 Y = 8,
@@ -39,19 +39,19 @@ internal partial class ReflectionPass
     {
         return graphicsApi switch
         {
-            GraphicsApi.DirectX12 => LoadShader(489640, 9996, "FilterReflectionCS", new()
+            GraphicsApi.DirectX12 => LoadShader(971002, 9996, "FilterReflectionCS", new()
             {
                 X = 8,
                 Y = 8,
                 Z = 1
             }),
-            GraphicsApi.Metal => LoadShader(567590, 21184, "FilterReflectionCS", new()
+            GraphicsApi.Metal => LoadShader(977849, 21184, "FilterReflectionCS", new()
             {
                 X = 8,
                 Y = 8,
                 Z = 1
             }),
-            GraphicsApi.Vulkan => LoadShader(991837, 21252, "FilterReflectionCS", new()
+            GraphicsApi.Vulkan => LoadShader(989896, 21252, "FilterReflectionCS", new()
             {
                 X = 8,
                 Y = 8,

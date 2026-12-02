@@ -12,9 +12,9 @@ internal partial class ImGuiBridge
     {
         return graphicsApi switch
         {
-            GraphicsApi.DirectX12 => LoadShader(1064, 4652, "MainVS", default),
-            GraphicsApi.Metal => LoadShader(11559, 5408, "MainVS", default),
-            GraphicsApi.Vulkan => LoadShader(25830, 1208, "MainVS", default),
+            GraphicsApi.DirectX12 => LoadShader(98, 4652, "MainVS", default),
+            GraphicsApi.Metal => LoadShader(2854, 5408, "MainVS", default),
+            GraphicsApi.Vulkan => LoadShader(6477, 1208, "MainVS", default),
             _ => default
         };
     }
@@ -23,9 +23,9 @@ internal partial class ImGuiBridge
     {
         return graphicsApi switch
         {
-            GraphicsApi.DirectX12 => LoadShader(3738, 4456, "MainFS", default),
-            GraphicsApi.Metal => LoadShader(15102, 5448, "MainFS", default),
-            GraphicsApi.Vulkan => LoadShader(26268, 1528, "MainFS", default),
+            GraphicsApi.DirectX12 => LoadShader(7001, 4456, "MainFS", default),
+            GraphicsApi.Metal => LoadShader(9611, 5448, "MainFS", default),
+            GraphicsApi.Vulkan => LoadShader(13254, 1528, "MainFS", default),
             _ => default
         };
     }
@@ -34,9 +34,9 @@ internal partial class ImGuiBridge
     {
         return graphicsApi switch
         {
-            GraphicsApi.DirectX12 => LoadShader(6266, 4744, "MainVS", default),
-            GraphicsApi.Metal => LoadShader(18662, 5520, "MainVS", default),
-            GraphicsApi.Vulkan => LoadShader(26851, 1584, "MainVS", default),
+            GraphicsApi.DirectX12 => LoadShader(13923, 4744, "MainVS", default),
+            GraphicsApi.Metal => LoadShader(16770, 5520, "MainVS", default),
+            GraphicsApi.Vulkan => LoadShader(20477, 1584, "MainVS", default),
             _ => default
         };
     }
@@ -45,9 +45,9 @@ internal partial class ImGuiBridge
     {
         return graphicsApi switch
         {
-            GraphicsApi.DirectX12 => LoadShader(9031, 4456, "MainFS", default),
-            GraphicsApi.Metal => LoadShader(22270, 5448, "MainFS", default),
-            GraphicsApi.Vulkan => LoadShader(27419, 1528, "MainFS", default),
+            GraphicsApi.DirectX12 => LoadShader(21131, 4456, "MainFS", default),
+            GraphicsApi.Metal => LoadShader(23741, 5448, "MainFS", default),
+            GraphicsApi.Vulkan => LoadShader(27383, 1528, "MainFS", default),
             _ => default
         };
     }
