@@ -57,9 +57,7 @@ public static class ZenithCompiler
         [
             "-entry", entryPoint,
             "-matrix-layout-row-major",
-            "-O3",
-            "-g0",
-            "-line-directive-mode", "none"
+            "-O3"
         ];
 
         if (preprocessorMacros is not null)

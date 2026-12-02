@@ -1,20 +1,23 @@
 ﻿#:project sources/Zenith.NET.Compiler/Zenith.NET.Compiler.csproj
 
+using System.Globalization;
 using System.IO.Compression;
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
 namespace Zenith.NET;
 
-internal static class CompileShaders
+internal static partial class CompileShaders
 {
-    private const uint BlobMagic = 0x4448535Au;
-    private const uint BlobVersion = 1u;
-    private const string BlobFileName = "shaders.blob";
-    private const string EmbeddedResourceInclude = $@"Shaders\{BlobFileName}";
+    [GeneratedRegex(@"public static ShaderDesc (?<name>\w+)\(GraphicsApi graphicsApi\)\s*\{\s*return graphicsApi switch\s*\{(?<body>.*?)\s*_ => default\s*\};\s*\}", RegexOptions.Singleline)]
+    private static partial Regex MethodRegex();
+
+    [GeneratedRegex(@"GraphicsApi\.(?<api>\w+) => LoadShader\((?<offset>\d+), (?<size>\d+), ""[^""]*"", (?:default|new\(\)\s*\{\s*X = (?<x>\d+),\s*Y = (?<y>\d+),\s*Z = (?<z>\d+)\s*\})\),", RegexOptions.Singleline)]
+    private static partial Regex CaseRegex();
 
     private static void Main(string[] args)
     {
@@ -36,12 +39,18 @@ internal static class CompileShaders
                 continue;
             }
 
-            EnsureEmbeddedResource(projectFile, projectName);
-
             string rootNamespace = GetRootNamespace(projectFile, projectName);
+            string blobPath = Path.Combine(shadersDirectory, "shaders.blob");
+            byte[] existingBlob = File.Exists(blobPath) ? File.ReadAllBytes(blobPath) : [];
             TargetConfig[] targets = JsonSerializer.Deserialize(File.ReadAllText(configPath), ShaderConfigJsonContext.Default.TargetConfigArray) ?? [];
 
-            ProcessProject(projectName, projectDirectory, shadersDirectory, rootNamespace, targets);
+            using FileStream blobStream = File.Create(blobPath);
+            foreach (TargetConfig target in targets)
+            {
+                ProcessTarget(projectName, projectDirectory, rootNamespace, existingBlob, blobStream, target);
+            }
+
+            Console.WriteLine($"[{projectName}] wrote {Path.GetRelativePath(projectDirectory, blobPath).Replace('\\', '/')}");
         }
     }
 
@@ -63,38 +72,6 @@ internal static class CompileShaders
         return false;
     }
 
-    private static void EnsureEmbeddedResource(string projectFile, string projectName)
-    {
-        XDocument document = XDocument.Load(projectFile);
-        foreach (XElement element in document.Root?.Elements("ItemGroup").Elements("EmbeddedResource") ?? [])
-        {
-            if (string.Equals(element.Attribute("Include")?.Value.Replace('/', '\\'), EmbeddedResourceInclude, StringComparison.OrdinalIgnoreCase))
-            {
-                return;
-            }
-        }
-
-        string content = File.ReadAllText(projectFile).ReplaceLineEndings("\n");
-        int index = content.IndexOf("    <Import ", StringComparison.Ordinal);
-        if (index < 0)
-        {
-            index = content.LastIndexOf("</Project>", StringComparison.Ordinal);
-        }
-
-        string itemGroup =
-            $"""
-                <ItemGroup>
-                    <EmbeddedResource Include="{EmbeddedResourceInclude}" />
-                </ItemGroup>
-
-
-            """.ReplaceLineEndings("\n");
-
-        File.WriteAllText(projectFile, content.Insert(index, itemGroup), new UTF8Encoding(true));
-
-        Console.WriteLine($"[{projectName}] updated {Path.GetFileName(projectFile)}");
-    }
-
     private static string GetRootNamespace(string projectFile, string projectName)
     {
         XDocument document = XDocument.Load(projectFile);
@@ -103,90 +80,72 @@ internal static class CompileShaders
         return string.IsNullOrEmpty(rootNamespace) ? projectName : rootNamespace;
     }
 
-    private static void ProcessProject(string projectName, string projectDirectory, string shadersDirectory, string rootNamespace, TargetConfig[] configs)
+    private static void ProcessTarget(string projectName, string projectDirectory, string rootNamespace, byte[] existingBlob, FileStream blobStream, TargetConfig target)
     {
-        string blobPath = Path.Combine(shadersDirectory, BlobFileName);
-        string resourceName = $"{rootNamespace}.Shaders.{BlobFileName}";
+        string shadersDirectory = Path.Combine(projectDirectory, "Shaders");
+        string resourceName = $"{rootNamespace}.Shaders.shaders.blob";
+        string outputPath = Path.GetFullPath(Path.Combine(projectDirectory, target.Output));
+        string className = string.IsNullOrWhiteSpace(target.ClassName) ? InferClassName(outputPath) : target.ClassName;
+        string @namespace = string.IsNullOrWhiteSpace(target.Namespace) ? InferNamespace(projectDirectory, outputPath, rootNamespace) : target.Namespace;
+        string accessibility = string.IsNullOrWhiteSpace(target.Accessibility) ? "internal" : target.Accessibility;
+        GraphicsApi[] defaultApis = target.Apis is not null && target.Apis.Length is not 0 ? target.Apis : Enum.GetValues<GraphicsApi>();
 
-        TargetEntry[] targets = new TargetEntry[configs.Length];
-        for (int i = 0; i < configs.Length; i++)
+        ShaderEntry[] shaders = new ShaderEntry[target.Shaders.Length];
+        for (int i = 0; i < shaders.Length; i++)
         {
-            targets[i] = ResolveTarget(projectDirectory, shadersDirectory, rootNamespace, configs[i]);
+            ShaderConfig shader = target.Shaders[i];
+            string name = string.IsNullOrWhiteSpace(shader.Name) ? shader.EntryPoint : shader.Name;
+            string filePath = Path.GetFullPath(Path.Combine(shadersDirectory, shader.File ?? target.File ?? string.Empty));
+            GraphicsApi[] apis = [.. (shader.Apis ?? defaultApis).Distinct()];
+            Dictionary<string, string>? preprocessorMacros = MergePreprocessorMacros(target.PreprocessorMacros, shader.PreprocessorMacros);
+
+            shaders[i] = new(name, filePath, shader.EntryPoint, apis, preprocessorMacros);
         }
 
-        Dictionary<string, ShaderBlob> existing = ReadBlob(blobPath);
-        Dictionary<string, ShaderBlob> compiled = new(StringComparer.Ordinal);
+        Dictionary<(GraphicsApi, string), (int SizeInBytes, ThreadGroup ThreadGroup, byte[] CompressedBytecode)> existing = ParseExistingShaders(outputPath, existingBlob);
+        Dictionary<(GraphicsApi, string), (int OffsetInBytes, int SizeInBytes, ThreadGroup ThreadGroup)> compiled = [];
 
-        foreach (TargetEntry target in targets)
+        foreach (ShaderEntry shader in shaders)
         {
-            foreach (ShaderEntry shader in target.Shaders)
+            foreach (GraphicsApi graphicsApi in shader.Apis)
             {
-                foreach (GraphicsApi graphicsApi in shader.Apis)
+                (GraphicsApi, string) key = (graphicsApi, shader.Name);
+
+                try
                 {
-                    string key = GetKey(target.Namespace, target.ClassName, graphicsApi, shader.Name);
+                    ShaderDesc desc = ZenithCompiler.CompileFromFile(graphicsApi, shader.FilePath, shader.EntryPoint, shader.PreprocessorMacros, [shadersDirectory]);
+                    int offsetInBytes = (int)blobStream.Position;
 
-                    try
+                    blobStream.Write(Compress(desc.Bytecode));
+                    compiled[key] = (offsetInBytes, desc.Bytecode.Length, desc.ThreadGroup);
+
+                    Console.WriteLine($"[{projectName}] compiled {graphicsApi} {shader.Name}");
+                }
+                catch (Exception)
+                {
+                    if (existing.TryGetValue(key, out (int SizeInBytes, ThreadGroup ThreadGroup, byte[] CompressedBytecode) preserved))
                     {
-                        ShaderDesc desc = ZenithCompiler.CompileFromFile(graphicsApi, shader.FilePath, shader.EntryPoint, shader.PreprocessorMacros, [shadersDirectory]);
-                        compiled[key] = new(desc.EntryPoint, desc.ThreadGroup, desc.Bytecode.Length, Compress(desc.Bytecode));
+                        int offsetInBytes = (int)blobStream.Position;
 
-                        Console.WriteLine($"[{projectName}] compiled {graphicsApi} {shader.Name}");
+                        blobStream.Write(preserved.CompressedBytecode);
+                        compiled[key] = (offsetInBytes, preserved.SizeInBytes, preserved.ThreadGroup);
+
+                        Console.WriteLine($"[{projectName}] skipped {graphicsApi} {shader.Name} (preserved)");
                     }
-                    catch (Exception)
+                    else
                     {
-                        if (existing.TryGetValue(key, out ShaderBlob preserved))
-                        {
-                            compiled[key] = preserved;
-
-                            Console.WriteLine($"[{projectName}] skipped {graphicsApi} {shader.Name} (preserved)");
-                        }
-                        else
-                        {
-                            compiled[key] = new(shader.EntryPoint, default, 0, []);
-
-                            Console.WriteLine($"[{projectName}] skipped {graphicsApi} {shader.Name} (empty)");
-                        }
+                        Console.WriteLine($"[{projectName}] skipped {graphicsApi} {shader.Name} (empty)");
                     }
                 }
             }
         }
 
-        Dictionary<string, int> offsets = WriteBlob(blobPath, compiled);
+        string generated = GenerateCode(resourceName, @namespace, className, accessibility, shaders, compiled);
 
-        Console.WriteLine($"[{projectName}] wrote {Path.GetRelativePath(projectDirectory, blobPath).Replace('\\', '/')}");
+        Directory.CreateDirectory(Path.GetDirectoryName(outputPath)!);
+        File.WriteAllText(outputPath, generated, new UTF8Encoding(true));
 
-        foreach (TargetEntry target in targets)
-        {
-            string generated = GenerateCode(resourceName, target, compiled, offsets);
-
-            Directory.CreateDirectory(Path.GetDirectoryName(target.OutputPath)!);
-            File.WriteAllText(target.OutputPath, generated, new UTF8Encoding(true));
-
-            Console.WriteLine($"[{projectName}] wrote {Path.GetRelativePath(projectDirectory, target.OutputPath).Replace('\\', '/')}");
-        }
-    }
-
-    private static TargetEntry ResolveTarget(string projectDirectory, string shadersDirectory, string rootNamespace, TargetConfig config)
-    {
-        string outputPath = Path.GetFullPath(Path.Combine(projectDirectory, config.Output));
-        string className = string.IsNullOrWhiteSpace(config.ClassName) ? InferClassName(outputPath) : config.ClassName;
-        string @namespace = string.IsNullOrWhiteSpace(config.Namespace) ? InferNamespace(projectDirectory, outputPath, rootNamespace) : config.Namespace;
-        string accessibility = string.IsNullOrWhiteSpace(config.Accessibility) ? "internal" : config.Accessibility;
-        GraphicsApi[] defaultApis = config.Apis is not null && config.Apis.Length is not 0 ? config.Apis : Enum.GetValues<GraphicsApi>();
-
-        ShaderEntry[] shaders = new ShaderEntry[config.Shaders.Length];
-        for (int i = 0; i < shaders.Length; i++)
-        {
-            ShaderConfig shader = config.Shaders[i];
-            string name = string.IsNullOrWhiteSpace(shader.Name) ? shader.EntryPoint : shader.Name;
-            string filePath = Path.GetFullPath(Path.Combine(shadersDirectory, shader.File ?? config.File ?? string.Empty));
-            GraphicsApi[] apis = [.. (shader.Apis ?? defaultApis).Distinct()];
-            Dictionary<string, string>? preprocessorMacros = MergePreprocessorMacros(config.PreprocessorMacros, shader.PreprocessorMacros);
-
-            shaders[i] = new(name, filePath, shader.EntryPoint, apis, preprocessorMacros);
-        }
-
-        return new(outputPath, className, @namespace, accessibility, shaders);
+        Console.WriteLine($"[{projectName}] wrote {Path.GetRelativePath(projectDirectory, outputPath).Replace('\\', '/')}");
     }
 
     private static string InferClassName(string outputPath)
@@ -238,118 +197,69 @@ internal static class CompileShaders
         return merged.Count is 0 ? null : merged;
     }
 
-    private static string GetKey(string @namespace, string className, GraphicsApi graphicsApi, string shaderName)
+    private static Dictionary<(GraphicsApi, string), (int SizeInBytes, ThreadGroup ThreadGroup, byte[] CompressedBytecode)> ParseExistingShaders(string outputPath, byte[] existingBlob)
     {
-        return $"{@namespace}.{className}:{graphicsApi}:{shaderName}";
-    }
-
-    private static byte[] Compress(byte[] bytecode)
-    {
-        if (bytecode.Length is 0)
+        if (!File.Exists(outputPath) || existingBlob.Length is 0)
         {
             return [];
         }
 
+        Dictionary<(GraphicsApi, string), (int SizeInBytes, ThreadGroup ThreadGroup, byte[] CompressedBytecode)> result = [];
+        string text = File.ReadAllText(outputPath).ReplaceLineEndings("\n");
+
+        foreach (Match methodMatch in MethodRegex().Matches(text))
+        {
+            string shaderName = methodMatch.Groups["name"].Value;
+
+            foreach (Match caseMatch in CaseRegex().Matches(methodMatch.Groups["body"].Value))
+            {
+                GraphicsApi graphicsApi = Enum.Parse<GraphicsApi>(caseMatch.Groups["api"].Value);
+                int offset = int.Parse(caseMatch.Groups["offset"].Value, CultureInfo.InvariantCulture);
+                int size = int.Parse(caseMatch.Groups["size"].Value, CultureInfo.InvariantCulture);
+                ThreadGroup threadGroup = new()
+                {
+                    X = caseMatch.Groups["x"].Success ? uint.Parse(caseMatch.Groups["x"].Value, CultureInfo.InvariantCulture) : 0u,
+                    Y = caseMatch.Groups["y"].Success ? uint.Parse(caseMatch.Groups["y"].Value, CultureInfo.InvariantCulture) : 0u,
+                    Z = caseMatch.Groups["z"].Success ? uint.Parse(caseMatch.Groups["z"].Value, CultureInfo.InvariantCulture) : 0u
+                };
+
+                using BrotliDecoder decoder = default;
+                decoder.Decompress(existingBlob.AsSpan(offset), new byte[size], out int compressedSize, out _);
+
+                result[(graphicsApi, shaderName)] = (size, threadGroup, existingBlob[offset..(offset + compressedSize)]);
+            }
+        }
+
+        return result;
+    }
+
+    private static byte[] Compress(byte[] bytecode)
+    {
         byte[] buffer = new byte[BrotliEncoder.GetMaxCompressedLength(bytecode.Length)];
         BrotliEncoder.TryCompress(bytecode, buffer, out int bytesWritten, 11, 24);
 
         return buffer[..bytesWritten];
     }
 
-    private static Dictionary<string, ShaderBlob> ReadBlob(string blobPath)
-    {
-        if (!File.Exists(blobPath))
-        {
-            return [];
-        }
-
-        using FileStream stream = File.OpenRead(blobPath);
-        if (stream.Length < (sizeof(uint) * 2) + sizeof(int))
-        {
-            return [];
-        }
-
-        using BinaryReader reader = new(stream, Encoding.UTF8, false);
-        if (reader.ReadUInt32() != BlobMagic || reader.ReadUInt32() != BlobVersion)
-        {
-            return [];
-        }
-
-        int count = reader.ReadInt32();
-        Dictionary<string, ShaderBlob> result = new(count, StringComparer.Ordinal);
-
-        for (int i = 0; i < count; i++)
-        {
-            string key = reader.ReadString();
-            string entryPoint = reader.ReadString();
-            ThreadGroup threadGroup = new()
-            {
-                X = reader.ReadUInt32(),
-                Y = reader.ReadUInt32(),
-                Z = reader.ReadUInt32()
-            };
-            int uncompressedSizeInBytes = reader.ReadInt32();
-            int compressedSizeInBytes = reader.ReadInt32();
-            byte[] compressedBytecode = reader.ReadBytes(compressedSizeInBytes);
-
-            result[key] = new(entryPoint, threadGroup, uncompressedSizeInBytes, compressedBytecode);
-        }
-
-        return result;
-    }
-
-    private static Dictionary<string, int> WriteBlob(string blobPath, Dictionary<string, ShaderBlob> shaders)
-    {
-        Directory.CreateDirectory(Path.GetDirectoryName(blobPath)!);
-
-        using FileStream stream = File.Create(blobPath);
-        using BinaryWriter writer = new(stream, Encoding.UTF8, false);
-
-        writer.Write(BlobMagic);
-        writer.Write(BlobVersion);
-        writer.Write(shaders.Count);
-
-        Dictionary<string, int> offsets = new(shaders.Count, StringComparer.Ordinal);
-
-        foreach ((string key, ShaderBlob blob) in shaders)
-        {
-            writer.Write(key);
-            writer.Write(blob.EntryPoint);
-            writer.Write(blob.ThreadGroup.X);
-            writer.Write(blob.ThreadGroup.Y);
-            writer.Write(blob.ThreadGroup.Z);
-            writer.Write(blob.UncompressedSizeInBytes);
-            writer.Write(blob.CompressedBytecode.Length);
-            writer.Flush();
-
-            offsets[key] = blob.CompressedBytecode.Length > 0 ? (int)stream.Position : 0;
-            writer.Write(blob.CompressedBytecode);
-        }
-
-        return offsets;
-    }
-
-    private static string GenerateCode(string resourceName, TargetEntry target, Dictionary<string, ShaderBlob> compiled, Dictionary<string, int> offsets)
+    private static string GenerateCode(string resourceName, string @namespace, string className, string accessibility, ShaderEntry[] shaders, Dictionary<(GraphicsApi, string), (int OffsetInBytes, int SizeInBytes, ThreadGroup ThreadGroup)> compiled)
     {
         StringBuilder builder = new();
 
-        builder.AppendLine("// <auto-generated/>");
-        builder.AppendLine();
         builder.AppendLine("using System.IO.Compression;");
 
-        if (!target.Namespace.StartsWith("Zenith.NET", StringComparison.Ordinal))
+        if (!@namespace.StartsWith("Zenith.NET", StringComparison.Ordinal))
         {
             builder.AppendLine("using Zenith.NET;");
         }
 
         builder.AppendLine();
-        builder.AppendLine($"namespace {target.Namespace};");
+        builder.AppendLine($"namespace {@namespace};");
         builder.AppendLine();
-        builder.AppendLine($"{target.Accessibility} partial class {target.ClassName}");
+        builder.AppendLine($"{accessibility} partial class {className}");
         builder.AppendLine("{");
         builder.AppendLine($"    private const string ResourceName = \"{resourceName}\";");
 
-        foreach (ShaderEntry shader in target.Shaders)
+        foreach (ShaderEntry shader in shaders)
         {
             builder.AppendLine();
             builder.AppendLine($"    public static ShaderDesc {shader.Name}(GraphicsApi graphicsApi)");
@@ -359,27 +269,25 @@ internal static class CompileShaders
 
             foreach (GraphicsApi graphicsApi in shader.Apis)
             {
-                string key = GetKey(target.Namespace, target.ClassName, graphicsApi, shader.Name);
-                ShaderBlob blob = compiled[key];
-                if (blob.UncompressedSizeInBytes is 0)
+                if (!compiled.TryGetValue((graphicsApi, shader.Name), out (int OffsetInBytes, int SizeInBytes, ThreadGroup ThreadGroup) entry))
                 {
                     continue;
                 }
 
-                bool hasThreadGroup = blob.ThreadGroup.X is not 0 || blob.ThreadGroup.Y is not 0 || blob.ThreadGroup.Z is not 0;
+                bool hasThreadGroup = entry.ThreadGroup.X is not 0 || entry.ThreadGroup.Y is not 0 || entry.ThreadGroup.Z is not 0;
 
                 if (hasThreadGroup)
                 {
-                    builder.AppendLine($"            GraphicsApi.{graphicsApi} => LoadShader({offsets[key]}, {blob.UncompressedSizeInBytes}, \"{blob.EntryPoint}\", new()");
+                    builder.AppendLine($"            GraphicsApi.{graphicsApi} => LoadShader({entry.OffsetInBytes}, {entry.SizeInBytes}, \"{shader.EntryPoint}\", new()");
                     builder.AppendLine("            {");
-                    builder.AppendLine($"                X = {blob.ThreadGroup.X},");
-                    builder.AppendLine($"                Y = {blob.ThreadGroup.Y},");
-                    builder.AppendLine($"                Z = {blob.ThreadGroup.Z}");
+                    builder.AppendLine($"                X = {entry.ThreadGroup.X},");
+                    builder.AppendLine($"                Y = {entry.ThreadGroup.Y},");
+                    builder.AppendLine($"                Z = {entry.ThreadGroup.Z}");
                     builder.AppendLine("            }),");
                 }
                 else
                 {
-                    builder.AppendLine($"            GraphicsApi.{graphicsApi} => LoadShader({offsets[key]}, {blob.UncompressedSizeInBytes}, \"{blob.EntryPoint}\", default),");
+                    builder.AppendLine($"            GraphicsApi.{graphicsApi} => LoadShader({entry.OffsetInBytes}, {entry.SizeInBytes}, \"{shader.EntryPoint}\", default),");
                 }
             }
 
@@ -393,7 +301,7 @@ internal static class CompileShaders
             $$"""
                 private static ShaderDesc LoadShader(int offsetInBytes, int sizeInBytes, string entryPoint, ThreadGroup threadGroup)
                 {
-                    using Stream stream = typeof({{target.ClassName}}).Assembly.GetManifestResourceStream(ResourceName)!;
+                    using Stream stream = typeof({{className}}).Assembly.GetManifestResourceStream(ResourceName)!;
                     stream.Position = offsetInBytes;
 
                     using BrotliStream decompressor = new(stream, CompressionMode.Decompress);
@@ -414,19 +322,6 @@ internal static class CompileShaders
         return builder.ToString().ReplaceLineEndings("\n");
     }
 
-    private readonly struct TargetEntry(string outputPath, string className, string @namespace, string accessibility, ShaderEntry[] shaders)
-    {
-        public readonly string OutputPath = outputPath;
-
-        public readonly string ClassName = className;
-
-        public readonly string Namespace = @namespace;
-
-        public readonly string Accessibility = accessibility;
-
-        public readonly ShaderEntry[] Shaders = shaders;
-    }
-
     private readonly struct ShaderEntry(string name, string filePath, string entryPoint, GraphicsApi[] apis, Dictionary<string, string>? preprocessorMacros)
     {
         public readonly string Name = name;
@@ -438,17 +333,6 @@ internal static class CompileShaders
         public readonly GraphicsApi[] Apis = apis;
 
         public readonly Dictionary<string, string>? PreprocessorMacros = preprocessorMacros;
-    }
-
-    private readonly struct ShaderBlob(string entryPoint, ThreadGroup threadGroup, int uncompressedSizeInBytes, byte[] compressedBytecode)
-    {
-        public readonly string EntryPoint = entryPoint;
-
-        public readonly ThreadGroup ThreadGroup = threadGroup;
-
-        public readonly int UncompressedSizeInBytes = uncompressedSizeInBytes;
-
-        public readonly byte[] CompressedBytecode = compressedBytecode;
     }
 }
 
