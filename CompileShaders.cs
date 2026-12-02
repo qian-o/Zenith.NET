@@ -214,8 +214,8 @@ internal static partial class CompileShaders
             foreach (Match caseMatch in CaseRegex().Matches(methodMatch.Groups["body"].Value))
             {
                 GraphicsApi graphicsApi = Enum.Parse<GraphicsApi>(caseMatch.Groups["api"].Value);
-                int offset = int.Parse(caseMatch.Groups["offset"].Value, CultureInfo.InvariantCulture);
-                int size = int.Parse(caseMatch.Groups["size"].Value, CultureInfo.InvariantCulture);
+                int offsetInBytes = int.Parse(caseMatch.Groups["offset"].Value, CultureInfo.InvariantCulture);
+                int sizeInBytes = int.Parse(caseMatch.Groups["size"].Value, CultureInfo.InvariantCulture);
                 ThreadGroup threadGroup = new()
                 {
                     X = caseMatch.Groups["x"].Success ? uint.Parse(caseMatch.Groups["x"].Value, CultureInfo.InvariantCulture) : 0u,
@@ -224,9 +224,9 @@ internal static partial class CompileShaders
                 };
 
                 using BrotliDecoder decoder = default;
-                decoder.Decompress(existingBlob.AsSpan(offset), new byte[size], out int compressedSize, out _);
+                decoder.Decompress(existingBlob.AsSpan(offsetInBytes), new byte[sizeInBytes], out int compressedSizeInBytes, out _);
 
-                result[(graphicsApi, shaderName)] = (size, threadGroup, existingBlob[offset..(offset + compressedSize)]);
+                result[(graphicsApi, shaderName)] = (sizeInBytes, threadGroup, existingBlob[offsetInBytes..(offsetInBytes + compressedSizeInBytes)]);
             }
         }
 
@@ -275,7 +275,6 @@ internal static partial class CompileShaders
                 }
 
                 bool hasThreadGroup = entry.ThreadGroup.X is not 0 || entry.ThreadGroup.Y is not 0 || entry.ThreadGroup.Z is not 0;
-
                 if (hasThreadGroup)
                 {
                     builder.AppendLine($"            GraphicsApi.{graphicsApi} => LoadShader({entry.OffsetInBytes}, {entry.SizeInBytes}, \"{shader.EntryPoint}\", new()");
