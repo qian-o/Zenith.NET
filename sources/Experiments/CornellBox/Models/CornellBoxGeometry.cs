@@ -1339,13 +1339,14 @@ internal static class CornellBoxGeometry
             Vector3 inner = halfExtents - new Vector3(bevelRadius);
             Matrix4x4 rotation = Matrix4x4.CreateRotationY(yawInRadians);
 
-            int stopCount = bevelRadius < 1.0f ? 6 : (bevelRadius < 3.5f ? 8 : 10);
+            int bevelSegments = Math.Clamp(2 + (int)(bevelRadius * 0.5f), 2, 4);
+            int stopCount = (bevelSegments + 1) * 2;
             Span<float> xStops = stackalloc float[stopCount];
             Span<float> yStops = stackalloc float[stopCount];
             Span<float> zStops = stackalloc float[stopCount];
-            FillStops(inner.X, bevelRadius, xStops);
-            FillStops(inner.Y, bevelRadius, yStops);
-            FillStops(inner.Z, bevelRadius, zStops);
+            FillStops(inner.X, bevelRadius, bevelSegments, xStops);
+            FillStops(inner.Y, bevelRadius, bevelSegments, yStops);
+            FillStops(inner.Z, bevelRadius, bevelSegments, zStops);
 
             EmitRoundedFace(center, inner, bevelRadius, rotation, xStops, zStops, halfExtents.Y, Vector3.UnitY, 0, useFlippedWinding: false, materialId);
             EmitRoundedFace(center, inner, bevelRadius, rotation, xStops, zStops, -halfExtents.Y, -Vector3.UnitY, 0, useFlippedWinding: true, materialId);
@@ -1354,40 +1355,14 @@ internal static class CornellBoxGeometry
             EmitRoundedFace(center, inner, bevelRadius, rotation, zStops, yStops, -halfExtents.X, -Vector3.UnitX, 2, useFlippedWinding: true, materialId);
             EmitRoundedFace(center, inner, bevelRadius, rotation, zStops, yStops, halfExtents.X, Vector3.UnitX, 2, useFlippedWinding: false, materialId);
 
-            static void FillStops(float innerHalf, float radius, Span<float> stops)
+            static void FillStops(float innerHalf, float radius, int bevelSegments, Span<float> stops)
             {
-                if (stops.Length is 6)
+                int last = stops.Length - 1;
+                for (int i = 0; i <= bevelSegments; i++)
                 {
-                    stops[0] = -(innerHalf + radius);
-                    stops[1] = -(innerHalf + (radius * 0.41421356f));
-                    stops[2] = -innerHalf;
-                    stops[3] = innerHalf;
-                    stops[4] = innerHalf + (radius * 0.41421356f);
-                    stops[5] = innerHalf + radius;
-                }
-                else if (stops.Length is 8)
-                {
-                    stops[0] = -(innerHalf + radius);
-                    stops[1] = -(innerHalf + (radius * 0.57735027f));
-                    stops[2] = -(innerHalf + (radius * 0.26794919f));
-                    stops[3] = -innerHalf;
-                    stops[4] = innerHalf;
-                    stops[5] = innerHalf + (radius * 0.26794919f);
-                    stops[6] = innerHalf + (radius * 0.57735027f);
-                    stops[7] = innerHalf + radius;
-                }
-                else
-                {
-                    stops[0] = -(innerHalf + radius);
-                    stops[1] = -(innerHalf + (radius * 0.66817864f));
-                    stops[2] = -(innerHalf + (radius * 0.41421356f));
-                    stops[3] = -(innerHalf + (radius * 0.19891237f));
-                    stops[4] = -innerHalf;
-                    stops[5] = innerHalf;
-                    stops[6] = innerHalf + (radius * 0.19891237f);
-                    stops[7] = innerHalf + (radius * 0.41421356f);
-                    stops[8] = innerHalf + (radius * 0.66817864f);
-                    stops[9] = innerHalf + radius;
+                    float offset = innerHalf + (radius * MathF.Tan((bevelSegments - i) * (MathF.PI * 0.25f) / bevelSegments));
+                    stops[i] = -offset;
+                    stops[last - i] = offset;
                 }
             }
         }
@@ -1449,24 +1424,11 @@ internal static class CornellBoxGeometry
 
             for (int i = 0; i < count; i++)
             {
-                Vector2 tangent = Vector2.Zero;
-                if (i > 0)
-                {
-                    Vector2 prevDelta = profile[i] - profile[i - 1];
-                    if (prevDelta.LengthSquared() >= 0.000001f)
-                    {
-                        tangent += Vector2.Normalize(prevDelta);
-                    }
-                }
-
-                if (i < count - 1)
-                {
-                    Vector2 nextDelta = profile[i + 1] - profile[i];
-                    if (nextDelta.LengthSquared() >= 0.000001f)
-                    {
-                        tangent += Vector2.Normalize(nextDelta);
-                    }
-                }
+                Vector2 prevDelta = profile[i] - profile[Math.Max(i - 1, 0)];
+                Vector2 nextDelta = profile[Math.Min(i + 1, count - 1)] - profile[i];
+                Vector2 prevTangent = prevDelta.LengthSquared() > 0.000001f ? Vector2.Normalize(prevDelta) : Vector2.Zero;
+                Vector2 nextTangent = nextDelta.LengthSquared() > 0.000001f ? Vector2.Normalize(nextDelta) : Vector2.Zero;
+                Vector2 tangent = prevTangent + nextTangent;
 
                 if (tangent.LengthSquared() < 0.000001f)
                 {

@@ -269,10 +269,10 @@ void TraceShadowCS(uint3 dispatchThreadId: SV_DispatchThreadID)
     float3 normal = normalize(normalRough.xyz);
     bool isDynamic = normalRough.w < 0.0;
 
-    float u;
-    float v;
-    float uRange;
-    SampleSpatiotemporalBlueNoise(pixel, shadow.FrameIndex, u, v, uRange);
+    float3 blueNoise = SampleSpatiotemporalBlueNoise(pixel, shadow.FrameIndex);
+    float u = blueNoise.x;
+    float v = blueNoise.y;
+    float uRange = blueNoise.z;
 
     float grazingScale = clamp(1.0 / max(abs(dot(normal, viewDir)), 0.20), 1.0, 3.0);
     float bias = max(0.05, (linearDepth * 0.00035 + (linearDepth * linearDepth) * 1.5e-7) * grazingScale);
@@ -311,11 +311,8 @@ void TraceShadowCS(uint3 dispatchThreadId: SV_DispatchThreadID)
         }
     }
 
-    float aoU;
-    float aoV;
-    float unusedAoW;
-    SampleSpatiotemporalBlueNoise(pixel ^ uint2(29u, 47u), shadow.FrameIndex + 17u, aoU, aoV, unusedAoW);
-    float ao = TraceAO(shadowOrigin, normal, aoU, aoV);
+    float2 aoNoise = SampleSpatiotemporalBlueNoise(pixel ^ uint2(29u, 47u), shadow.FrameIndex + 17u).xy;
+    float ao = TraceAO(shadowOrigin, normal, aoNoise.x, aoNoise.y);
 
     float nightVis = 1.0;
     if (shadow.NightLightIntensity > 0.001)
@@ -513,19 +510,7 @@ void FilterShadowCS(uint3 dispatchThreadId: SV_DispatchThreadID)
 
     float minHist = min(geoHist, lightHist);
     float rotFade = step >= 2 ? (1.0 - smoothstep(6.0, 14.0, minHist)) : 0.0;
-    float rotSin = 0.0;
-    float rotCos = 1.0;
-    if (rotFade > 0.001)
-    {
-        float rotNoise;
-        float unusedRotV;
-        float unusedRotW;
-        SampleSpatiotemporalBlueNoise(pixel ^ uint2(13u, 37u), shadow.FrameIndex + uint(step) * 7u, rotNoise,
-                                      unusedRotV, unusedRotW);
-        float rotAngle = (rotNoise - 0.5) * (PI * 0.5) * rotFade;
-        rotSin = sin(rotAngle);
-        rotCos = cos(rotAngle);
-    }
+    float2 rotCosSin = ComputeAtrousRotation(pixel ^ uint2(13u, 37u), shadow.FrameIndex + uint(step) * 7u, rotFade);
 
     int2 maxPixel = int2(shadow.Width - 1u, shadow.Height - 1u);
     float basePlaneScale = 1.4 + centerDepth * 0.0032 * float(step);
@@ -549,11 +534,7 @@ void FilterShadowCS(uint3 dispatchThreadId: SV_DispatchThreadID)
                 continue;
             }
 
-            float2 baseOffset = float2(float(dx), float(dy)) * float(step);
-            int2 rotatedOffset = rotFade > 0.001
-                                     ? int2(round(float2(baseOffset.x * rotCos - baseOffset.y * rotSin,
-                                                         baseOffset.x * rotSin + baseOffset.y * rotCos)))
-                                     : int2(dx, dy) * step;
+            int2 rotatedOffset = RotateAtrousOffset(int2(dx, dy), step, rotFade, rotCosSin);
             int2 samplePixel = clamp(int2(pixel) + rotatedOffset, int2(0, 0), maxPixel);
             float sampleDepth = abs(shadow.PreviousLinearDepth.Load(int3(samplePixel, 0)));
             if (sampleDepth >= SkyLinearDepthThreshold)

@@ -547,6 +547,14 @@ float ComputeDominantReflectionRoughness(SceneMaterial material, float effective
     return usesClearcoatLobe ? clearcoatRoughness : effectiveRoughness;
 }
 
+float ComputeDominantReflectionRoughness(SceneMaterial material, float effectiveRoughness)
+{
+    float clearcoatRoughness;
+    bool usesClearcoatLobe;
+
+    return ComputeDominantReflectionRoughness(material, effectiveRoughness, clearcoatRoughness, usesClearcoatLobe);
+}
+
 float3 EvaluateDielectricSpecular(float3 L, float3 normal, float3 viewDir, float roughness, float3 F0)
 {
     float NdotL = saturate(dot(normal, L));
@@ -1230,6 +1238,32 @@ float3 EvaluateCrystalInternalUplight(float3 pos, float3 exitNormal, float3 rayD
     return beamTint * (proximity * grazing * pathWeight * env.NightLightIntensity * 1.65);
 }
 
+float3 TraceExitingGlassRay(float3 origin, float3 rayDir, SceneEnvironment env, RaytracingAccelerationStructure scene,
+                            StructuredBuffer<SceneVertex> vertices, StructuredBuffer<uint> indices,
+                            StructuredBuffer<SceneMaterial> materials, StructuredBuffer<SceneInstance> instances,
+                            Texture2D<float4> irradianceAtlas, Texture2D<float2> distanceAtlas,
+                            Texture2D<float4> probeOffsets, SamplerState linearSampler, float extraConeSpread,
+                            inout bool hitDynamic)
+{
+    uint hInst;
+    uint hPrim;
+    float2 hBary;
+    float hDist;
+    if (TraceClosestHit(scene, origin, rayDir, RayMaskOpaque, hInst, hPrim, hBary, hDist))
+    {
+        GeometryHit hit = ReconstructGeometryHit(hInst, hPrim, hBary, vertices, indices, instances);
+        if (dot(hit.Velocity, hit.Velocity) > 1e-7)
+        {
+            hitDynamic = true;
+        }
+
+        return ShadeSecondaryHit(hit, rayDir, hDist, env, scene, materials, irradianceAtlas, distanceAtlas,
+                                 probeOffsets, linearSampler, extraConeSpread);
+    }
+
+    return min(EvaluateSky(rayDir, env), float3(24.0));
+}
+
 float3 TraceGlassRefraction(float3 entryPos, float3 frontNormal, float3 incidentDir, SceneMaterial glassMat,
                             SceneEnvironment env, RaytracingAccelerationStructure scene,
                             StructuredBuffer<SceneVertex> vertices, StructuredBuffer<uint> indices,
@@ -1260,6 +1294,7 @@ float3 TraceGlassRefraction(float3 entryPos, float3 frontNormal, float3 incident
     float3 internalReflection = 0.0;
     float3 dispersionDelta = 0.0;
     bool hitOpaque = false;
+    bool exitedToSky = false;
     float opaqueDist = RayMaxDistance;
     GeometryHit opaqueHit = {};
 
@@ -1272,6 +1307,8 @@ float3 TraceGlassRefraction(float3 entryPos, float3 frontNormal, float3 incident
         float hDist;
         if (!TraceClosestHit(scene, stepOrigin, currDir, RayMaskAll, hInst, hPrim, hBary, hDist))
         {
+            exitedToSky = true;
+
             break;
         }
 
@@ -1362,21 +1399,16 @@ float3 TraceGlassRefraction(float3 entryPos, float3 frontNormal, float3 incident
         }
     }
 
-    if (!hitOpaque)
+    if (!hitOpaque && !exitedToSky)
     {
-        uint fallbackInst;
-        uint fallbackPrim;
-        float2 fallbackBary;
-        float fallbackDist;
-        if (TraceClosestHit(scene, stepOrigin, currDir, RayMaskOpaque, fallbackInst, fallbackPrim, fallbackBary,
-                            fallbackDist))
-        {
-            hitOpaque = true;
-            opaqueDist = fallbackDist;
-            opaqueHit = ReconstructGeometryHit(fallbackInst, fallbackPrim, fallbackBary, vertices, indices, instances);
-        }
+        float3 fallbackRadiance = TraceExitingGlassRay(stepOrigin, currDir, env, scene, vertices, indices, materials,
+                                                       instances, irradianceAtlas, distanceAtlas, probeOffsets,
+                                                       linearSampler, extraConeSpread, hitDynamic);
+
+        return internalReflection + transmittance * fallbackRadiance;
     }
 
+    float dispLenSq = !insideGlass ? dot(dispersionDelta, dispersionDelta) : 0.0;
     if (hitOpaque)
     {
         if (dot(opaqueHit.Velocity, opaqueHit.Velocity) > 1e-7)
@@ -1387,53 +1419,16 @@ float3 TraceGlassRefraction(float3 entryPos, float3 frontNormal, float3 incident
         float3 centerRadiance = ShadeSecondaryHit(opaqueHit, currDir, opaqueDist, env, scene, materials,
                                                   irradianceAtlas, distanceAtlas, probeOffsets, linearSampler,
                                                   extraConeSpread);
-        if (allowSceneDispersion && !insideGlass && dot(dispersionDelta, dispersionDelta) > 1.2e-5)
+        if (allowSceneDispersion && dispLenSq > 1.2e-5)
         {
-            float3 dirR = normalize(currDir - dispersionDelta);
-            float radR;
-            uint rInst;
-            uint rPrim;
-            float2 rBary;
-            float rDist;
-            if (TraceClosestHit(scene, stepOrigin, dirR, RayMaskOpaque, rInst, rPrim, rBary, rDist))
-            {
-                GeometryHit rHit = ReconstructGeometryHit(rInst, rPrim, rBary, vertices, indices, instances);
-                if (dot(rHit.Velocity, rHit.Velocity) > 1e-7)
-                {
-                    hitDynamic = true;
-                }
-
-                radR = ShadeSecondaryHit(rHit, dirR, rDist, env, scene, materials, irradianceAtlas, distanceAtlas,
-                                         probeOffsets, linearSampler, extraConeSpread)
-                           .r;
-            }
-            else
-            {
-                radR = min(EvaluateSky(dirR, env).r, 24.0);
-            }
-
-            float3 dirB = normalize(currDir + dispersionDelta);
-            float radB;
-            uint bInst;
-            uint bPrim;
-            float2 bBary;
-            float bDist;
-            if (TraceClosestHit(scene, stepOrigin, dirB, RayMaskOpaque, bInst, bPrim, bBary, bDist))
-            {
-                GeometryHit bHit = ReconstructGeometryHit(bInst, bPrim, bBary, vertices, indices, instances);
-                if (dot(bHit.Velocity, bHit.Velocity) > 1e-7)
-                {
-                    hitDynamic = true;
-                }
-
-                radB = ShadeSecondaryHit(bHit, dirB, bDist, env, scene, materials, irradianceAtlas, distanceAtlas,
-                                         probeOffsets, linearSampler, extraConeSpread)
-                           .b;
-            }
-            else
-            {
-                radB = min(EvaluateSky(dirB, env).b, 24.0);
-            }
+            float radR = TraceExitingGlassRay(stepOrigin, normalize(currDir - dispersionDelta), env, scene, vertices,
+                                              indices, materials, instances, irradianceAtlas, distanceAtlas,
+                                              probeOffsets, linearSampler, extraConeSpread, hitDynamic)
+                             .r;
+            float radB = TraceExitingGlassRay(stepOrigin, normalize(currDir + dispersionDelta), env, scene, vertices,
+                                              indices, materials, instances, irradianceAtlas, distanceAtlas,
+                                              probeOffsets, linearSampler, extraConeSpread, hitDynamic)
+                             .b;
 
             return internalReflection + transmittance * float3(radR, centerRadiance.g, radB);
         }
@@ -1441,7 +1436,7 @@ float3 TraceGlassRefraction(float3 entryPos, float3 frontNormal, float3 incident
         return internalReflection + transmittance * centerRadiance;
     }
 
-    if (dot(dispersionDelta, dispersionDelta) > 1e-7)
+    if (dispLenSq > 1e-7)
     {
         float skyR = min(EvaluateSky(normalize(currDir - dispersionDelta), env).r, 24.0);
         float skyG = min(EvaluateSky(currDir, env).g, 24.0);

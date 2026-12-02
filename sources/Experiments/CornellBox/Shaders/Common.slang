@@ -457,7 +457,7 @@ uint HilbertIndex64(uint2 pos)
     return index;
 }
 
-void SampleSpatiotemporalBlueNoise(uint2 pixel, uint frameIndex, out float u, out float v, out float w)
+float3 SampleSpatiotemporalBlueNoise(uint2 pixel, uint frameIndex)
 {
     uint hilbert = HilbertIndex64(pixel & 63u);
     uint tileHash = PCGHash((pixel.x >> 6u) * 1597334677u ^ (pixel.y >> 6u) * 3812015801u);
@@ -466,9 +466,35 @@ void SampleSpatiotemporalBlueNoise(uint2 pixel, uint frameIndex, out float u, ou
                         (1.0 / 1024.0);
     float h = float(hilbert);
     float frame = float(frameIndex & 1023u);
-    u = frac(tileOffset.x + 0.8191725134 * h + 0.7548776662 * frame);
-    v = frac(tileOffset.y + 0.6710436067 * h + 0.5698402910 * frame);
-    w = frac(tileOffset.z + 0.5497004779 * h + 0.6180339887 * frame);
+
+    return frac(tileOffset + float3(0.8191725134, 0.6710436067, 0.5497004779) * h +
+                float3(0.7548776662, 0.5698402910, 0.6180339887) * frame);
+}
+
+float2 ComputeAtrousRotation(uint2 pixel, uint frameSeed, float rotFade)
+{
+    if (rotFade <= 0.001)
+    {
+        return float2(1.0, 0.0);
+    }
+
+    float rotNoise = SampleSpatiotemporalBlueNoise(pixel, frameSeed).x;
+    float rotAngle = (rotNoise - 0.5) * (PI * 0.5) * rotFade;
+
+    return float2(cos(rotAngle), sin(rotAngle));
+}
+
+int2 RotateAtrousOffset(int2 tap, int step, float rotFade, float2 rotCosSin)
+{
+    if (rotFade <= 0.001)
+    {
+        return tap * step;
+    }
+
+    float2 baseOffset = float2(tap) * float(step);
+
+    return int2(round(float2(baseOffset.x * rotCosSin.x - baseOffset.y * rotCosSin.y,
+                             baseOffset.x * rotCosSin.y + baseOffset.y * rotCosSin.x)));
 }
 
 float2 TriplanarCoords(float3 position, float3 normal, float scale)

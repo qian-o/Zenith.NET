@@ -115,44 +115,33 @@ float ComputeDirectSpecularAaVariance(uint2 pixel, uint width, uint height, floa
 {
     float maxNeighborDist = max(pixelFootprint * 3.5, 0.5);
     float maxNeighborDistSq = maxNeighborDist * maxNeighborDist;
-    float3 dnx = 0.0;
-    float3 dny = 0.0;
+    float normalDiffSqSum = 0.0;
 
-    if (pixel.x + 1u < width)
+    [unroll]
+    for (uint axis = 0u; axis < 2u; axis++)
     {
-        uint2 nxPixel = uint2(pixel.x + 1u, pixel.y);
-        float nxDepth = lighting.Depth.Load(int3(nxPixel, 0));
-        if (nxDepth < 0.999999)
+        uint2 nPixel = pixel + (axis == 0u ? uint2(1u, 0u) : uint2(0u, 1u));
+        if (nPixel.x >= width || nPixel.y >= height)
         {
-            float2 nxUv = (float2(nxPixel) + 0.5) / lighting.RenderSize;
-            float3 nxWorldPos = ReconstructWorldPosition(nxUv, nxDepth, lighting.InverseJitteredViewProjection);
-            float3 delta = nxWorldPos - worldPos;
-            if (dot(delta, delta) <= maxNeighborDistSq)
-            {
-                dnx = normalize(lighting.NormalAndRoughness.Load(int3(nxPixel, 0)).xyz) - normal;
-            }
+            continue;
+        }
+
+        float nDepth = lighting.Depth.Load(int3(nPixel, 0));
+        if (nDepth >= 0.999999)
+        {
+            continue;
+        }
+
+        float2 nUv = (float2(nPixel) + 0.5) / lighting.RenderSize;
+        float3 delta = ReconstructWorldPosition(nUv, nDepth, lighting.InverseJitteredViewProjection) - worldPos;
+        if (dot(delta, delta) <= maxNeighborDistSq)
+        {
+            float3 dn = normalize(lighting.NormalAndRoughness.Load(int3(nPixel, 0)).xyz) - normal;
+            normalDiffSqSum += dot(dn, dn);
         }
     }
 
-    if (pixel.y + 1u < height)
-    {
-        uint2 nyPixel = uint2(pixel.x, pixel.y + 1u);
-        float nyDepth = lighting.Depth.Load(int3(nyPixel, 0));
-        if (nyDepth < 0.999999)
-        {
-            float2 nyUv = (float2(nyPixel) + 0.5) / lighting.RenderSize;
-            float3 nyWorldPos = ReconstructWorldPosition(nyUv, nyDepth, lighting.InverseJitteredViewProjection);
-            float3 delta = nyWorldPos - worldPos;
-            if (dot(delta, delta) <= maxNeighborDistSq)
-            {
-                dny = normalize(lighting.NormalAndRoughness.Load(int3(nyPixel, 0)).xyz) - normal;
-            }
-        }
-    }
-
-    float normalVariance = 0.5 * (dot(dnx, dnx) + dot(dny, dny));
-
-    return min(0.18 * normalVariance, 0.016);
+    return min(0.09 * normalDiffSqSum, 0.016);
 }
 
 float3 ShadeOpaqueSurface(uint materialId, float3 position, float3 shadingNormal, float3 viewDir,
