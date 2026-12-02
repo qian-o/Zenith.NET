@@ -10,19 +10,19 @@ internal partial class UpscalingBridge
     {
         return graphicsApi switch
         {
-            GraphicsApi.DirectX12 => LoadShader(0, 7940, "PrepareCS", new()
+            GraphicsApi.DirectX12 => LoadShader(0, 7912, "PrepareCS", new()
             {
                 X = 8,
                 Y = 8,
                 Z = 1
             }),
-            GraphicsApi.Metal => LoadShader(5084, 13456, "PrepareCS", new()
+            GraphicsApi.Metal => LoadShader(4977, 13440, "PrepareCS", new()
             {
                 X = 8,
                 Y = 8,
                 Z = 1
             }),
-            GraphicsApi.Vulkan => LoadShader(13064, 12712, "PrepareCS", new()
+            GraphicsApi.Vulkan => LoadShader(12925, 12712, "PrepareCS", new()
             {
                 X = 8,
                 Y = 8,
@@ -36,19 +36,19 @@ internal partial class UpscalingBridge
     {
         return graphicsApi switch
         {
-            GraphicsApi.DirectX12 => LoadShader(16396, 5804, "ComposeCS", new()
+            GraphicsApi.DirectX12 => LoadShader(16257, 5820, "ComposeCS", new()
             {
                 X = 8,
                 Y = 8,
                 Z = 1
             }),
-            GraphicsApi.Metal => LoadShader(19898, 7996, "ComposeCS", new()
+            GraphicsApi.Metal => LoadShader(19754, 7980, "ComposeCS", new()
             {
                 X = 8,
                 Y = 8,
                 Z = 1
             }),
-            GraphicsApi.Vulkan => LoadShader(24923, 5476, "ComposeCS", new()
+            GraphicsApi.Vulkan => LoadShader(24781, 5476, "ComposeCS", new()
             {
                 X = 8,
                 Y = 8,
