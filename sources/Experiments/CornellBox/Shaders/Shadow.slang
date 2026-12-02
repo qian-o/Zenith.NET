@@ -274,7 +274,8 @@ void TraceShadowCS(uint3 dispatchThreadId: SV_DispatchThreadID)
     float uRange;
     SampleSpatiotemporalBlueNoise(pixel, shadow.FrameIndex, u, v, uRange);
 
-    float bias = max(0.05, linearDepth * 0.0003 + (linearDepth * linearDepth) * 1.5e-7);
+    float grazingScale = clamp(1.0 / max(abs(dot(normal, viewDir)), 0.20), 1.0, 3.0);
+    float bias = max(0.05, (linearDepth * 0.00035 + (linearDepth * linearDepth) * 1.5e-7) * grazingScale);
     float3 shadowOrigin = worldPos + normal * bias;
 
     float sunVis = 0.0;
@@ -294,9 +295,11 @@ void TraceShadowCS(uint3 dispatchThreadId: SV_DispatchThreadID)
     else if (IsCeilingLightPotentiallyVisible(worldPos))
     {
         bool belowCoffer = worldPos.y < 552.0;
-        float3 lightSample = float3(CeilingLightCenter.x + (u * 2.0 - 1.0) * CeilingLightHalfSize.x,
+        float areaU = frac(u + 0.61803399);
+        float areaV = frac(v + 0.38196601);
+        float3 lightSample = float3(CeilingLightCenter.x + (areaU * 2.0 - 1.0) * CeilingLightHalfSize.x,
                                     belowCoffer ? CeilingLightShadowY : CeilingLightCenter.y,
-                                    CeilingLightCenter.z + (v * 2.0 - 1.0) * CeilingLightHalfSize.y);
+                                    CeilingLightCenter.z + (areaV * 2.0 - 1.0) * CeilingLightHalfSize.y);
         float3 toLight = lightSample - worldPos;
         float dist = length(toLight);
         float3 dirToLight = toLight / max(dist, 1e-4);
@@ -308,7 +311,11 @@ void TraceShadowCS(uint3 dispatchThreadId: SV_DispatchThreadID)
         }
     }
 
-    float ao = TraceAO(shadowOrigin, normal, frac(u + 0.5), frac(v + 0.5));
+    float aoU;
+    float aoV;
+    float unusedAoW;
+    SampleSpatiotemporalBlueNoise(pixel ^ uint2(29u, 47u), shadow.FrameIndex + 17u, aoU, aoV, unusedAoW);
+    float ao = TraceAO(shadowOrigin, normal, aoU, aoV);
 
     float nightVis = 1.0;
     if (shadow.NightLightIntensity > 0.001)
@@ -334,7 +341,9 @@ void TraceShadowCS(uint3 dispatchThreadId: SV_DispatchThreadID)
 
         if (totalScore > 1e-9)
         {
-            float visBest = TraceNightLightSoftVis(bestIdx, shadowOrigin, u, v);
+            float nightU = frac(u + 0.32471796);
+            float nightV = frac(v + 0.75487767);
+            float visBest = TraceNightLightSoftVis(bestIdx, shadowOrigin, nightU, nightV);
             float restScore = max(totalScore - bestScore, 0.0);
             if (restScore > bestScore * 0.01)
             {
@@ -356,7 +365,8 @@ void TraceShadowCS(uint3 dispatchThreadId: SV_DispatchThreadID)
                     }
                 }
 
-                float visRest = TraceNightLightSoftVis(secondIdx, shadowOrigin, frac(u + 0.37), frac(v + 0.61));
+                float visRest =
+                    TraceNightLightSoftVis(secondIdx, shadowOrigin, frac(nightU + 0.37), frac(nightV + 0.61));
                 nightVis = (bestScore * visBest + restScore * visRest) / totalScore;
             }
             else
@@ -389,6 +399,7 @@ void TraceShadowCS(uint3 dispatchThreadId: SV_DispatchThreadID)
             float4 sumHist = 0.0;
             float2 sumHistLen = 0.0;
             float weightSum = 0.0;
+            float weightSqSum = 0.0;
             float expectedPrevDepth;
             float depthThreshold = ComputeTemporalDepthThreshold(worldPos, shadow.PreviousCameraPosition, normal,
                                                                  viewDir, movingDynamic, expectedPrevDepth);
@@ -409,6 +420,7 @@ void TraceShadowCS(uint3 dispatchThreadId: SV_DispatchThreadID)
                         sumHist += shadow.PreviousHistory.Load(int3(p, 0)) * bilinear;
                         sumHistLen += shadow.PreviousHistoryLength.Load(int3(p, 0)) * bilinear;
                         weightSum += bilinear;
+                        weightSqSum += bilinear * bilinear;
                     }
                 }
             }
@@ -417,7 +429,12 @@ void TraceShadowCS(uint3 dispatchThreadId: SV_DispatchThreadID)
             {
                 float4 prevHist = sumHist / weightSum;
                 float2 prevHistLen = sumHistLen / weightSum;
-                float maxHist = movingDynamic ? 6.0 : lerp(32.0, 18.0, saturate(length(mvPixels) * 0.12));
+                float pixelSpeed = length(mvPixels);
+                float normWeightSq = weightSqSum / (weightSum * weightSum);
+                float subpixelBalance =
+                    lerp(1.0, lerp(0.55, 1.0, saturate((normWeightSq - 0.25) / 0.75)), saturate(pixelSpeed * 1.5));
+                float maxHist =
+                    movingDynamic ? 6.0 : lerp(32.0, 10.0, saturate(pixelSpeed * 0.22)) * subpixelBalance;
                 geoHistoryLen = min(prevHistLen.x + 1.0, maxHist);
 
                 bool resetLight = (shadow.Reset & FlagResetLight) != 0u;
@@ -485,13 +502,29 @@ void FilterShadowCS(uint3 dispatchThreadId: SV_DispatchThreadID)
     float centerNdotR = dot(centerNormal, rayDir);
 
     int step = int(shadow.StepSize);
-    float step4WeightGeo = step == 4 ? (1.0 - smoothstep(4.0, 12.0, geoHist)) : 1.0;
-    float step4WeightLight = step == 4 ? (1.0 - smoothstep(4.0, 12.0, lightHist)) : 1.0;
+    float step4WeightGeo = step == 4 ? (1.0 - smoothstep(6.0, 16.0, geoHist)) : 1.0;
+    float step4WeightLight = step == 4 ? (1.0 - smoothstep(6.0, 16.0, lightHist)) : 1.0;
     if (step4WeightGeo <= 0.0 && step4WeightLight <= 0.0)
     {
         shadow.FilterOutput.Store(pixel, centerValue);
 
         return;
+    }
+
+    float minHist = min(geoHist, lightHist);
+    float rotFade = step >= 2 ? (1.0 - smoothstep(6.0, 14.0, minHist)) : 0.0;
+    float rotSin = 0.0;
+    float rotCos = 1.0;
+    if (rotFade > 0.001)
+    {
+        float rotNoise;
+        float unusedRotV;
+        float unusedRotW;
+        SampleSpatiotemporalBlueNoise(pixel ^ uint2(13u, 37u), shadow.FrameIndex + uint(step) * 7u, rotNoise,
+                                      unusedRotV, unusedRotW);
+        float rotAngle = (rotNoise - 0.5) * (PI * 0.5) * rotFade;
+        rotSin = sin(rotAngle);
+        rotCos = cos(rotAngle);
     }
 
     int2 maxPixel = int2(shadow.Width - 1u, shadow.Height - 1u);
@@ -506,7 +539,7 @@ void FilterShadowCS(uint3 dispatchThreadId: SV_DispatchThreadID)
     float2 sumLight = centerValue.ra;
     float sumWeightLight = 1.0;
 
-    static const float Kernel[3] = { 1.0, 0.5, 0.25 };
+    static const float Kernel[2] = { 1.0, 0.5 };
     for (int dy = -1; dy <= 1; dy++)
     {
         for (int dx = -1; dx <= 1; dx++)
@@ -516,7 +549,12 @@ void FilterShadowCS(uint3 dispatchThreadId: SV_DispatchThreadID)
                 continue;
             }
 
-            int2 samplePixel = clamp(int2(pixel) + int2(dx, dy) * step, int2(0, 0), maxPixel);
+            float2 baseOffset = float2(float(dx), float(dy)) * float(step);
+            int2 rotatedOffset = rotFade > 0.001
+                                     ? int2(round(float2(baseOffset.x * rotCos - baseOffset.y * rotSin,
+                                                         baseOffset.x * rotSin + baseOffset.y * rotCos)))
+                                     : int2(dx, dy) * step;
+            int2 samplePixel = clamp(int2(pixel) + rotatedOffset, int2(0, 0), maxPixel);
             float sampleDepth = abs(shadow.PreviousLinearDepth.Load(int3(samplePixel, 0)));
             if (sampleDepth >= SkyLinearDepthThreshold)
             {

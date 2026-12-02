@@ -16,7 +16,8 @@ internal unsafe class SceneResources : DisposableObject
     private readonly Matrix4x4[] dynamicTransforms = new Matrix4x4[CornellBoxGeometry.DynamicInstanceCount];
     private readonly int firstDynamicSlot;
 
-    private bool hasSettledPause;
+    private double lastElapsedSeconds = double.NaN;
+    private bool isPauseSettled;
 
     public SceneResources()
     {
@@ -138,12 +139,14 @@ internal unsafe class SceneResources : DisposableObject
 
     public void Update(CommandBuffer commandBuffer, double elapsedSeconds, bool isPaused, bool reset)
     {
-        if (isPaused && hasSettledPause && !reset)
+        bool hasElapsedChanged = reset || elapsedSeconds != lastElapsedSeconds;
+        if (isPaused && isPauseSettled && !hasElapsedChanged)
         {
             return;
         }
 
-        hasSettledPause = isPaused;
+        lastElapsedSeconds = elapsedSeconds;
+        isPauseSettled = isPaused && (reset || !hasElapsedChanged);
 
         CornellBoxGeometry.WriteTransforms((float)elapsedSeconds, dynamicTransforms);
 

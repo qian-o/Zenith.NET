@@ -431,16 +431,44 @@ float ValueNoise2D(float2 p)
     return lerp(lerp(v00, v10, u.x), lerp(v01, v11, u.x), u.y);
 }
 
+uint HilbertIndex64(uint2 pos)
+{
+    uint index = 0u;
+    [unroll]
+    for (uint curLevel = 32u; curLevel > 0u; curLevel >>= 1u)
+    {
+        uint regionX = (pos.x & curLevel) != 0u ? 1u : 0u;
+        uint regionY = (pos.y & curLevel) != 0u ? 1u : 0u;
+        index += curLevel * curLevel * ((3u * regionX) ^ regionY);
+        if (regionY == 0u)
+        {
+            if (regionX == 1u)
+            {
+                pos.x = 63u - pos.x;
+                pos.y = 63u - pos.y;
+            }
+
+            uint temp = pos.x;
+            pos.x = pos.y;
+            pos.y = temp;
+        }
+    }
+
+    return index;
+}
+
 void SampleSpatiotemporalBlueNoise(uint2 pixel, uint frameIndex, out float u, out float v, out float w)
 {
-    float2 p = float2(pixel);
+    uint hilbert = HilbertIndex64(pixel & 63u);
+    uint tileHash = PCGHash((pixel.x >> 6u) * 1597334677u ^ (pixel.y >> 6u) * 3812015801u);
+    float3 tileOffset = float3(float(tileHash & 0x3FFu), float((tileHash >> 10u) & 0x3FFu),
+                               float((tileHash >> 20u) & 0x3FFu)) *
+                        (1.0 / 1024.0);
+    float h = float(hilbert);
     float frame = float(frameIndex & 1023u);
-    float ign0 = frac(52.9829189 * frac(0.06711056 * p.x + 0.00583715 * p.y));
-    float ign1 = frac(52.9829189 * frac(0.00583715 * p.x - 0.06711056 * p.y + 0.38196601));
-    float ign2 = frac(52.9829189 * frac(0.06711056 * p.y - 0.00583715 * p.x + 0.75487766));
-    u = frac(ign0 + 0.7548776662 * frame);
-    v = frac(ign1 + 0.5698402910 * frame);
-    w = frac(ign2 + 0.6180339887 * frame);
+    u = frac(tileOffset.x + 0.8191725134 * h + 0.7548776662 * frame);
+    v = frac(tileOffset.y + 0.6710436067 * h + 0.5698402910 * frame);
+    w = frac(tileOffset.z + 0.5497004779 * h + 0.6180339887 * frame);
 }
 
 float2 TriplanarCoords(float3 position, float3 normal, float scale)
@@ -604,6 +632,17 @@ float3 EvaluateMarbleColor(float2 uv, float contrast, float3 baseAlbedo)
     return ShadeMarbleVeins(wave, contrast, baseAlbedo);
 }
 
+float BoxFilterLinePulse(float2 uv, float2 filterWidth, float halfWidth)
+{
+    float2 w = clamp(filterWidth, 1e-4, 2.0);
+    float2 dist = 0.5 - abs(frac(uv) - 0.5);
+    float2 overlap = max(0.0, min(dist + 0.5 * w, halfWidth) - max(dist - 0.5 * w, -halfWidth)) / w;
+    float2 avgWidth = float2(2.0 * halfWidth);
+    float2 blended = lerp(overlap, avgWidth, smoothstep(0.35, 0.85, w));
+
+    return blended.x + blended.y - blended.x * blended.y;
+}
+
 void EvaluateProceduralPattern(SceneMaterial material, float3 objectPos, float3 objectNormal, float2 filterWidth,
                                inout float3 albedo, inout float roughness)
 {
@@ -623,7 +662,7 @@ void EvaluateProceduralPattern(SceneMaterial material, float3 objectPos, float3 
         float2 tileShift =
             float2(float(h & 0xFFu) * (1.0 / 255.0), float((h >> 8u) & 0xFFu) * (1.0 / 255.0)) * 5.3 +
             float2(1.3, 2.7);
-        float veinContrast = fwMax > 0.0 ? saturate(1.0 - fwMean * 3.2) : 1.0;
+        float veinContrast = fwMax > 0.0 ? saturate(1.0 - max(fwMean * 3.2, fwMax * 1.25)) : 1.0;
         float3 lightTile = EvaluateMarbleColor(uv * 0.42 + tileShift, veinContrast * 0.45, material.Albedo);
         float3 darkTile = EvaluateMarbleColor(uv * 0.48 + tileShift + float2(2.8, -4.6), veinContrast * 0.42,
                                               float3(0.065, 0.070, 0.080));
@@ -631,14 +670,12 @@ void EvaluateProceduralPattern(SceneMaterial material, float3 objectPos, float3 
 
         if (fwMax > 0.0)
         {
-            float2 w = max(filterWidth, 1e-4);
+            float2 w = clamp(filterWidth, 1e-4, 2.0);
             float2 checkerSlope =
                 2.0 * (abs(frac((uv - 0.5 * w) * 0.5) - 0.5) - abs(frac((uv + 0.5 * w) * 0.5) - 0.5)) / w;
+            checkerSlope *= 1.0 - smoothstep(0.8, 1.6, w);
             float alt = saturate(0.5 - 0.5 * checkerSlope.x * checkerSlope.y);
-            float2 dTile = abs(frac(uv) - 0.5);
-            float seam = max(smoothstep(0.484 - w.x * 0.5, 0.484 + w.x * 0.5, dTile.x),
-                             smoothstep(0.484 - w.y * 0.5, 0.484 + w.y * 0.5, dTile.y)) *
-                         saturate(1.0 - fwMax * 2.5);
+            float seam = BoxFilterLinePulse(uv, w, 0.016);
 
             float3 tileColor = lerp(lightTile, darkTile, alt);
             float tileRough = lerp(roughness, clamp(roughness * 0.72, MinimumRoughness, 1.0), alt);
@@ -678,14 +715,11 @@ void EvaluateProceduralPattern(SceneMaterial material, float3 objectPos, float3 
 
         if (fwMax > 0.0)
         {
-            float2 w = max(filterWidth, 1e-4);
-            float detailFade = saturate(1.0 - fwMean * 2.0);
+            float detailFade = saturate(1.0 - max(fwMean * 2.0, fwMax * 1.15));
             float tone = lerp(0.97, tileTone * subtleGrain, detailFade);
             float inset = max(smoothstep(0.39, 0.41, tile.x), smoothstep(0.39, 0.41, tile.y)) *
                           (1.0 - smoothstep(0.445, 0.465, max(tile.x, tile.y))) * detailFade;
-            float grout = max(smoothstep(0.474 - w.x * 0.5, 0.474 + w.x * 0.5, tile.x),
-                              smoothstep(0.474 - w.y * 0.5, 0.474 + w.y * 0.5, tile.y));
-            grout = lerp(0.055, grout, saturate(1.0 - fwMax * 1.5));
+            float grout = BoxFilterLinePulse(uv, filterWidth, 0.026);
             float baseTileRough = lerp(roughness, tileRoughness, detailFade);
             float3 framedTile =
                 lerp(material.Albedo * tone, material.Albedo * (tone * float3(1.045, 1.030, 0.995)), inset);
@@ -839,6 +873,62 @@ float2 GetOuterPoolPierCenter(float x)
     return float2(x >= 0.0 ? 548.0 : -548.0, -690.0);
 }
 
+static const float WaterSurfaceY = -22.5;
+static const float BasinFloorY = -52.0;
+static const float3 WaterAbsorption = float3(0.022, 0.0056, 0.0030);
+static const float OuterPoolPierRadius = 30.78;
+static const float OuterPoolFootRadius = 36.0;
+static const float OuterPoolFootTopY = -46.0;
+
+void GetPoolBasinBounds(float2 xz, out float2 minXZ, out float2 maxXZ)
+{
+    if (abs(xz.x) < 200.0)
+    {
+        minXZ = float2(-138.0, -612.0);
+        maxXZ = float2(138.0, -336.0);
+    }
+    else if (abs(xz.x) > 780.0)
+    {
+        float cx = xz.x >= 0.0 ? 965.0 : -965.0;
+        if (xz.y < -116.0)
+        {
+            minXZ = float2(cx - 44.0, -830.0);
+            maxXZ = float2(cx + 44.0, -270.0);
+        }
+        else
+        {
+            minXZ = float2(cx - 44.0, 38.0);
+            maxXZ = float2(cx + 44.0, 698.0);
+        }
+    }
+    else if (abs(xz.x) > 475.0)
+    {
+        float cx = xz.x >= 0.0 ? 548.0 : -548.0;
+        minXZ = float2(cx - 56.0, -842.0);
+        maxXZ = float2(cx + 56.0, -538.0);
+    }
+    else
+    {
+        float cx = xz.x >= 0.0 ? 406.0 : -406.0;
+        minXZ = float2(cx - 46.0, -182.0);
+        maxXZ = float2(cx + 46.0, 582.0);
+    }
+}
+
+float ComputePoolShoreCalm(float2 xz)
+{
+    float2 minXZ;
+    float2 maxXZ;
+    GetPoolBasinBounds(xz, minXZ, maxXZ);
+    float wallDist = min(min(xz.x - minXZ.x, maxXZ.x - xz.x), min(xz.y - minXZ.y, maxXZ.y - xz.y));
+    if (IsInOuterPoolColumn(xz.x) && xz.y < -530.0 && xz.y > -850.0)
+    {
+        wallDist = min(wallDist, length(xz - GetOuterPoolPierCenter(xz.x)) - OuterPoolPierRadius);
+    }
+
+    return smoothstep(0.0, 14.0, max(wallDist, 0.0));
+}
+
 void SampleWaterWaveField(float2 xz, float elapsedSeconds, float pixelFootprint, bool computeHessian, out float2 grad,
                           out float3 hessian)
 {
@@ -902,15 +992,19 @@ void SampleWaterWaveField(float2 xz, float elapsedSeconds, float pixelFootprint,
         prevGradPhi = gPhi;
     }
 
+    float openWaveCalm = lerp(0.28, 1.0, ComputePoolShoreCalm(xz));
+    grad *= openWaveCalm;
+    hessian *= openWaveCalm;
+
     if (IsInOuterPoolColumn(xz.x) && xz.y < -530.0 && xz.y > -850.0)
     {
         float2 pedestalCenter = GetOuterPoolPierCenter(xz.x);
         float2 delta = xz - pedestalCenter;
         float dist = length(delta);
-        if (dist > 28.0 && dist < 170.0)
+        if (dist > OuterPoolPierRadius && dist < 170.0)
         {
             float2 rDir = delta / dist;
-            float ringFade = exp(-(dist - 28.0) * 0.022) * saturate(1.0 - pixelFootprint * 0.06);
+            float ringFade = exp(-(dist - OuterPoolPierRadius) * 0.022) * saturate(1.0 - pixelFootprint * 0.06);
             float ringPhase = dist * 0.28 - elapsedSeconds * 3.4;
             grad += rDir * (cos(ringPhase) * 0.022 * ringFade);
             if (computeHessian)
@@ -949,7 +1043,8 @@ float3 EvaluateWaterNormal(float3 worldPos, float3 worldNormal, float elapsedSec
     float3 unusedHessian;
     SampleWaterWaveField(xz, elapsedSeconds, pixelFootprint, false, grad, unusedHessian);
 
-    float capFadeA = saturate(1.0 - pixelFootprint * 0.062);
+    float capCalm = lerp(0.55, 1.0, ComputePoolShoreCalm(xz));
+    float capFadeA = saturate(1.0 - pixelFootprint * 0.062) * capCalm;
     if (capFadeA > 0.01)
     {
         grad += SampleRotatedNoiseGrad2D(xz, float2(0.8339, 0.5519), 0.062,
@@ -957,7 +1052,7 @@ float3 EvaluateWaterNormal(float3 worldPos, float3 worldNormal, float elapsedSec
                 (0.0110 * capFadeA);
     }
 
-    float capFadeB = saturate(1.0 - pixelFootprint * 0.118);
+    float capFadeB = saturate(1.0 - pixelFootprint * 0.118) * capCalm;
     if (capFadeB > 0.01)
     {
         grad += SampleRotatedNoiseGrad2D(xz, float2(0.1994, 0.9799), 0.118,
@@ -1016,13 +1111,10 @@ float3 EvaluateProceduralNormal(uint materialId, SceneMaterial material, float3 
         float2 plateau = 1.0 - smoothstep(0.456, 0.486, d);
         float bevelBandX = smoothstep(0.456, 0.472, d.x) * (1.0 - smoothstep(0.472, 0.488, d.x)) * plateau.y;
         float bevelBandY = smoothstep(0.456, 0.472, d.y) * (1.0 - smoothstep(0.472, 0.488, d.y)) * plateau.x;
-        float eps = 0.035;
-        float2 grainUV = uv * 5.5;
-        float g0 = ValueNoise2D(grainUV);
-        float gX = ValueNoise2D(grainUV + float2(eps, 0.0)) - g0;
-        float gY = ValueNoise2D(grainUV + float2(0.0, eps)) - g0;
-        float2 bump =
-            float2(sign(f.x) * bevelBandX * 0.14 + gX * 0.18, sign(f.y) * bevelBandY * 0.14 + gY * 0.18) * detailFade;
+        float2 grainGrad = QuinticNoiseValAndGrad2D(uv * 5.5).yz;
+        float2 bump = float2(sign(f.x) * bevelBandX * 0.14 + grainGrad.x * 0.0065,
+                             sign(f.y) * bevelBandY * 0.14 + grainGrad.y * 0.0065) *
+                      detailFade;
 
         if (abs(worldNormal.y) >= 0.75)
         {
@@ -1035,12 +1127,10 @@ float3 EvaluateProceduralNormal(uint materialId, SceneMaterial material, float3 
     if (materialId == TravertineStoneMaterialId)
     {
         float2 uv = TriplanarCoords(objectPos, objectNormal, 42.0);
-        float eps = 0.045;
-        float g0 = ValueNoise2D(uv);
-        float gX = ValueNoise2D(uv + float2(eps, 0.0)) - g0;
-        float gY = ValueNoise2D(uv + float2(0.0, eps)) - g0;
+        float2 gCoarse = QuinticNoiseValAndGrad2D(uv * 1.35).yz;
+        float2 gFine = QuinticNoiseValAndGrad2D(uv * 4.1).yz;
 
-        return ApplyTangentNormalOffset(worldNormal, float2(gX, gY) * (0.090 * detailFade));
+        return ApplyTangentNormalOffset(worldNormal, (gCoarse * 0.0055 + gFine * 0.0025) * detailFade);
     }
 
     if (material.PatternType == PatternChecker)
@@ -1762,48 +1852,6 @@ float3 EvaluateNightLightsSecondary(SceneEnvironment env, float3 worldPos, float
     float3 accentIrr = EvaluateNightAccentIrradiance(env, worldPos, shadingNormal) * InvPI;
 
     return diffuseAlbedo * (nightIrr + accentIrr);
-}
-
-static const float WaterSurfaceY = -22.5;
-static const float BasinFloorY = -52.0;
-static const float3 WaterAbsorption = float3(0.022, 0.0056, 0.0030);
-static const float OuterPoolPierRadius = 30.78;
-static const float OuterPoolFootRadius = 36.0;
-static const float OuterPoolFootTopY = -46.0;
-
-void GetPoolBasinBounds(float2 xz, out float2 minXZ, out float2 maxXZ)
-{
-    if (abs(xz.x) < 200.0)
-    {
-        minXZ = float2(-138.0, -612.0);
-        maxXZ = float2(138.0, -336.0);
-    }
-    else if (abs(xz.x) > 780.0)
-    {
-        float cx = xz.x >= 0.0 ? 965.0 : -965.0;
-        if (xz.y < -116.0)
-        {
-            minXZ = float2(cx - 44.0, -830.0);
-            maxXZ = float2(cx + 44.0, -270.0);
-        }
-        else
-        {
-            minXZ = float2(cx - 44.0, 38.0);
-            maxXZ = float2(cx + 44.0, 698.0);
-        }
-    }
-    else if (abs(xz.x) > 475.0)
-    {
-        float cx = xz.x >= 0.0 ? 548.0 : -548.0;
-        minXZ = float2(cx - 56.0, -842.0);
-        maxXZ = float2(cx + 56.0, -538.0);
-    }
-    else
-    {
-        float cx = xz.x >= 0.0 ? 406.0 : -406.0;
-        minXZ = float2(cx - 46.0, -182.0);
-        maxXZ = float2(cx + 46.0, 582.0);
-    }
 }
 
 float EvaluateUnderwaterCaustics(float2 surfaceXZ, float depthBelow, float elapsedSeconds)

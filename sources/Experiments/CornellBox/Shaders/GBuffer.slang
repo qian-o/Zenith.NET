@@ -187,7 +187,7 @@ GBufferFSOutput MainFS(MeshVSOutput input)
     if (material.PatternType != PatternSolid)
     {
         float2 duv = TriplanarCoords(dpObj, objectNormal, material.PatternScale);
-        EvaluateProceduralPattern(material, input.ObjectPosition, objectNormal, clamp(duv, 1e-4, 0.5), albedo,
+        EvaluateProceduralPattern(material, input.ObjectPosition, objectNormal, clamp(duv, 1e-4, 2.0), albedo,
                                   roughness);
     }
     else
@@ -199,15 +199,11 @@ GBufferFSOutput MainFS(MeshVSOutput input)
     normal = EvaluateProceduralNormal(input.MaterialId, material, input.WorldPosition, input.ObjectPosition, normal,
                                       objectNormal, gBuffer.ElapsedSeconds, detailFade, waterFootprint);
 
-    float3 dndu = ddx(normal);
-    float3 dndv = ddy(normal);
-    float normalVariance = 0.5 * (dot(dndu, dndu) + dot(dndv, dndv));
-    float kernelRoughness2 = min(0.22 * normalVariance, 0.022);
-    float filteredRoughness = clamp(sqrt(roughness * roughness + kernelRoughness2), MinimumRoughness, 1.0);
+    float clampedRoughness = clamp(roughness, MinimumRoughness, 1.0);
 
     GBufferFSOutput output;
     output.AlbedoAndMaterial = float4(sqrt(saturate(albedo)), EncodeMaterialId(input.MaterialId));
-    output.NormalAndRoughness = float4(normal, input.IsDynamic != 0u ? -filteredRoughness : filteredRoughness);
+    output.NormalAndRoughness = float4(normal, input.IsDynamic != 0u ? -clampedRoughness : clampedRoughness);
     output.Depth = saturate(input.Position.z);
     output.MotionVectors = ComputeMotionVector(input.CurrentClip, input.PreviousClip);
 
