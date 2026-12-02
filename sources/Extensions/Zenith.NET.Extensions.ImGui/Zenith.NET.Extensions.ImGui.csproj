@@ -12,6 +12,10 @@
         <PackageReference Include="Hexa.NET.ImGui" />
     </ItemGroup>
 
+    <ItemGroup>
+        <EmbeddedResource Include="Shaders\shaders.blob" />
+    </ItemGroup>
+
     <Import Project="..\..\NuGet.Packaging.props" />
 
 </Project>

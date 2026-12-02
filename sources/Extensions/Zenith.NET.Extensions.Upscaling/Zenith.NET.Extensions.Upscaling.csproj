@@ -14,6 +14,10 @@
         <PackageReference Include="NGX.NET" />
     </ItemGroup>
 
+    <ItemGroup>
+        <EmbeddedResource Include="Shaders\shaders.blob" />
+    </ItemGroup>
+
     <Import Project="..\..\NuGet.Packaging.props" />
 
 </Project>
