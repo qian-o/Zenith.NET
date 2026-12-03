@@ -23,7 +23,6 @@ internal class InkStroke : DisposableObject
         }
 
         Bounds = tightBounds;
-        PointCount = path.PointCount + (interiorPath?.PointCount ?? 0);
     }
 
     public SKPath Path { get; }
@@ -35,8 +34,6 @@ internal class InkStroke : DisposableObject
     public byte InteriorAlpha { get; }
 
     public SKRect Bounds { get; }
-
-    public int PointCount { get; }
 
     public bool IsEmpty => Path.IsEmpty && (InteriorPath is null || InteriorPath.IsEmpty);
 

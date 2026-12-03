@@ -45,6 +45,7 @@ internal class OverlayHandler : DisposableObject
     private readonly SKFont smallFont;
     private readonly SKImageFilter darkDropShadow;
     private readonly SKImageFilter lightDropShadow;
+    private readonly float telemetryStatsWidth;
     private readonly SKPaint shadowPaint = new() { IsAntialias = true };
     private readonly SKPaint fadeLayerPaint = new() { IsAntialias = true };
     private readonly SKPaint fillPaint = new() { IsAntialias = true };
@@ -84,10 +85,14 @@ internal class OverlayHandler : DisposableObject
     private float styleBarAlpha;
     private SKPoint hoverPosition;
     private bool hasHoverPosition;
-    private string? activeTooltipId;
+    private int activeTooltipId = -1;
     private string? hoveredTooltipText;
     private SKRect hoveredAnchorRect;
     private double hoverDwellSeconds;
+    private int cachedFps = -1;
+    private string fpsText = string.Empty;
+    private int cachedZoomPercent = -1;
+    private string zoomText = string.Empty;
     private string? toastMessage;
     private double toastRemainingSeconds;
     private double toastTotalSeconds;
@@ -130,6 +135,7 @@ internal class OverlayHandler : DisposableObject
 
         darkDropShadow = SKImageFilter.CreateDropShadow(0.0f, 6.0f, 14.0f, 14.0f, dark.Shadow);
         lightDropShadow = SKImageFilter.CreateDropShadow(0.0f, 5.0f, 12.0f, 12.0f, light.Shadow);
+        telemetryStatsWidth = labelFont.MeasureText($"{App.Context.GraphicsApi} · 999 FPS");
     }
 
     public void ShowToast(string message, double durationSeconds = 2.6)
@@ -170,7 +176,7 @@ internal class OverlayHandler : DisposableObject
         float targetAlpha = ShouldShowStyleBar(workspace) ? 1.0f : 0.0f;
         styleBarAlpha += (targetAlpha - styleBarAlpha) * (1.0f - MathF.Exp(-20.0f * dt));
 
-        if (activeTooltipId is not null)
+        if (activeTooltipId >= 0)
         {
             hoverDwellSeconds += deltaSeconds;
         }
@@ -349,16 +355,16 @@ internal class OverlayHandler : DisposableObject
 
     protected override void Destroy()
     {
+        lightDropShadow?.Dispose();
+        darkDropShadow?.Dispose();
+        smallFont?.Dispose();
+        labelFont?.Dispose();
         iconBuilder?.Dispose();
         textPaint?.Dispose();
         strokePaint?.Dispose();
         fillPaint?.Dispose();
         fadeLayerPaint?.Dispose();
         shadowPaint?.Dispose();
-        lightDropShadow?.Dispose();
-        darkDropShadow?.Dispose();
-        smallFont?.Dispose();
-        labelFont?.Dispose();
     }
 
     private void HandleQuickActionsClick(WorkspaceHandler workspace, SKPoint position)
@@ -483,18 +489,17 @@ internal class OverlayHandler : DisposableObject
         float logicalWidth = App.LogicalWidth;
         float logicalHeight = App.LogicalHeight;
 
-        // Top-Left Engine Badge
+        // Telemetry badge
         {
-            float statsWidth = labelFont.MeasureText($"{App.Context.GraphicsApi} · 999 FPS");
             const float MsaaChipWidth = 58.0f;
-            float totalWidth = 12.0f + 12.0f + statsWidth + 10.0f + MsaaChipWidth + 8.0f;
+            float totalWidth = 12.0f + 12.0f + telemetryStatsWidth + 10.0f + MsaaChipWidth + 8.0f;
 
             telemetryRect = new(Margin, Margin, Margin + totalWidth, Margin + 34.0f);
-            float msaaLeft = telemetryRect.Left + 24.0f + statsWidth + 10.0f;
+            float msaaLeft = telemetryRect.Left + 24.0f + telemetryStatsWidth + 10.0f;
             msaaChipRect = new(msaaLeft, telemetryRect.Top + 6.0f, msaaLeft + MsaaChipWidth, telemetryRect.Bottom - 6.0f);
         }
 
-        // Top-Right Quick Actions Capsule
+        // Quick actions
         {
             float capsuleHeight = DockButtonSize + (DockPadding * 2.0f);
             float totalWidth = (DockPadding * 2.0f) + (5.0f * DockButtonSize) + (3.0f * DockButtonGap) + GroupDividerWidth;
@@ -520,7 +525,7 @@ internal class OverlayHandler : DisposableObject
             exportButtonRect = new(x, y, x + DockButtonSize, y + DockButtonSize);
         }
 
-        // Bottom-Center Primary Tool Dock
+        // Primary dock
         {
             float dockHeight = DockButtonSize + (DockPadding * 2.0f);
             float dockWidth = (DockPadding * 2.0f) + (DockTools.Length * DockButtonSize) + (7.0f * DockButtonGap) + (2.0f * GroupDividerWidth);
@@ -558,10 +563,9 @@ internal class OverlayHandler : DisposableObject
             }
         }
 
-        // Compact Style Pill above Primary Dock
         ComputeStyleBarLayout(workspace, logicalWidth);
 
-        // Bottom-Right Compact Zoom Pill
+        // Zoom pill
         {
             const float ZoomHeight = 36.0f;
             const float SlotHeight = 24.0f;
@@ -586,7 +590,6 @@ internal class OverlayHandler : DisposableObject
             zoomFitRect = new(x, y, x + 34.0f, y + SlotHeight);
         }
 
-        // 2x3 Visual Theme Picker Card
         if (isThemePopoverOpen)
         {
             const float HeaderHeight = 24.0f;
@@ -729,7 +732,7 @@ internal class OverlayHandler : DisposableObject
 
     private void UpdateHoveredTooltip(WorkspaceHandler workspace)
     {
-        string? nextId = null;
+        int nextId = -1;
         string? nextText = null;
         SKRect nextAnchor = SKRect.Empty;
 
@@ -739,7 +742,7 @@ internal class OverlayHandler : DisposableObject
             {
                 if (toolRects[i].Contains(hoverPosition.X, hoverPosition.Y))
                 {
-                    nextId = $"tool-{i}";
+                    nextId = i;
                     nextText = GetToolTooltip(DockTools[i]);
                     nextAnchor = toolRects[i];
 
@@ -747,90 +750,90 @@ internal class OverlayHandler : DisposableObject
                 }
             }
 
-            if (nextId is null)
+            if (nextId < 0)
             {
                 if (undoRect.Contains(hoverPosition.X, hoverPosition.Y))
                 {
-                    nextId = "undo";
+                    nextId = 100;
                     nextText = "Undo  Ctrl+Z";
                     nextAnchor = undoRect;
                 }
                 else if (redoRect.Contains(hoverPosition.X, hoverPosition.Y))
                 {
-                    nextId = "redo";
+                    nextId = 101;
                     nextText = "Redo  Ctrl+Y";
                     nextAnchor = redoRect;
                 }
                 else if (themeButtonRect.Contains(hoverPosition.X, hoverPosition.Y))
                 {
-                    nextId = "theme";
+                    nextId = 102;
                     nextText = "Canvas Theme  B";
                     nextAnchor = themeButtonRect;
                 }
                 else if (clearButtonRect.Contains(hoverPosition.X, hoverPosition.Y))
                 {
-                    nextId = "clear";
+                    nextId = 103;
                     nextText = "Clear Canvas";
                     nextAnchor = clearButtonRect;
                 }
                 else if (exportButtonRect.Contains(hoverPosition.X, hoverPosition.Y))
                 {
-                    nextId = "export";
+                    nextId = 104;
                     nextText = "Export PNG  Ctrl+S";
                     nextAnchor = exportButtonRect;
                 }
                 else if (msaaChipRect.Contains(hoverPosition.X, hoverPosition.Y))
                 {
-                    nextId = "msaa";
+                    nextId = 105;
                     nextText = workspace.Document.IsMsaaEnabled ? "Disable 4x MSAA" : "Enable 4x MSAA";
                     nextAnchor = msaaChipRect;
                 }
                 else if (zoomResetRect.Contains(hoverPosition.X, hoverPosition.Y))
                 {
-                    nextId = "zoom-reset";
+                    nextId = 106;
                     nextText = "Reset View  Ctrl+0";
                     nextAnchor = zoomResetRect;
                 }
                 else if (zoomFitRect.Contains(hoverPosition.X, hoverPosition.Y))
                 {
-                    nextId = "zoom-fit";
+                    nextId = 107;
                     nextText = "Fit Content";
                     nextAnchor = zoomFitRect;
                 }
                 else if (!partialModeRect.IsEmpty && partialModeRect.Contains(hoverPosition.X, hoverPosition.Y))
                 {
-                    nextId = "erase-partial";
+                    nextId = 108;
                     nextText = "Partial Eraser";
                     nextAnchor = partialModeRect;
                 }
                 else if (!strokeModeRect.IsEmpty && strokeModeRect.Contains(hoverPosition.X, hoverPosition.Y))
                 {
-                    nextId = "erase-stroke";
+                    nextId = 109;
                     nextText = "Whole-Stroke Eraser";
                     nextAnchor = strokeModeRect;
                 }
                 else if (!shapeFillRect.IsEmpty && shapeFillRect.Contains(hoverPosition.X, hoverPosition.Y))
                 {
-                    nextId = "shape-fill";
+                    nextId = 110;
                     nextText = workspace.Brush.IsShapeFilled ? "Outline Only" : "Fill Shape";
                     nextAnchor = shapeFillRect;
                 }
                 else if (!selectDuplicateRect.IsEmpty && selectDuplicateRect.Contains(hoverPosition.X, hoverPosition.Y))
                 {
-                    nextId = "sel-dup";
+                    nextId = 111;
                     nextText = "Duplicate  Ctrl+D";
                     nextAnchor = selectDuplicateRect;
                 }
                 else if (!selectDeleteRect.IsEmpty && selectDeleteRect.Contains(hoverPosition.X, hoverPosition.Y))
                 {
-                    nextId = "sel-del";
+                    nextId = 112;
                     nextText = "Delete  Del";
                     nextAnchor = selectDeleteRect;
                 }
             }
         }
 
-        if (!string.Equals(nextId, activeTooltipId, StringComparison.Ordinal))
+        if (nextId != activeTooltipId)
         {
             activeTooltipId = nextId;
             hoverDwellSeconds = 0.0;
@@ -858,9 +861,15 @@ internal class OverlayHandler : DisposableObject
         fillPaint.Color = theme.StatusDot;
         canvas.DrawCircle(telemetryRect.Left + 13.0f, telemetryRect.MidY, 3.2f, fillPaint);
 
-        string stats = $"{App.Context.GraphicsApi} · {workspace.FramesPerSecond:F0} FPS";
+        int fps = (int)Math.Round(workspace.FramesPerSecond);
+        if (fps != cachedFps)
+        {
+            cachedFps = fps;
+            fpsText = $"{App.Context.GraphicsApi} · {fps} FPS";
+        }
+
         textPaint.Color = theme.TextSecondary;
-        canvas.DrawText(stats, telemetryRect.Left + 24.0f, telemetryRect.MidY + 4.0f, SKTextAlign.Left, labelFont, textPaint);
+        canvas.DrawText(fpsText, telemetryRect.Left + 24.0f, telemetryRect.MidY + 4.0f, SKTextAlign.Left, labelFont, textPaint);
 
         bool msaaEnabled = workspace.Document.IsMsaaEnabled;
         bool msaaHover = hasHoverPosition && msaaChipRect.Contains(hoverPosition.X, hoverPosition.Y);
@@ -940,7 +949,6 @@ internal class OverlayHandler : DisposableObject
     private void DrawStyleBar(SKCanvas canvas, WorkspaceHandler workspace, in CanvasTheme theme)
     {
         bool useFadeLayer = styleBarAlpha < 0.99f;
-
         if (useFadeLayer)
         {
             fadeLayerPaint.Color = new(255, 255, 255, (byte)Math.Clamp(MathF.Round(styleBarAlpha * 255.0f), 0.0f, 255.0f));
@@ -950,7 +958,6 @@ internal class OverlayHandler : DisposableObject
         DrawCapsule(canvas, styleBarRect, 12.0f, in theme);
 
         ToolKind tool = workspace.ActiveTool;
-
         if (tool is ToolKind.Eraser)
         {
             DrawActionButton(canvas, partialModeRect, ActionIcon.PartialErase, isEnabled: true, workspace.Brush.EraserMode is EraserMode.Partial, isDanger: false, in theme);
@@ -1083,8 +1090,15 @@ internal class OverlayHandler : DisposableObject
     {
         DrawCapsule(canvas, zoomBarRect, 11.0f, in theme);
 
+        int zoomPercent = (int)MathF.Round(workspace.Viewport.Zoom * 100.0f);
+        if (zoomPercent != cachedZoomPercent)
+        {
+            cachedZoomPercent = zoomPercent;
+            zoomText = $"{zoomPercent}%";
+        }
+
         DrawSmallTextButton(canvas, zoomOutRect, "-", in theme);
-        DrawSmallTextButton(canvas, zoomResetRect, $"{MathF.Round(workspace.Viewport.Zoom * 100.0f):0}%", in theme);
+        DrawSmallTextButton(canvas, zoomResetRect, zoomText, in theme);
         DrawSmallTextButton(canvas, zoomInRect, "+", in theme);
 
         DrawVerticalDivider(canvas, zoomInRect.Right + 6.0f, zoomBarRect.Top + 9.0f, zoomBarRect.Bottom - 9.0f, in theme);
@@ -1236,7 +1250,6 @@ internal class OverlayHandler : DisposableObject
     private void DrawSmallTextButton(SKCanvas canvas, SKRect rect, string text, in CanvasTheme theme)
     {
         bool isHover = hasHoverPosition && rect.Contains(hoverPosition.X, hoverPosition.Y);
-
         if (isHover)
         {
             fillPaint.Color = theme.Hover;
@@ -1308,12 +1321,12 @@ internal class OverlayHandler : DisposableObject
         SKPoint pointer = workspace.PointerScreen;
         float zoom = workspace.Viewport.Zoom;
 
-        if (workspace.IsPanning || workspace.IsSpaceHeld || workspace.ActiveTool is ToolKind.Hand or ToolKind.Select)
+        if (workspace.IsPanning)
         {
             return;
         }
 
-        if (workspace.ActiveTool is ToolKind.Eraser || workspace.IsRightErasing)
+        if (workspace.IsRightErasing || (!workspace.IsSpaceHeld && workspace.ActiveTool is ToolKind.Eraser))
         {
             float radius = MathF.Max(5.0f, workspace.Brush.EraserRadius * zoom);
             SKColor ringColor = workspace.Brush.EraserMode is EraserMode.Stroke ? theme.Danger : theme.Accent;
@@ -1329,6 +1342,11 @@ internal class OverlayHandler : DisposableObject
             strokePaint.StrokeWidth = 1.35f;
             canvas.DrawCircle(pointer, radius, strokePaint);
 
+            return;
+        }
+
+        if (workspace.IsSpaceHeld || workspace.ActiveTool is ToolKind.Hand or ToolKind.Select)
+        {
             return;
         }
 

@@ -11,14 +11,11 @@ internal class CanvasDocument : DisposableObject
 
     private SKPicture? cachedPicture;
     private SKRect cachedBounds;
-    private int pointCount;
     private bool isDirty = true;
 
     public IReadOnlyList<InkStroke> Strokes => strokes;
 
     public int StrokeCount => strokes.Count;
-
-    public int PointCount => pointCount;
 
     public BackgroundStyle Background { get; set; } = BackgroundStyle.DarkGrid;
 
@@ -50,31 +47,44 @@ internal class CanvasDocument : DisposableObject
         BeginEdit();
 
         strokes.Add(stroke);
-        pointCount += stroke.PointCount;
         isDirty = true;
 
         EndEdit(changed: true);
     }
 
-    public void ReplaceStroke(int index, InkStroke stroke)
+    public bool Erase(SKPath eraserPath, EraserMode mode)
     {
-        InkStroke previous = strokes[index];
-        pointCount += stroke.PointCount - previous.PointCount;
-        strokes[index] = stroke;
+        SKRect eraserBounds = eraserPath.Bounds;
+        bool changed = false;
 
-        previous.RemoveReference();
-        isDirty = true;
-    }
+        for (int i = strokes.Count - 1; i >= 0; i--)
+        {
+            InkStroke stroke = strokes[i];
 
-    public void RemoveStrokeAt(int index)
-    {
-        InkStroke removed = strokes[index];
+            if (mode is EraserMode.Stroke)
+            {
+                if (stroke.IntersectsPath(eraserPath, eraserBounds))
+                {
+                    RemoveStrokeAt(i);
+                    changed = true;
+                }
+            }
+            else if (stroke.TryErase(eraserPath, eraserBounds, out InkStroke? remaining))
+            {
+                if (remaining is null)
+                {
+                    RemoveStrokeAt(i);
+                }
+                else
+                {
+                    ReplaceStroke(i, remaining);
+                }
 
-        strokes.RemoveAt(index);
-        pointCount -= removed.PointCount;
+                changed = true;
+            }
+        }
 
-        removed.RemoveReference();
-        isDirty = true;
+        return changed;
     }
 
     public bool Clear()
@@ -92,7 +102,6 @@ internal class CanvasDocument : DisposableObject
         }
         strokes.Clear();
 
-        pointCount = 0;
         isDirty = true;
 
         EndEdit(changed: true);
@@ -184,7 +193,6 @@ internal class CanvasDocument : DisposableObject
             {
                 InkStroke copy = strokes[i].CreateTranslated(offset);
                 strokes.Add(copy);
-                pointCount += copy.PointCount;
                 duplicatedIndices.Add(strokes.Count - 1);
             }
         }
@@ -286,7 +294,7 @@ internal class CanvasDocument : DisposableObject
         string exportDirectory = Path.Combine(AppContext.BaseDirectory, "Exports");
         Directory.CreateDirectory(exportDirectory);
 
-        string fileName = $"InkCanvas-{DateTime.Now:yyyyMMdd-HHmmss}.png";
+        string fileName = $"InkCanvas-{DateTime.Now:yyyyMMdd-HHmmss-fff}.png";
         string fullPath = Path.Combine(exportDirectory, fileName);
 
         using SKImage image = surface.Snapshot();
@@ -311,13 +319,9 @@ internal class CanvasDocument : DisposableObject
         }
         strokes.Clear();
 
-        pointCount = 0;
-
         for (int i = 0; i < sourceStrokes.Length; i++)
         {
-            InkStroke stroke = sourceStrokes[i];
-            strokes.Add(stroke);
-            pointCount += stroke.PointCount;
+            strokes.Add(sourceStrokes[i]);
         }
 
         isDirty = true;
@@ -328,8 +332,6 @@ internal class CanvasDocument : DisposableObject
         cachedPicture?.Dispose();
         cachedPicture = null;
 
-        history?.Dispose();
-
         if (strokes is not null)
         {
             foreach (InkStroke stroke in strokes)
@@ -339,7 +341,31 @@ internal class CanvasDocument : DisposableObject
             strokes.Clear();
         }
 
-        pointCount = 0;
+        history?.Dispose();
+    }
+
+    private void ReplaceStroke(int index, InkStroke stroke)
+    {
+        InkStroke previous = strokes[index];
+        if (ReferenceEquals(previous, stroke))
+        {
+            return;
+        }
+
+        strokes[index] = stroke;
+
+        previous.RemoveReference();
+        isDirty = true;
+    }
+
+    private void RemoveStrokeAt(int index)
+    {
+        InkStroke removed = strokes[index];
+
+        strokes.RemoveAt(index);
+
+        removed.RemoveReference();
+        isDirty = true;
     }
 
     private void RebuildCache(SKPaint fillPaint)

@@ -78,7 +78,7 @@ internal static class App
         });
 
         workspace = new(input);
-        renderer = new();
+        renderer = new(workspace);
     }
 
     public static GraphicsContext Context { get; }
@@ -140,7 +140,7 @@ internal static class App
             return;
         }
 
-        renderer.Render(swapChain, workspace);
+        renderer.Render(swapChain);
     }
 
     private static void OnFramebufferResize(Vector2D<int> size)

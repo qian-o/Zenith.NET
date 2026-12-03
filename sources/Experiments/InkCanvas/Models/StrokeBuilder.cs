@@ -38,8 +38,6 @@ internal class StrokeBuilder : DisposableObject
 
     public bool IsActive { get; private set; }
 
-    public ToolKind ActiveTool => activeTool;
-
     public void Begin(ToolKind tool,
                       SKPoint startWorld,
                       double timeSeconds,
@@ -98,7 +96,6 @@ internal class StrokeBuilder : DisposableObject
         float dy = stabilizedPoint.Y - previous.Position.Y;
         float distanceSquared = (dx * dx) + (dy * dy);
         float minDistance = MathF.Max(0.45f, 1.5f / activeZoom);
-
         if (distanceSquared < (minDistance * minDistance))
         {
             return;
@@ -166,7 +163,6 @@ internal class StrokeBuilder : DisposableObject
             float dx = currentPoint.X - startPoint.X;
             float dy = currentPoint.Y - startPoint.Y;
             float minDrag = 3.0f / activeZoom;
-
             if (((dx * dx) + (dy * dy)) < (minDrag * minDrag))
             {
                 samples.Clear();
@@ -305,7 +301,6 @@ internal class StrokeBuilder : DisposableObject
     private SKPath BuildVariableWidthRibbon()
     {
         int count = samples.Count;
-
         if (count is 0)
         {
             return new();
@@ -334,7 +329,6 @@ internal class StrokeBuilder : DisposableObject
             float dx = next.X - prev.X;
             float dy = next.Y - prev.Y;
             float length = MathF.Sqrt((dx * dx) + (dy * dy));
-
             if (length > 0.0001f)
             {
                 lastDirection = new(dx / length, dy / length);
@@ -352,7 +346,6 @@ internal class StrokeBuilder : DisposableObject
                 float sx = (tangents[i - 1].X * 0.25f) + (direction.X * 0.50f) + (tangents[i + 1].X * 0.25f);
                 float sy = (tangents[i - 1].Y * 0.25f) + (direction.Y * 0.50f) + (tangents[i + 1].Y * 0.25f);
                 float slen = MathF.Sqrt((sx * sx) + (sy * sy));
-
                 if (slen > 0.0001f)
                 {
                     direction = new(sx / slen, sy / slen);
@@ -439,7 +432,6 @@ internal class StrokeBuilder : DisposableObject
         float dx = end.X - startPoint.X;
         float dy = end.Y - startPoint.Y;
         float length = MathF.Sqrt((dx * dx) + (dy * dy));
-
         if (length < 1.0f)
         {
             return new();
@@ -485,7 +477,6 @@ internal class StrokeBuilder : DisposableObject
     private (SKPath Outline, SKPath? Interior) BuildRectangle()
     {
         SKRect rect = BuildShapeRect(startPoint, currentPoint, isConstrained);
-
         if (rect.Width < 1.0f && rect.Height < 1.0f)
         {
             return (new(), null);
@@ -511,7 +502,6 @@ internal class StrokeBuilder : DisposableObject
     private (SKPath Outline, SKPath? Interior) BuildEllipse()
     {
         SKRect rect = BuildShapeRect(startPoint, currentPoint, isConstrained);
-
         if (rect.Width < 1.0f && rect.Height < 1.0f)
         {
             return (new(), null);
@@ -556,7 +546,6 @@ internal class StrokeBuilder : DisposableObject
         float dx = target.X - origin.X;
         float dy = target.Y - origin.Y;
         float length = MathF.Sqrt((dx * dx) + (dy * dy));
-
         if (length < 0.001f)
         {
             return target;

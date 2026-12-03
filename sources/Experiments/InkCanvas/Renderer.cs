@@ -9,6 +9,8 @@ namespace InkCanvas;
 
 internal class Renderer : DisposableObject
 {
+    private readonly WorkspaceHandler workspace;
+    private readonly Action<SKCanvas> drawFrame;
     private readonly SKPaint fillPaint = new() { IsAntialias = true };
     private readonly SKPaint strokePaint = new() { IsAntialias = true, Style = SKPaintStyle.Stroke };
     private readonly SKPathEffect selectionDash = SKPathEffect.CreateDash([6.0f, 5.0f], 0.0f);
@@ -16,8 +18,11 @@ internal class Renderer : DisposableObject
 
     private SkiaTexture? texture;
 
-    public Renderer()
+    public Renderer(WorkspaceHandler workspace)
     {
+        this.workspace = workspace;
+        drawFrame = DrawFrame;
+
         selectionDashPaint = new()
         {
             IsAntialias = true,
@@ -27,11 +32,11 @@ internal class Renderer : DisposableObject
         };
     }
 
-    public void Render(SwapChain swapChain, WorkspaceHandler workspace)
+    public void Render(SwapChain swapChain)
     {
         EnsureTexture(workspace.Document.IsMsaaEnabled);
 
-        texture!.Render(canvas => DrawFrame(canvas, workspace));
+        texture!.Render(drawFrame);
 
         CommandBuffer commandBuffer = swapChain.Queue.CommandBuffer();
         Texture drawable = swapChain.Drawable;
@@ -100,7 +105,7 @@ internal class Renderer : DisposableObject
         texture = null;
     }
 
-    private void DrawFrame(SKCanvas canvas, WorkspaceHandler workspace)
+    private void DrawFrame(SKCanvas canvas)
     {
         ref readonly CanvasTheme theme = ref ThemeHelper.GetTheme(workspace.Document.Background);
 
@@ -116,15 +121,15 @@ internal class Renderer : DisposableObject
                               fillPaint,
                               strokePaint);
 
-        DrawDocument(canvas, workspace, in theme);
-        DrawSelectionOverlays(canvas, workspace, in theme);
+        DrawDocument(canvas, in theme);
+        DrawSelectionOverlays(canvas, in theme);
 
         workspace.Overlay.Draw(canvas, workspace);
 
         canvas.Restore();
     }
 
-    private void DrawDocument(SKCanvas canvas, WorkspaceHandler workspace, in CanvasTheme theme)
+    private void DrawDocument(SKCanvas canvas, in CanvasTheme theme)
     {
         SKRect visibleWorldBounds = workspace.Viewport.GetVisibleWorldBounds();
         CanvasDocument document = workspace.Document;
@@ -178,7 +183,7 @@ internal class Renderer : DisposableObject
         }
     }
 
-    private void DrawSelectionOverlays(SKCanvas canvas, WorkspaceHandler workspace, in CanvasTheme theme)
+    private void DrawSelectionOverlays(SKCanvas canvas, in CanvasTheme theme)
     {
         if (workspace.TryGetSelectionBounds(out SKRect selectionWorldBounds))
         {

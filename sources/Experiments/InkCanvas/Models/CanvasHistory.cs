@@ -73,23 +73,24 @@ internal class CanvasHistory : DisposableObject
         return true;
     }
 
-    public void Clear()
+    protected override void Destroy()
     {
         pendingSnapshot?.Dispose();
         pendingSnapshot = null;
 
-        foreach (Snapshot snapshot in undoSnapshots)
+        if (redoSnapshots is not null)
         {
-            snapshot.Dispose();
+            ClearRedo();
         }
-        undoSnapshots.Clear();
 
-        ClearRedo();
-    }
-
-    protected override void Destroy()
-    {
-        Clear();
+        if (undoSnapshots is not null)
+        {
+            foreach (Snapshot snapshot in undoSnapshots)
+            {
+                snapshot.Dispose();
+            }
+            undoSnapshots.Clear();
+        }
     }
 
     private void PushUndo(Snapshot snapshot)

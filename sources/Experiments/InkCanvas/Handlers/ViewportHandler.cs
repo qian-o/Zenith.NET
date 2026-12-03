@@ -4,9 +4,8 @@ namespace InkCanvas.Handlers;
 
 internal class ViewportHandler
 {
-    public const float MinZoom = 0.1f;
-
-    public const float MaxZoom = 8.0f;
+    private const float MinZoom = 0.1f;
+    private const float MaxZoom = 8.0f;
 
     private SKPoint targetPan;
     private float targetZoom = 1.0f;
@@ -20,7 +19,6 @@ internal class ViewportHandler
         float zoomDelta = targetZoom - Zoom;
         float panDeltaX = targetPan.X - Pan.X;
         float panDeltaY = targetPan.Y - Pan.Y;
-
         if (MathF.Abs(zoomDelta) < 0.0004f && MathF.Abs(panDeltaX) < 0.05f && MathF.Abs(panDeltaY) < 0.05f)
         {
             Zoom = targetZoom;
@@ -60,7 +58,6 @@ internal class ViewportHandler
     public void ZoomAt(SKPoint screenPivot, float factor)
     {
         float nextZoom = Math.Clamp(targetZoom * factor, MinZoom, MaxZoom);
-
         if (MathF.Abs(nextZoom - targetZoom) < 0.0001f)
         {
             return;

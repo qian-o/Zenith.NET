@@ -114,6 +114,8 @@ internal class WorkspaceHandler : DisposableObject
 
     public double FramesPerSecond { get; set; }
 
+    private bool HasActiveGesture => isUiCaptured || isPanning || isErasing || activeHandle is not SelectionHandle.None || isMarqueeSelecting || StrokeBuilder.IsActive;
+
     private bool IsShiftHeld => pressedKeys.Contains(Key.ShiftLeft) || pressedKeys.Contains(Key.ShiftRight);
 
     private bool IsPrimaryModifierHeld
@@ -314,7 +316,6 @@ internal class WorkspaceHandler : DisposableObject
 
         float offset = 24.0f / MathF.Max(0.25f, Viewport.Zoom);
         List<int> duplicated = Document.DuplicateStrokes(selectedIndices, new(offset, offset));
-
         if (duplicated.Count > 0)
         {
             selectedIndices.Clear();
@@ -379,11 +380,11 @@ internal class WorkspaceHandler : DisposableObject
             mouse.MouseDown -= OnMouseDown;
         }
 
-        eraserGeometryPaint?.Dispose();
-        eraserBuilder?.Dispose();
         Overlay?.Dispose();
         StrokeBuilder?.Dispose();
         Document?.Dispose();
+        eraserGeometryPaint?.Dispose();
+        eraserBuilder?.Dispose();
     }
 
     private void OnMouseDown(IMouse sender, MouseButton button)
@@ -391,6 +392,11 @@ internal class WorkspaceHandler : DisposableObject
         SKPoint screen = new(sender.Position.X, sender.Position.Y);
         pointerScreen = screen;
         hasPointer = true;
+
+        if (HasActiveGesture)
+        {
+            return;
+        }
 
         if (button is MouseButton.Left && Overlay.TryPointerDown(this, screen))
         {
@@ -415,6 +421,7 @@ internal class WorkspaceHandler : DisposableObject
             if (!Overlay.IsPointOverUI(screen))
             {
                 BeginErase(Viewport.ScreenToWorld(screen), isRightButton: true);
+                SyncCursor(screen);
             }
 
             return;
@@ -430,6 +437,7 @@ internal class WorkspaceHandler : DisposableObject
         if (activeTool is ToolKind.Eraser)
         {
             BeginErase(world, isRightButton: false);
+            SyncCursor(screen);
 
             return;
         }
@@ -765,7 +773,6 @@ internal class WorkspaceHandler : DisposableObject
         if (!IsShiftHeld && selectedIndices.Count > 0 && TryGetSelectionBounds(out SKRect selectionBounds))
         {
             SelectionHandle handle = HitTestSelectionHandle(screenPoint, selectionBounds);
-
             if (handle is not SelectionHandle.None)
             {
                 activeHandle = handle;
@@ -782,7 +789,6 @@ internal class WorkspaceHandler : DisposableObject
 
         float tolerance = 6.5f / MathF.Max(0.2f, Viewport.Zoom);
         int hitIndex = FindTopmostStrokeAt(worldPoint, tolerance);
-
         if (hitIndex >= 0)
         {
             if (IsShiftHeld)
@@ -830,7 +836,6 @@ internal class WorkspaceHandler : DisposableObject
         {
             float dxScreen = screenPoint.X - dragStartScreen.X;
             float dyScreen = screenPoint.Y - dragStartScreen.Y;
-
             if (((dxScreen * dxScreen) + (dyScreen * dyScreen)) < (DragDeadzonePixels * DragDeadzonePixels))
             {
                 return;
@@ -905,7 +910,6 @@ internal class WorkspaceHandler : DisposableObject
             if (selectedIndices.Count > 0 && TryGetSelectionBounds(out SKRect selectionBounds))
             {
                 hoveredHandle = HitTestSelectionHandle(screenPoint, selectionBounds);
-
                 if (hoveredHandle is not SelectionHandle.None)
                 {
                     return;
@@ -914,7 +918,6 @@ internal class WorkspaceHandler : DisposableObject
 
             float tolerance = 6.5f / MathF.Max(0.2f, Viewport.Zoom);
             int candidate = FindTopmostStrokeAt(worldPoint, tolerance);
-
             if (candidate >= 0 && !selectedIndices.Contains(candidate))
             {
                 hoveredStrokeIndex = candidate;
@@ -933,7 +936,6 @@ internal class WorkspaceHandler : DisposableObject
     {
         SKRect screenRect = SKRect.Inflate(Viewport.WorldToScreen(selectionWorldBounds), SelectionPaddingPixels, SelectionPaddingPixels);
         float radiusSquared = HandleHitRadiusPixels * HandleHitRadiusPixels;
-
         if (DistanceSquared(screenPoint, new(screenRect.Left, screenRect.Top)) <= radiusSquared)
         {
             return SelectionHandle.TopLeft;
@@ -965,7 +967,6 @@ internal class WorkspaceHandler : DisposableObject
     private int FindTopmostStrokeAt(SKPoint worldPoint, float tolerance)
     {
         IReadOnlyList<InkStroke> strokes = Document.Strokes;
-
         for (int i = strokes.Count - 1; i >= 0; i--)
         {
             if (strokes[i].HitTest(worldPoint, tolerance))
@@ -986,7 +987,15 @@ internal class WorkspaceHandler : DisposableObject
 
         StandardCursor desired;
 
-        if (isUiCaptured || Overlay.IsPointOverInteractiveControl(screenPoint) || isPanning || IsSpaceHeld || activeTool is ToolKind.Hand)
+        if (isUiCaptured || Overlay.IsPointOverInteractiveControl(screenPoint) || isPanning)
+        {
+            desired = StandardCursor.Hand;
+        }
+        else if (isErasing)
+        {
+            desired = StandardCursor.Default;
+        }
+        else if (IsSpaceHeld || activeTool is ToolKind.Hand)
         {
             desired = StandardCursor.Hand;
         }
@@ -1051,41 +1060,15 @@ internal class WorkspaceHandler : DisposableObject
         eraserGeometryPaint.StrokeWidth = brush.EraserRadius * 2.0f;
 
         using SKPath? eraserPath = eraserGeometryPaint.GetFillPath(centerline);
-
         if (eraserPath is null || eraserPath.IsEmpty)
         {
             return;
         }
 
-        SKRect eraserBounds = eraserPath.Bounds;
-
-        for (int i = Document.StrokeCount - 1; i >= 0; i--)
+        if (Document.Erase(eraserPath, brush.EraserMode))
         {
-            InkStroke stroke = Document.Strokes[i];
-
-            if (brush.EraserMode is EraserMode.Stroke)
-            {
-                if (stroke.IntersectsPath(eraserPath, eraserBounds))
-                {
-                    Document.RemoveStrokeAt(i);
-                    selectedIndices.Clear();
-                    hasErasedAny = true;
-                }
-            }
-            else if (stroke.TryErase(eraserPath, eraserBounds, out InkStroke? remaining))
-            {
-                if (remaining is null)
-                {
-                    Document.RemoveStrokeAt(i);
-                }
-                else
-                {
-                    Document.ReplaceStroke(i, remaining);
-                }
-
-                selectedIndices.Clear();
-                hasErasedAny = true;
-            }
+            selectedIndices.Clear();
+            hasErasedAny = true;
         }
     }
 
@@ -1097,6 +1080,12 @@ internal class WorkspaceHandler : DisposableObject
 
         Document.EndEdit(hasErasedAny);
         hasErasedAny = false;
+
+        if (hasPointer)
+        {
+            UpdateHoverState(pointerScreen);
+            SyncCursor(pointerScreen);
+        }
     }
 
     private void CancelActiveInteractions()
