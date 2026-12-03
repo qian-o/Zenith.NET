@@ -1,6 +1,7 @@
 ﻿using System.Numerics;
 using InkCanvas.Handlers;
 using InkCanvas.Helpers;
+using InkCanvas.Models;
 using Silk.NET.Input;
 using Silk.NET.Maths;
 using Silk.NET.Windowing;
@@ -19,8 +20,10 @@ internal static class App
     private static readonly IWindow window;
     private static readonly IInputContext input;
     private static readonly SwapChain swapChain;
-    private static readonly WorkspaceHandler workspace;
+    private static readonly CanvasWorkspace workspace;
     private static readonly Renderer renderer;
+    private static readonly OverlayHandler overlay;
+    private static readonly InputHandler inputHandler;
 
     private static double smoothedFps;
 
@@ -77,8 +80,10 @@ internal static class App
             IsVerticalSyncEnabled = true
         });
 
-        workspace = new(input);
+        workspace = new(LogicalWidth, LogicalHeight);
         renderer = new(workspace);
+        overlay = new(renderer.TelemetryStatsWidth);
+        inputHandler = new(input, workspace, overlay);
     }
 
     public static GraphicsContext Context { get; }
@@ -107,6 +112,7 @@ internal static class App
 
         Context.GraphicsQueue.Timeline.Signal().Wait();
 
+        inputHandler.Dispose();
         renderer.Dispose();
         workspace.Dispose();
         swapChain.Dispose();
@@ -127,10 +133,12 @@ internal static class App
         {
             double instantFps = 1.0 / deltaSeconds;
             smoothedFps = smoothedFps is 0.0 ? instantFps : (smoothedFps * 0.9) + (instantFps * 0.1);
-            workspace.FramesPerSecond = smoothedFps;
         }
 
+        workspace.Viewport.SetViewportSize(LogicalWidth, LogicalHeight);
+        inputHandler.Update(deltaSeconds);
         workspace.Update(deltaSeconds);
+        overlay.Update(workspace, LogicalWidth, LogicalHeight, deltaSeconds);
     }
 
     private static void OnRender(double deltaSeconds)
@@ -140,7 +148,7 @@ internal static class App
             return;
         }
 
-        renderer.Render(swapChain);
+        renderer.Render(swapChain, inputHandler, overlay, smoothedFps);
     }
 
     private static void OnFramebufferResize(Vector2D<int> size)
@@ -153,6 +161,7 @@ internal static class App
         Context.GraphicsQueue.Timeline.Signal().Wait();
 
         swapChain.Resize(PhysicalWidth, PhysicalHeight);
+        workspace.Viewport.SetViewportSize(LogicalWidth, LogicalHeight);
         renderer.Resize();
     }
 

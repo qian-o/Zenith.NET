@@ -1,5 +1,4 @@
-﻿using InkCanvas.Helpers;
-using SkiaSharp;
+﻿using SkiaSharp;
 using Zenith.NET;
 
 namespace InkCanvas.Models;
@@ -9,17 +8,16 @@ internal class CanvasDocument : DisposableObject
     private readonly List<InkStroke> strokes = [];
     private readonly CanvasHistory history = new();
 
-    private SKPicture? cachedPicture;
     private SKRect cachedBounds;
-    private bool isDirty = true;
+    private bool isBoundsDirty = true;
 
     public IReadOnlyList<InkStroke> Strokes => strokes;
 
     public int StrokeCount => strokes.Count;
 
-    public BackgroundStyle Background { get; set; } = BackgroundStyle.DarkGrid;
+    public uint Version { get; private set; }
 
-    public bool IsMsaaEnabled { get; set; } = true;
+    public BackgroundStyle Background { get; set; } = BackgroundStyle.DarkGrid;
 
     public bool CanUndo => history.CanUndo;
 
@@ -47,7 +45,7 @@ internal class CanvasDocument : DisposableObject
         BeginEdit();
 
         strokes.Add(stroke);
-        isDirty = true;
+        MarkModified();
 
         EndEdit(changed: true);
     }
@@ -102,7 +100,7 @@ internal class CanvasDocument : DisposableObject
         }
         strokes.Clear();
 
-        isDirty = true;
+        MarkModified();
 
         EndEdit(changed: true);
 
@@ -199,7 +197,7 @@ internal class CanvasDocument : DisposableObject
 
         if (duplicatedIndices.Count > 0)
         {
-            isDirty = true;
+            MarkModified();
         }
 
         EndEdit(changed: duplicatedIndices.Count > 0);
@@ -226,7 +224,7 @@ internal class CanvasDocument : DisposableObject
             return false;
         }
 
-        if (isDirty)
+        if (isBoundsDirty)
         {
             SKRect union = SKRect.Empty;
 
@@ -239,6 +237,7 @@ internal class CanvasDocument : DisposableObject
             }
 
             cachedBounds = union;
+            isBoundsDirty = false;
         }
 
         bounds = cachedBounds;
@@ -246,64 +245,17 @@ internal class CanvasDocument : DisposableObject
         return !bounds.IsEmpty;
     }
 
-    public void Draw(SKCanvas canvas, SKRect visibleWorldBounds, SKPaint fillPaint)
+    public int FindTopmostStrokeAt(SKPoint worldPoint, float tolerance)
     {
-        if (strokes.Count is 0)
+        for (int i = strokes.Count - 1; i >= 0; i--)
         {
-            return;
+            if (strokes[i].HitTest(worldPoint, tolerance))
+            {
+                return i;
+            }
         }
 
-        if (isDirty)
-        {
-            RebuildCache(fillPaint);
-        }
-
-        if (cachedPicture is null || cachedBounds.IsEmpty || !cachedBounds.IntersectsWith(visibleWorldBounds))
-        {
-            return;
-        }
-
-        canvas.DrawPicture(cachedPicture);
-    }
-
-    public string ExportPng(SKPoint pan, float zoom)
-    {
-        int width = Math.Max(1, (int)App.PhysicalWidth);
-        int height = Math.Max(1, (int)App.PhysicalHeight);
-
-        using SKSurface surface = SKSurface.Create(new SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Premul));
-        SKCanvas canvas = surface.Canvas;
-
-        using SKPaint fillPaint = new() { IsAntialias = true };
-        using SKPaint strokePaint = new() { IsAntialias = true, Style = SKPaintStyle.Stroke };
-
-        canvas.Save();
-        canvas.Scale(App.DpiScale.X, App.DpiScale.Y);
-
-        BackgroundHelper.Draw(canvas, Background, pan, zoom, App.LogicalWidth, App.LogicalHeight, fillPaint, strokePaint);
-
-        SKRect visibleWorldBounds = new(-pan.X / zoom, -pan.Y / zoom, (App.LogicalWidth - pan.X) / zoom, (App.LogicalHeight - pan.Y) / zoom);
-
-        canvas.Save();
-        canvas.Translate(pan.X, pan.Y);
-        canvas.Scale(zoom, zoom);
-        Draw(canvas, visibleWorldBounds, fillPaint);
-        canvas.Restore();
-        canvas.Restore();
-
-        string exportDirectory = Path.Combine(AppContext.BaseDirectory, "Exports");
-        Directory.CreateDirectory(exportDirectory);
-
-        string fileName = $"InkCanvas-{DateTime.Now:yyyyMMdd-HHmmss-fff}.png";
-        string fullPath = Path.Combine(exportDirectory, fileName);
-
-        using SKImage image = surface.Snapshot();
-        using SKData data = image.Encode(SKEncodedImageFormat.Png, 100);
-        using FileStream stream = File.Create(fullPath);
-
-        data.SaveTo(stream);
-
-        return fileName;
+        return -1;
     }
 
     internal void SetStrokes(ReadOnlySpan<InkStroke> sourceStrokes)
@@ -324,14 +276,11 @@ internal class CanvasDocument : DisposableObject
             strokes.Add(sourceStrokes[i]);
         }
 
-        isDirty = true;
+        MarkModified();
     }
 
     protected override void Destroy()
     {
-        cachedPicture?.Dispose();
-        cachedPicture = null;
-
         if (strokes is not null)
         {
             foreach (InkStroke stroke in strokes)
@@ -353,9 +302,8 @@ internal class CanvasDocument : DisposableObject
         }
 
         strokes[index] = stroke;
-
         previous.RemoveReference();
-        isDirty = true;
+        MarkModified();
     }
 
     private void RemoveStrokeAt(int index)
@@ -363,44 +311,13 @@ internal class CanvasDocument : DisposableObject
         InkStroke removed = strokes[index];
 
         strokes.RemoveAt(index);
-
         removed.RemoveReference();
-        isDirty = true;
+        MarkModified();
     }
 
-    private void RebuildCache(SKPaint fillPaint)
+    private void MarkModified()
     {
-        cachedPicture?.Dispose();
-        cachedPicture = null;
-
-        SKRect union = SKRect.Empty;
-
-        foreach (InkStroke stroke in strokes)
-        {
-            if (!stroke.Bounds.IsEmpty)
-            {
-                union = union.IsEmpty ? stroke.Bounds : SKRect.Union(union, stroke.Bounds);
-            }
-        }
-
-        cachedBounds = union;
-
-        if (union.IsEmpty)
-        {
-            isDirty = false;
-
-            return;
-        }
-
-        using SKPictureRecorder recorder = new();
-        SKCanvas recordedCanvas = recorder.BeginRecording(SKRect.Inflate(union, 4.0f, 4.0f));
-
-        foreach (InkStroke stroke in strokes)
-        {
-            stroke.Draw(recordedCanvas, fillPaint);
-        }
-
-        cachedPicture = recorder.EndRecording();
-        isDirty = false;
+        Version++;
+        isBoundsDirty = true;
     }
 }

@@ -1,18 +1,31 @@
 ﻿using SkiaSharp;
 
-namespace InkCanvas.Handlers;
+namespace InkCanvas.Models;
 
-internal class ViewportHandler
+internal class CanvasViewport
 {
     private const float MinZoom = 0.1f;
     private const float MaxZoom = 8.0f;
 
+    private float viewportWidth;
+    private float viewportHeight;
     private SKPoint targetPan;
     private float targetZoom = 1.0f;
+
+    public CanvasViewport(float width, float height)
+    {
+        SetViewportSize(width, height);
+    }
 
     public SKPoint Pan { get; private set; }
 
     public float Zoom { get; private set; } = 1.0f;
+
+    public void SetViewportSize(float width, float height)
+    {
+        viewportWidth = MathF.Max(1.0f, width);
+        viewportHeight = MathF.Max(1.0f, height);
+    }
 
     public void Update(double deltaSeconds)
     {
@@ -52,7 +65,7 @@ internal class ViewportHandler
 
     public SKRect GetVisibleWorldBounds()
     {
-        return new(-Pan.X / Zoom, -Pan.Y / Zoom, (App.LogicalWidth - Pan.X) / Zoom, (App.LogicalHeight - Pan.Y) / Zoom);
+        return new(-Pan.X / Zoom, -Pan.Y / Zoom, (viewportWidth - Pan.X) / Zoom, (viewportHeight - Pan.Y) / Zoom);
     }
 
     public void ZoomAt(SKPoint screenPivot, float factor)
@@ -70,7 +83,7 @@ internal class ViewportHandler
 
     public void StepZoom(float factor)
     {
-        ZoomAt(new(App.LogicalWidth * 0.5f, App.LogicalHeight * 0.5f), factor);
+        ZoomAt(new(viewportWidth * 0.5f, viewportHeight * 0.5f), factor);
     }
 
     public void PanBy(SKPoint screenDelta)
@@ -96,12 +109,12 @@ internal class ViewportHandler
             return;
         }
 
-        float availableWidth = MathF.Max(64.0f, App.LogicalWidth - (Padding * 2.0f));
-        float availableHeight = MathF.Max(64.0f, App.LogicalHeight - (Padding * 2.0f));
+        float availableWidth = MathF.Max(64.0f, viewportWidth - (Padding * 2.0f));
+        float availableHeight = MathF.Max(64.0f, viewportHeight - (Padding * 2.0f));
         float contentWidth = MathF.Max(1.0f, worldBounds.Width);
         float contentHeight = MathF.Max(1.0f, worldBounds.Height);
 
         targetZoom = Math.Clamp(MathF.Min(availableWidth / contentWidth, availableHeight / contentHeight), 0.15f, 2.0f);
-        targetPan = new((App.LogicalWidth * 0.5f) - (worldBounds.MidX * targetZoom), (App.LogicalHeight * 0.5f) - (worldBounds.MidY * targetZoom));
+        targetPan = new((viewportWidth * 0.5f) - (worldBounds.MidX * targetZoom), (viewportHeight * 0.5f) - (worldBounds.MidY * targetZoom));
     }
 }

@@ -50,38 +50,6 @@ internal class InkStroke : DisposableObject
         }
     }
 
-    public void Draw(SKCanvas canvas, SKPaint fillPaint)
-    {
-        if (InteriorPath?.IsEmpty == false && InteriorAlpha > 0)
-        {
-            fillPaint.Color = Color.WithAlpha(InteriorAlpha);
-            canvas.DrawPath(InteriorPath, fillPaint);
-        }
-
-        if (!Path.IsEmpty)
-        {
-            fillPaint.Color = Color;
-            canvas.DrawPath(Path, fillPaint);
-        }
-    }
-
-    public void DrawHighlight(SKCanvas canvas, SKColor highlightColor, float strokeWidth, SKPaint strokePaint)
-    {
-        strokePaint.Color = highlightColor;
-        strokePaint.StrokeWidth = strokeWidth;
-        strokePaint.StrokeCap = SKStrokeCap.Round;
-        strokePaint.StrokeJoin = SKStrokeJoin.Round;
-
-        if (!Path.IsEmpty)
-        {
-            canvas.DrawPath(Path, strokePaint);
-        }
-        else if (InteriorPath?.IsEmpty == false)
-        {
-            canvas.DrawPath(InteriorPath, strokePaint);
-        }
-    }
-
     public bool HitTest(SKPoint worldPoint, float tolerance)
     {
         if (IsEmpty || !SKRect.Inflate(Bounds, tolerance, tolerance).Contains(worldPoint.X, worldPoint.Y))

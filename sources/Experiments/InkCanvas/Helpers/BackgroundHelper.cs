@@ -8,24 +8,28 @@ internal static class BackgroundHelper
     private const float BaseSpacing = 32.0f;
     private const int MajorInterval = 4;
 
-    public static void Draw(SKCanvas canvas,
-                            BackgroundStyle style,
-                            SKPoint pan,
-                            float zoom,
-                            float logicalWidth,
-                            float logicalHeight,
-                            SKPaint fillPaint,
-                            SKPaint strokePaint)
+    public static void ClearSurface(SKCanvas canvas, BackgroundStyle style)
     {
-        (SKColor surface, SKColor minorLine, SKColor majorLine, SKColor accentLine, _) = ThemeHelper.GetBackgroundColors(style);
+        (SKColor surface, _, _, _, _) = ThemeHelper.GetBackgroundColors(style);
 
-        fillPaint.Color = surface;
-        canvas.DrawRect(0.0f, 0.0f, logicalWidth, logicalHeight, fillPaint);
+        canvas.Clear(surface);
+    }
 
+    public static void DrawPattern(SKCanvas canvas,
+                                   BackgroundStyle style,
+                                   SKPoint pan,
+                                   float zoom,
+                                   float logicalWidth,
+                                   float logicalHeight,
+                                   SKPaint fillPaint,
+                                   SKPaint strokePaint)
+    {
         if (style is BackgroundStyle.BlankDark || zoom <= 0.001f)
         {
             return;
         }
+
+        (_, SKColor minorLine, SKColor majorLine, SKColor accentLine, _) = ThemeHelper.GetBackgroundColors(style);
 
         float worldStep = BaseSpacing;
         while ((worldStep * zoom) < 16.0f)

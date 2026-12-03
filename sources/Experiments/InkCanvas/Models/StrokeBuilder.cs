@@ -5,7 +5,8 @@ namespace InkCanvas.Models;
 
 internal class StrokeBuilder : DisposableObject
 {
-    private const byte ShapeInteriorAlpha = 44;
+    public const byte ShapeInteriorAlpha = 44;
+
     private const int CapSubdivisions = 6;
     private const float InputStabilization = 0.62f;
 
@@ -37,6 +38,8 @@ internal class StrokeBuilder : DisposableObject
     private bool isPreviewDirty;
 
     public bool IsActive { get; private set; }
+
+    public SKColor ActiveColor => activeColor;
 
     public void Begin(ToolKind tool,
                       SKPoint startWorld,
@@ -123,11 +126,11 @@ internal class StrokeBuilder : DisposableObject
         isPreviewDirty = true;
     }
 
-    public void DrawPreview(SKCanvas canvas, SKPaint fillPaint)
+    public (SKPath? Outline, SKPath? Interior) GetPreviewGeometry()
     {
         if (!IsActive)
         {
-            return;
+            return (null, null);
         }
 
         if (isPreviewDirty)
@@ -135,17 +138,7 @@ internal class StrokeBuilder : DisposableObject
             RebuildPreview();
         }
 
-        if (previewInteriorPath?.IsEmpty == false)
-        {
-            fillPaint.Color = activeColor.WithAlpha(ShapeInteriorAlpha);
-            canvas.DrawPath(previewInteriorPath, fillPaint);
-        }
-
-        if (previewPath?.IsEmpty == false)
-        {
-            fillPaint.Color = activeColor;
-            canvas.DrawPath(previewPath, fillPaint);
-        }
+        return (previewPath, previewInteriorPath);
     }
 
     public InkStroke? Complete()
