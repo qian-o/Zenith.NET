@@ -8,9 +8,8 @@ namespace CornellBox.Passes;
 
 internal unsafe partial class ReflectionPass : DisposableObject
 {
-    private const int ConstantSlotCount = 4;
-    private const uint FlagResetAll = 1 << 0;
-    private const uint FlagResetLight = 1 << 1;
+    private const uint FlagResetAll = 1u << 0;
+    private const uint FlagResetLight = 1u << 1;
 
     private readonly Buffer constantBuffer;
     private readonly ComputePipeline tracePipeline;
@@ -18,7 +17,6 @@ internal unsafe partial class ReflectionPass : DisposableObject
 
     private uint width;
     private uint height;
-    private Texture filterScratch = null!;
     private Texture previousHistory = null!;
     private Texture currentHistory = null!;
     private Texture previousHistoryMetadata = null!;
@@ -28,7 +26,7 @@ internal unsafe partial class ReflectionPass : DisposableObject
     {
         constantBuffer = App.Context.CreateBuffer(new()
         {
-            SizeInBytes = (uint)(sizeof(ReflectionConstants) * ConstantSlotCount),
+            SizeInBytes = (uint)sizeof(ReflectionConstants),
             Usages = BufferUsages.Constant,
             Residency = MemoryResidency.CpuWriteOnly
         });
@@ -42,18 +40,27 @@ internal unsafe partial class ReflectionPass : DisposableObject
 
     public Texture Reflection { get; private set; } = null!;
 
-    public Texture Metadata => previousHistoryMetadata;
+    public Texture Metadata => currentHistoryMetadata;
 
-    public void Record(CommandBuffer commandBuffer, SceneResources scene, GBufferPass gBuffer, GIProbePass giProbe, ShadowPass shadow, in FrameContext frame)
+    public void Record(CommandBuffer commandBuffer,
+                       SceneResources scene,
+                       GBufferPass gBuffer,
+                       SkyPass sky,
+                       GIProbePass giProbe,
+                       ShadowPass shadow,
+                       in FrameContext frame)
     {
         commandBuffer.BeginDebugEvent("Reflection");
 
-        uint resetFlags = (frame.Reset ? FlagResetAll : 0) | (frame.ResetLighting ? FlagResetLight : 0);
+        if (!frame.Reset)
+        {
+            (previousHistory, currentHistory) = (currentHistory, previousHistory);
+            (previousHistoryMetadata, currentHistoryMetadata) = (currentHistoryMetadata, previousHistoryMetadata);
+        }
 
-        uint strideInBytes = (uint)sizeof(ReflectionConstants);
-        ReflectionConstants* slots = stackalloc ReflectionConstants[ConstantSlotCount];
+        uint resetFlags = (frame.Reset ? FlagResetAll : 0u) | (frame.ResetLighting ? FlagResetLight : 0u);
 
-        ReflectionConstants baseConstants = new()
+        ReflectionConstants constants = new()
         {
             InverseJitteredViewProjection = frame.InverseJitteredViewProjection,
             PreviousViewProjection = frame.PreviousViewProjection,
@@ -61,8 +68,11 @@ internal unsafe partial class ReflectionPass : DisposableObject
             FrameIndex = frame.FrameIndex,
             PreviousCameraPosition = frame.PreviousCameraPosition,
             Reset = resetFlags,
+            CameraRayTopLeft = frame.CameraRayTopLeft,
             Width = width,
+            CameraRayStepX = frame.CameraRayStepX,
             Height = height,
+            CameraRayStepY = frame.CameraRayStepY,
             JitterDelta = frame.JitterDelta,
             PreviousJitterUV = frame.PreviousJitterUV,
             Environment = frame.Environment,
@@ -79,60 +89,38 @@ internal unsafe partial class ReflectionPass : DisposableObject
             DistanceAtlas = giProbe.DistanceAtlas.SampledHandle,
             ProbeOffsets = giProbe.ProbeOffsets.SampledHandle,
             LinearSampler = giProbe.LinearSampler.Handle,
+            SkyLut = sky.SkyLut.SampledHandle,
+            SkySampler = sky.SkySampler.Handle,
             CurrentLinearDepth = shadow.LinearDepth.SampledHandle,
             PreviousLinearDepth = frame.Reset ? default : shadow.PreviousLinearDepth.SampledHandle,
             PreviousHistory = frame.Reset ? default : previousHistory.SampledHandle,
             CurrentHistory = currentHistory.StorageHandle,
             PreviousHistoryMetadata = frame.Reset ? default : previousHistoryMetadata.SampledHandle,
-            CurrentHistoryMetadata = currentHistoryMetadata.StorageHandle
-        };
-
-        ReflectionConstants filterConstants = baseConstants with
-        {
-            PreviousHistoryMetadata = currentHistoryMetadata.SampledHandle
-        };
-
-        slots[0] = baseConstants;
-        slots[1] = filterConstants with
-        {
-            StepSize = 4,
+            CurrentHistoryMetadata = currentHistoryMetadata.StorageHandle,
             FilterInput = currentHistory.SampledHandle,
-            FilterOutput = Reflection.StorageHandle
-        };
-        slots[2] = filterConstants with
-        {
-            StepSize = 2,
-            FilterInput = Reflection.SampledHandle,
-            FilterOutput = filterScratch.StorageHandle
-        };
-        slots[3] = filterConstants with
-        {
-            StepSize = 1,
-            FilterInput = filterScratch.SampledHandle,
+            FilterMetadata = currentHistoryMetadata.SampledHandle,
             FilterOutput = Reflection.StorageHandle
         };
 
         constantBuffer.Upload(0, new()
         {
-            Pointer = (nint)slots,
-            SizeInBytes = strideInBytes * ConstantSlotCount
+            Pointer = (nint)(&constants),
+            SizeInBytes = (uint)sizeof(ReflectionConstants)
         });
 
         commandBuffer.Transition(currentHistory, default, TextureLayout.Undefined, TextureLayout.Storage);
         commandBuffer.Transition(currentHistoryMetadata, default, TextureLayout.Undefined, TextureLayout.Storage);
-        Dispatch(commandBuffer, tracePipeline, 0);
+        Dispatch(commandBuffer, tracePipeline);
 
         commandBuffer.Transition(currentHistory, default, TextureLayout.Storage, TextureLayout.Sampled);
         commandBuffer.Transition(currentHistoryMetadata, default, TextureLayout.Storage, TextureLayout.Sampled);
-
-        DispatchFilterStep(commandBuffer, Reflection, TextureLayout.Undefined, strideInBytes);
-        DispatchFilterStep(commandBuffer, filterScratch, TextureLayout.Undefined, strideInBytes * 2);
-        DispatchFilterStep(commandBuffer, Reflection, TextureLayout.Sampled, strideInBytes * 3);
-
+        commandBuffer.Transition(Reflection, default, TextureLayout.Undefined, TextureLayout.Storage);
         commandBuffer.Barrier(BarrierStages.ComputeShading, BarrierStages.ComputeShading);
 
-        (previousHistory, currentHistory) = (currentHistory, previousHistory);
-        (previousHistoryMetadata, currentHistoryMetadata) = (currentHistoryMetadata, previousHistoryMetadata);
+        Dispatch(commandBuffer, filterPipeline);
+
+        commandBuffer.Transition(Reflection, default, TextureLayout.Storage, TextureLayout.Sampled);
+        commandBuffer.Barrier(BarrierStages.ComputeShading, BarrierStages.ComputeShading);
 
         commandBuffer.EndDebugEvent();
     }
@@ -157,20 +145,12 @@ internal unsafe partial class ReflectionPass : DisposableObject
         constantBuffer?.Dispose();
     }
 
-    private void DispatchFilterStep(CommandBuffer commandBuffer, Texture output, TextureLayout oldLayout, uint offsetInBytes)
-    {
-        commandBuffer.Transition(output, default, oldLayout, TextureLayout.Storage);
-        commandBuffer.Barrier(BarrierStages.ComputeShading, BarrierStages.ComputeShading);
-        Dispatch(commandBuffer, filterPipeline, offsetInBytes);
-        commandBuffer.Transition(output, default, TextureLayout.Storage, TextureLayout.Sampled);
-    }
-
-    private void Dispatch(CommandBuffer commandBuffer, ComputePipeline pipeline, uint offsetInBytes)
+    private void Dispatch(CommandBuffer commandBuffer, ComputePipeline pipeline)
     {
         ThreadGroup group = pipeline.Desc.ComputeShader.Desc.ThreadGroup;
 
         commandBuffer.SetPipeline(pipeline);
-        commandBuffer.SetConstantBuffer(constantBuffer, offsetInBytes);
+        commandBuffer.SetConstantBuffer(constantBuffer, 0);
         commandBuffer.Dispatch((width + group.X - 1) / group.X, (height + group.Y - 1) / group.Y, 1);
     }
 
@@ -180,7 +160,6 @@ internal unsafe partial class ReflectionPass : DisposableObject
         height = targetHeight;
 
         Reflection = CreateComputeTexture(PixelFormat.R16G16B16A16Float, targetWidth, targetHeight);
-        filterScratch = CreateComputeTexture(PixelFormat.R16G16B16A16Float, targetWidth, targetHeight);
         previousHistory = CreateComputeTexture(PixelFormat.R16G16B16A16Float, targetWidth, targetHeight);
         currentHistory = CreateComputeTexture(PixelFormat.R16G16B16A16Float, targetWidth, targetHeight);
         previousHistoryMetadata = CreateComputeTexture(PixelFormat.R16G16Float, targetWidth, targetHeight);
@@ -197,8 +176,6 @@ internal unsafe partial class ReflectionPass : DisposableObject
         currentHistory = null!;
         previousHistory?.Dispose();
         previousHistory = null!;
-        filterScratch?.Dispose();
-        filterScratch = null!;
         Reflection?.Dispose();
         Reflection = null!;
 
@@ -237,83 +214,98 @@ file struct ReflectionConstants
     public uint Reset;
 
     [FieldOffset(160)]
+    public Vector3 CameraRayTopLeft;
+
+    [FieldOffset(172)]
     public uint Width;
 
-    [FieldOffset(164)]
+    [FieldOffset(176)]
+    public Vector3 CameraRayStepX;
+
+    [FieldOffset(188)]
     public uint Height;
 
-    [FieldOffset(168)]
-    public uint StepSize;
+    [FieldOffset(192)]
+    public Vector3 CameraRayStepY;
 
-    [FieldOffset(176)]
+    [FieldOffset(208)]
     public Vector2 JitterDelta;
 
-    [FieldOffset(184)]
+    [FieldOffset(216)]
     public Vector2 PreviousJitterUV;
 
-    [FieldOffset(192)]
+    [FieldOffset(224)]
     public SceneEnvironment Environment;
 
-    [FieldOffset(288)]
+    [FieldOffset(320)]
     public ResourceHandle Scene;
 
-    [FieldOffset(296)]
+    [FieldOffset(328)]
     public ResourceHandle Vertices;
 
-    [FieldOffset(304)]
+    [FieldOffset(336)]
     public ResourceHandle Indices;
 
-    [FieldOffset(312)]
+    [FieldOffset(344)]
     public ResourceHandle Materials;
 
-    [FieldOffset(320)]
+    [FieldOffset(352)]
     public ResourceHandle Instances;
 
-    [FieldOffset(328)]
+    [FieldOffset(360)]
     public ResourceHandle AlbedoAndMaterial;
 
-    [FieldOffset(336)]
+    [FieldOffset(368)]
     public ResourceHandle NormalAndRoughness;
 
-    [FieldOffset(344)]
+    [FieldOffset(376)]
     public ResourceHandle Depth;
 
-    [FieldOffset(352)]
+    [FieldOffset(384)]
     public ResourceHandle MotionVectors;
 
-    [FieldOffset(360)]
+    [FieldOffset(392)]
     public ResourceHandle IrradianceAtlas;
 
-    [FieldOffset(368)]
+    [FieldOffset(400)]
     public ResourceHandle DistanceAtlas;
 
-    [FieldOffset(376)]
+    [FieldOffset(408)]
     public ResourceHandle ProbeOffsets;
 
-    [FieldOffset(384)]
+    [FieldOffset(416)]
     public ResourceHandle LinearSampler;
 
-    [FieldOffset(392)]
-    public ResourceHandle CurrentLinearDepth;
-
-    [FieldOffset(400)]
-    public ResourceHandle PreviousLinearDepth;
-
-    [FieldOffset(408)]
-    public ResourceHandle PreviousHistory;
-
-    [FieldOffset(416)]
-    public ResourceHandle CurrentHistory;
-
     [FieldOffset(424)]
-    public ResourceHandle FilterInput;
+    public ResourceHandle SkyLut;
 
     [FieldOffset(432)]
-    public ResourceHandle FilterOutput;
+    public ResourceHandle SkySampler;
 
     [FieldOffset(440)]
-    public ResourceHandle PreviousHistoryMetadata;
+    public ResourceHandle CurrentLinearDepth;
 
     [FieldOffset(448)]
+    public ResourceHandle PreviousLinearDepth;
+
+    [FieldOffset(456)]
+    public ResourceHandle PreviousHistory;
+
+    [FieldOffset(464)]
+    public ResourceHandle CurrentHistory;
+
+    [FieldOffset(472)]
+    public ResourceHandle PreviousHistoryMetadata;
+
+    [FieldOffset(480)]
     public ResourceHandle CurrentHistoryMetadata;
+
+    [FieldOffset(488)]
+    public ResourceHandle FilterInput;
+
+    [FieldOffset(496)]
+    public ResourceHandle FilterMetadata;
+
+    [FieldOffset(504)]
+    public ResourceHandle FilterOutput;
 }

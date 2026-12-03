@@ -11,9 +11,9 @@ internal unsafe partial class OutputPass : DisposableObject
 {
     private const int BloomLevelCount = 5;
     private const int ConstantSlotCount = (BloomLevelCount * 2) + 1;
-    private const uint FlagFirstMip = 1 << 0;
-    private const uint FlagOutputLuminance = 1 << 1;
-    private const uint FlagUseHistory = 1 << 2;
+    private const uint FlagFirstMip = 1u << 0;
+    private const uint FlagOutputLuminance = 1u << 1;
+    private const uint FlagUseHistory = 1u << 2;
 
     private readonly Buffer constantBuffer;
     private readonly ComputePipeline bloomDownsamplePipeline;
@@ -67,9 +67,15 @@ internal unsafe partial class OutputPass : DisposableObject
         float threshold = 1.30f * inverseExposure;
         float knee = 0.45f * inverseExposure;
         bool useBloomHistory = !frame.ResetLighting;
-        uint firstMipFlags = FlagFirstMip | (useBloomHistory ? FlagUseHistory : 0);
+        if (useBloomHistory)
+        {
+            (bloomHistory, downsampleMips[0]) = (downsampleMips[0], bloomHistory);
+        }
+
+        uint firstMipFlags = FlagFirstMip | (useBloomHistory ? FlagUseHistory : 0u);
 
         Texture src = input;
+
         for (int i = 0; i < BloomLevelCount; i++)
         {
             bool useHistory = i is 0 && useBloomHistory;
@@ -78,8 +84,7 @@ internal unsafe partial class OutputPass : DisposableObject
             {
                 Width = dst.Desc.Width,
                 Height = dst.Desc.Height,
-                FrameIndex = frame.FrameIndex,
-                Flags = i is 0 ? firstMipFlags : 0,
+                Flags = i is 0 ? firstMipFlags : 0u,
                 TexelSize = new(1.0f / src.Desc.Width, 1.0f / src.Desc.Height),
                 ParameterA = threshold,
                 ParameterB = knee,
@@ -93,6 +98,7 @@ internal unsafe partial class OutputPass : DisposableObject
         }
 
         Texture upsampleSrc = downsampleMips[BloomLevelCount - 1];
+
         for (int i = BloomLevelCount - 2; i >= 0; i--)
         {
             Texture detail = downsampleMips[i];
@@ -102,14 +108,11 @@ internal unsafe partial class OutputPass : DisposableObject
             {
                 Width = dst.Desc.Width,
                 Height = dst.Desc.Height,
-                FrameIndex = frame.FrameIndex,
-                Flags = 0,
                 TexelSize = new(1.0f / upsampleSrc.Desc.Width, 1.0f / upsampleSrc.Desc.Height),
                 ParameterA = 1.20f,
-                ParameterB = 0.0f,
+                ParameterB = 0.82f,
                 PrimaryTexture = upsampleSrc.SampledHandle,
                 SecondaryTexture = detail.SampledHandle,
-                MotionVectors = default,
                 Destination = dst.StorageHandle,
                 LinearSampler = linearSampler.Handle
             };
@@ -124,14 +127,11 @@ internal unsafe partial class OutputPass : DisposableObject
             Width = toneMappingTarget.Desc.Width,
             Height = toneMappingTarget.Desc.Height,
             FrameIndex = frame.FrameIndex,
-            Flags = toneMappedColor is not null ? FlagOutputLuminance : 0,
-            TexelSize = Vector2.Zero,
+            Flags = toneMappedColor is not null ? FlagOutputLuminance : 0u,
             ParameterA = frame.Environment.Exposure,
-            ParameterB = 0.065f,
+            ParameterB = 0.058f,
             PrimaryTexture = input.SampledHandle,
             SecondaryTexture = upsampleMips[0].SampledHandle,
-            MotionVectors = default,
-            Destination = default,
             LinearSampler = linearSampler.Handle
         };
 
@@ -144,14 +144,8 @@ internal unsafe partial class OutputPass : DisposableObject
                 Width = Color.Desc.Width,
                 Height = Color.Desc.Height,
                 FrameIndex = frame.FrameIndex,
-                Flags = 0,
                 TexelSize = new(1.0f / toneMappedColor.Desc.Width, 1.0f / toneMappedColor.Desc.Height),
-                ParameterA = 0.0f,
-                ParameterB = 0.0f,
                 PrimaryTexture = toneMappedColor.SampledHandle,
-                SecondaryTexture = default,
-                MotionVectors = default,
-                Destination = default,
                 LinearSampler = linearSampler.Handle
             };
             activeSlotCount = ConstantSlotCount;
@@ -200,8 +194,6 @@ internal unsafe partial class OutputPass : DisposableObject
         {
             DrawFullscreen(commandBuffer, antialiasingPipeline, Color, (ConstantSlotCount - 1) * strideInBytes);
         }
-
-        (bloomHistory, downsampleMips[0]) = (downsampleMips[0], bloomHistory);
 
         commandBuffer.EndDebugEvent();
     }

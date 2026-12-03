@@ -11,11 +11,13 @@ internal unsafe partial class LightingPass : DisposableObject
 {
     public const PixelFormat ColorFormat = PixelFormat.R16G16B16A16Float;
 
-    private const uint FlagReset = 1 << 0;
-    private const uint FlagHasReactiveMask = 1 << 1;
+    private const uint FlagReset = 1u << 0;
+    private const uint FlagHasReactiveMask = 1u << 1;
 
     private readonly Buffer constantBuffer;
-    private readonly ComputePipeline pipeline;
+    private readonly ComputePipeline lightingPipeline;
+    private readonly ComputePipeline glassPipeline;
+    private readonly ComputePipeline skyPipeline;
 
     private uint width;
     private uint height;
@@ -29,8 +31,13 @@ internal unsafe partial class LightingPass : DisposableObject
             Residency = MemoryResidency.CpuWriteOnly
         });
 
-        using Shader shader = App.Context.CreateShader(LightingCS(App.Context.GraphicsApi));
-        pipeline = App.Context.CreateComputePipeline(new() { ComputeShader = shader });
+        using Shader lightingShader = App.Context.CreateShader(LightingCS(App.Context.GraphicsApi));
+        using Shader glassShader = App.Context.CreateShader(GlassCS(App.Context.GraphicsApi));
+        using Shader skyShader = App.Context.CreateShader(SkyCS(App.Context.GraphicsApi));
+
+        lightingPipeline = App.Context.CreateComputePipeline(new() { ComputeShader = lightingShader });
+        glassPipeline = App.Context.CreateComputePipeline(new() { ComputeShader = glassShader });
+        skyPipeline = App.Context.CreateComputePipeline(new() { ComputeShader = skyShader });
     }
 
     public Texture Color { get; private set; } = null!;
@@ -40,6 +47,7 @@ internal unsafe partial class LightingPass : DisposableObject
     public void Record(CommandBuffer commandBuffer,
                        SceneResources scene,
                        GBufferPass gBuffer,
+                       SkyPass sky,
                        GIProbePass giProbe,
                        ShadowPass shadow,
                        ReflectionPass reflection,
@@ -47,7 +55,7 @@ internal unsafe partial class LightingPass : DisposableObject
     {
         commandBuffer.BeginDebugEvent("Lighting");
 
-        uint flags = (frame.ResetLighting ? FlagReset : 0) | (ReactiveMask is not null ? FlagHasReactiveMask : 0);
+        uint flags = (frame.ResetLighting ? FlagReset : 0u) | (ReactiveMask is not null ? FlagHasReactiveMask : 0u);
 
         LightingConstants constants = new()
         {
@@ -56,6 +64,10 @@ internal unsafe partial class LightingPass : DisposableObject
             Flags = flags,
             RenderSize = new(width, height),
             PixelFootprintScale = frame.PixelFootprintScale,
+            CameraRayTopLeft = frame.CameraRayTopLeft,
+            CameraRayStepX = frame.CameraRayStepX,
+            CameraRayStepY = frame.CameraRayStepY,
+            CameraForward = frame.CameraForward,
             Environment = frame.Environment,
             Scene = scene.AccelerationStructure,
             Vertices = scene.Vertices,
@@ -66,17 +78,19 @@ internal unsafe partial class LightingPass : DisposableObject
             NormalAndRoughness = gBuffer.NormalAndRoughness.SampledHandle,
             Depth = gBuffer.Depth.SampledHandle,
             MotionVectors = gBuffer.MotionVectors.SampledHandle,
-            ShadowAO = shadow.ShadowAO.SampledHandle,
-            IrradianceAtlas = giProbe.IrradianceAtlas.SampledHandle,
-            DistanceAtlas = giProbe.DistanceAtlas.SampledHandle,
-            LinearSampler = giProbe.LinearSampler.Handle,
             PreviousLinearDepth = frame.ResetLighting ? default : shadow.PreviousLinearDepth.SampledHandle,
-            Color = Color.StorageHandle,
-            ReactiveMask = ReactiveMask?.StorageHandle ?? default,
-            ProbeOffsets = giProbe.ProbeOffsets.SampledHandle,
+            ShadowAO = shadow.ShadowAO.SampledHandle,
             ShadowHistoryLength = shadow.HistoryLength.SampledHandle,
             Reflection = reflection.Reflection.SampledHandle,
-            ReflectionMetadata = reflection.Metadata.SampledHandle
+            ReflectionMetadata = reflection.Metadata.SampledHandle,
+            IrradianceAtlas = giProbe.IrradianceAtlas.SampledHandle,
+            DistanceAtlas = giProbe.DistanceAtlas.SampledHandle,
+            ProbeOffsets = giProbe.ProbeOffsets.SampledHandle,
+            LinearSampler = giProbe.LinearSampler.Handle,
+            SkyLut = sky.SkyLut.SampledHandle,
+            SkySampler = sky.SkySampler.Handle,
+            Color = Color.StorageHandle,
+            ReactiveMask = ReactiveMask?.StorageHandle ?? default
         };
 
         constantBuffer.Upload(0, new()
@@ -92,11 +106,9 @@ internal unsafe partial class LightingPass : DisposableObject
             commandBuffer.Transition(ReactiveMask, default, TextureLayout.Undefined, TextureLayout.Storage);
         }
 
-        ThreadGroup group = pipeline.Desc.ComputeShader.Desc.ThreadGroup;
-
-        commandBuffer.SetPipeline(pipeline);
-        commandBuffer.SetConstantBuffer(constantBuffer, 0);
-        commandBuffer.Dispatch((width + group.X - 1) / group.X, (height + group.Y - 1) / group.Y, 1);
+        Dispatch(commandBuffer, lightingPipeline);
+        Dispatch(commandBuffer, glassPipeline);
+        Dispatch(commandBuffer, skyPipeline);
 
         commandBuffer.Transition(Color, default, TextureLayout.Storage, TextureLayout.Sampled);
 
@@ -125,8 +137,19 @@ internal unsafe partial class LightingPass : DisposableObject
     {
         DestroyResources();
 
-        pipeline?.Dispose();
+        skyPipeline?.Dispose();
+        glassPipeline?.Dispose();
+        lightingPipeline?.Dispose();
         constantBuffer?.Dispose();
+    }
+
+    private void Dispatch(CommandBuffer commandBuffer, ComputePipeline pipeline)
+    {
+        ThreadGroup group = pipeline.Desc.ComputeShader.Desc.ThreadGroup;
+
+        commandBuffer.SetPipeline(pipeline);
+        commandBuffer.SetConstantBuffer(constantBuffer, 0);
+        commandBuffer.Dispatch((width + group.X - 1) / group.X, (height + group.Y - 1) / group.Y, 1);
     }
 
     private void CreateResources(uint targetWidth, uint targetHeight, bool hasReactiveMask)
@@ -181,65 +204,83 @@ file struct LightingConstants
     public float PixelFootprintScale;
 
     [FieldOffset(96)]
+    public Vector3 CameraRayTopLeft;
+
+    [FieldOffset(112)]
+    public Vector3 CameraRayStepX;
+
+    [FieldOffset(128)]
+    public Vector3 CameraRayStepY;
+
+    [FieldOffset(144)]
+    public Vector3 CameraForward;
+
+    [FieldOffset(160)]
     public SceneEnvironment Environment;
 
-    [FieldOffset(192)]
+    [FieldOffset(256)]
     public ResourceHandle Scene;
 
-    [FieldOffset(200)]
+    [FieldOffset(264)]
     public ResourceHandle Vertices;
 
-    [FieldOffset(208)]
+    [FieldOffset(272)]
     public ResourceHandle Indices;
 
-    [FieldOffset(216)]
+    [FieldOffset(280)]
     public ResourceHandle Materials;
 
-    [FieldOffset(224)]
+    [FieldOffset(288)]
     public ResourceHandle Instances;
 
-    [FieldOffset(232)]
+    [FieldOffset(296)]
     public ResourceHandle AlbedoAndMaterial;
 
-    [FieldOffset(240)]
+    [FieldOffset(304)]
     public ResourceHandle NormalAndRoughness;
 
-    [FieldOffset(248)]
+    [FieldOffset(312)]
     public ResourceHandle Depth;
 
-    [FieldOffset(256)]
+    [FieldOffset(320)]
     public ResourceHandle MotionVectors;
 
-    [FieldOffset(264)]
-    public ResourceHandle ShadowAO;
-
-    [FieldOffset(272)]
-    public ResourceHandle IrradianceAtlas;
-
-    [FieldOffset(280)]
-    public ResourceHandle DistanceAtlas;
-
-    [FieldOffset(288)]
-    public ResourceHandle LinearSampler;
-
-    [FieldOffset(296)]
+    [FieldOffset(328)]
     public ResourceHandle PreviousLinearDepth;
 
-    [FieldOffset(304)]
-    public ResourceHandle Color;
-
-    [FieldOffset(312)]
-    public ResourceHandle ReactiveMask;
-
-    [FieldOffset(320)]
-    public ResourceHandle ProbeOffsets;
-
-    [FieldOffset(328)]
-    public ResourceHandle ShadowHistoryLength;
-
     [FieldOffset(336)]
-    public ResourceHandle Reflection;
+    public ResourceHandle ShadowAO;
 
     [FieldOffset(344)]
+    public ResourceHandle ShadowHistoryLength;
+
+    [FieldOffset(352)]
+    public ResourceHandle Reflection;
+
+    [FieldOffset(360)]
     public ResourceHandle ReflectionMetadata;
+
+    [FieldOffset(368)]
+    public ResourceHandle IrradianceAtlas;
+
+    [FieldOffset(376)]
+    public ResourceHandle DistanceAtlas;
+
+    [FieldOffset(384)]
+    public ResourceHandle ProbeOffsets;
+
+    [FieldOffset(392)]
+    public ResourceHandle LinearSampler;
+
+    [FieldOffset(400)]
+    public ResourceHandle SkyLut;
+
+    [FieldOffset(408)]
+    public ResourceHandle SkySampler;
+
+    [FieldOffset(416)]
+    public ResourceHandle Color;
+
+    [FieldOffset(424)]
+    public ResourceHandle ReactiveMask;
 }

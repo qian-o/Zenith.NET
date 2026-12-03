@@ -24,6 +24,14 @@ internal readonly struct FrameContext
 
     public Vector3 PreviousCameraPosition { get; init; }
 
+    public Vector3 CameraForward { get; init; }
+
+    public Vector3 CameraRayTopLeft { get; init; }
+
+    public Vector3 CameraRayStepX { get; init; }
+
+    public Vector3 CameraRayStepY { get; init; }
+
     public Vector2 JitterOffset { get; init; }
 
     public Vector2 JitterDelta { get; init; }
@@ -73,6 +81,10 @@ internal readonly struct FrameContext
         Matrix4x4.Invert(viewProjection, out Matrix4x4 inverseViewProjection);
         Matrix4x4 inverseJitteredViewProjection = isUpscalingEnabled ? Matrix4x4.CreateTranslation(-clipJitter.X, -clipJitter.Y, 0.0f) * inverseViewProjection : inverseViewProjection;
 
+        Vector3 ray00 = UnprojectFarRay(0.5f * inverseRenderSize.X, 0.5f * inverseRenderSize.Y, inverseJitteredViewProjection, camera.Position);
+        Vector3 ray10 = UnprojectFarRay(1.5f * inverseRenderSize.X, 0.5f * inverseRenderSize.Y, inverseJitteredViewProjection, camera.Position);
+        Vector3 ray01 = UnprojectFarRay(0.5f * inverseRenderSize.X, 1.5f * inverseRenderSize.Y, inverseJitteredViewProjection, camera.Position);
+
         return new()
         {
             View = view,
@@ -84,6 +96,10 @@ internal readonly struct FrameContext
             Environment = environment,
             CameraPosition = camera.Position,
             PreviousCameraPosition = effectivePreviousCameraPosition,
+            CameraForward = camera.Forward,
+            CameraRayTopLeft = ray00,
+            CameraRayStepX = ray10 - ray00,
+            CameraRayStepY = ray01 - ray00,
             JitterOffset = jitterOffset,
             JitterDelta = jitterDelta,
             PreviousJitterUV = previousJitterUV,
@@ -94,5 +110,12 @@ internal readonly struct FrameContext
             Reset = reset,
             ResetLighting = resetLighting
         };
+
+        static Vector3 UnprojectFarRay(float uvX, float uvY, Matrix4x4 inverseMatrix, Vector3 cameraPosition)
+        {
+            Vector4 world = Vector4.Transform(new Vector4((uvX * 2.0f) - 1.0f, 1.0f - (uvY * 2.0f), 1.0f, 1.0f), inverseMatrix);
+
+            return (new Vector3(world.X, world.Y, world.Z) / world.W) - cameraPosition;
+        }
     }
 }

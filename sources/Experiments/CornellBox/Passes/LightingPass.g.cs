@@ -11,19 +11,53 @@ internal partial class LightingPass
     {
         return graphicsApi switch
         {
-            GraphicsApi.DirectX12 => LoadShader(1859178, 949192, "LightingCS", new()
+            GraphicsApi.Metal => LoadShader(358700, 69740, "LightingCS", new()
             {
                 X = 8,
                 Y = 8,
                 Z = 1
             }),
-            GraphicsApi.Metal => LoadShader(2407308, 129376, "LightingCS", new()
+            GraphicsApi.Vulkan => LoadShader(398875, 180224, "LightingCS", new()
             {
                 X = 8,
                 Y = 8,
                 Z = 1
             }),
-            GraphicsApi.Vulkan => LoadShader(2476861, 2694568, "LightingCS", new()
+            _ => default
+        };
+    }
+
+    public static ShaderDesc GlassCS(GraphicsApi graphicsApi)
+    {
+        return graphicsApi switch
+        {
+            GraphicsApi.Metal => LoadShader(439218, 86648, "GlassCS", new()
+            {
+                X = 8,
+                Y = 8,
+                Z = 1
+            }),
+            GraphicsApi.Vulkan => LoadShader(489322, 231984, "GlassCS", new()
+            {
+                X = 8,
+                Y = 8,
+                Z = 1
+            }),
+            _ => default
+        };
+    }
+
+    public static ShaderDesc SkyCS(GraphicsApi graphicsApi)
+    {
+        return graphicsApi switch
+        {
+            GraphicsApi.Metal => LoadShader(540147, 34136, "SkyCS", new()
+            {
+                X = 8,
+                Y = 8,
+                Z = 1
+            }),
+            GraphicsApi.Vulkan => LoadShader(561158, 75368, "SkyCS", new()
             {
                 X = 8,
                 Y = 8,

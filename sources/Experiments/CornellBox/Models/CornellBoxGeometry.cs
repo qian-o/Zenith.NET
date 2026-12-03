@@ -380,6 +380,7 @@ internal static class CornellBoxGeometry
         builder.AddRoundedBox(new(0.0f, 455.75f, 559.18f), new(130.8f, 0.30f, 0.82f), 0.16f, 0.0f, MaterialId.BrushedGold);
         builder.AddRoundedBox(new(0.0f, 62.4f, 559.1f), new(133.2f, 1.6f, 0.9f), 0.35f, 0.0f, MaterialId.DarkBronze);
         builder.AddRoundedBox(new(0.0f, 64.25f, 559.18f), new(130.8f, 0.30f, 0.82f), 0.16f, 0.0f, MaterialId.BrushedGold);
+
         foreach (float frameSign in (ReadOnlySpan<float>)[-1.0f, 1.0f])
         {
             builder.AddRoundedBox(new(frameSign * 131.6f, 260.0f, 559.1f), new(1.6f, 196.0f, 0.9f), 0.35f, 0.0f, MaterialId.DarkBronze);
@@ -496,6 +497,7 @@ internal static class CornellBoxGeometry
         builder.AddAnnulusRing(new(0.0f, 0.02f, 305.0f), 81.2f, 85.0f, 0.32f, MaterialId.NeroMarble, 72, hasInnerWall: false);
         builder.AddAnnulusRing(new(0.0f, 66.02f, 305.0f), 20.2f, 55.8f, 0.22f, MaterialId.NeroMarble, 64, hasInnerWall: false, hasOuterWall: false);
         builder.AddAnnulusRing(new(0.0f, 66.02f, 305.0f), 55.8f, 57.6f, 0.26f, MaterialId.WarmAccentStrip, 64, hasOuterWall: false);
+
         for (int i = 0; i < 8; i++)
         {
             float dialAngle = i * MathF.PI * 0.25f;
@@ -523,23 +525,32 @@ internal static class CornellBoxGeometry
         {
             float yTop = -20.25f + (i * 6.75f);
             float zFront = -178.0f + (i * 52.0f);
-            float zBack = zFront + (i < 2 ? 54.0f : 52.0f);
-            float halfWidth = 264.0f - (i * 12.0f);
+            float zBack = i < 2 ? zFront + 54.5f : -18.5f;
             float yCenter = (-27.0f + yTop) * 0.5f;
             float yHalf = (yTop + 27.0f) * 0.5f;
 
-            builder.AddRoundedBox(new(0.0f, yCenter, (zFront + zBack) * 0.5f), new(halfWidth, yHalf, (zBack - zFront) * 0.5f), 1.6f, 0.0f, MaterialId.TravertineStone);
-            builder.AddRoundedBox(new(0.0f, yTop + 0.55f, zFront + 1.4f), new(halfWidth - 3.0f, 0.95f, 2.6f), 0.45f, 0.0f, MaterialId.BrushedGold);
-            builder.AddRoundedBox(new(0.0f, yTop - 1.95f, zFront - 0.35f), new(halfWidth - 9.0f, 0.45f, 0.48f), 0.18f, 0.0f, MaterialId.WarmAccentStrip);
+            builder.AddRoundedBox(new(0.0f, yCenter, (zFront + zBack) * 0.5f), new(266.2f, yHalf, (zBack - zFront) * 0.5f), 1.4f, 0.0f, MaterialId.TravertineStone);
+            builder.AddRoundedBox(new(0.0f, yTop + 0.45f, zFront + 1.4f), new(264.8f, 0.85f, 2.5f), 0.40f, 0.0f, MaterialId.BrushedGold);
+            builder.AddRoundedBox(new(0.0f, yTop - 1.95f, zFront - 0.35f), new(260.5f, 0.45f, 0.48f), 0.18f, 0.0f, MaterialId.WarmAccentStrip);
         }
 
         foreach (float cheekSign in (ReadOnlySpan<float>)[-1.0f, 1.0f])
         {
-            float cheekX = cheekSign * 271.5f;
-            builder.AddRoundedBox(new(cheekX, -21.5f, -100.0f), new(6.5f, 5.5f, 79.0f), 1.4f, 0.0f, MaterialId.NeroMarble);
-            builder.AddRoundedBox(new(cheekX, -15.55f, -100.0f), new(5.6f, 0.45f, 78.0f), 0.20f, 0.0f, MaterialId.BrushedGold);
-            builder.AddRoundedBox(new(cheekX, -13.0f, -58.0f), new(5.8f, 6.2f, 36.0f), 1.2f, 0.0f, MaterialId.NeroMarble);
-            builder.AddRoundedBox(new(cheekX, -6.35f, -58.0f), new(5.0f, 0.45f, 35.0f), 0.20f, 0.0f, MaterialId.BrushedGold);
+            float cheekX = cheekSign * 271.0f;
+
+            for (int tier = 0; tier < 3; tier++)
+            {
+                float tierZMin = tier is 0 ? -180.5f : -178.0f + (tier * 52.0f);
+                float tierZMax = tier < 2 ? -123.0f + (tier * 52.0f) : -18.5f;
+                float bodyYTop = -16.85f + (tier * 6.75f);
+                float bodyYCenter = (-27.0f + bodyYTop) * 0.5f;
+                float bodyYHalf = (bodyYTop + 27.0f) * 0.5f;
+                float capZMin = tierZMin + 0.7f;
+                float capZMax = tier < 2 ? tierZMax - 1.0f : -19.5f;
+
+                builder.AddRoundedBox(new(cheekX, bodyYCenter, (tierZMin + tierZMax) * 0.5f), new(7.0f, bodyYHalf, (tierZMax - tierZMin) * 0.5f), 1.1f, 0.0f, MaterialId.NeroMarble);
+                builder.AddRoundedBox(new(cheekX, bodyYTop + 0.40f, (capZMin + capZMax) * 0.5f), new(6.3f, 0.40f, (capZMax - capZMin) * 0.5f), 0.20f, 0.0f, MaterialId.BrushedGold);
+            }
         }
 
         AddReflectingPool(builder, new(0.0f, -474.0f), new(138.0f, 138.0f));
@@ -924,14 +935,15 @@ internal static class CornellBoxGeometry
     {
         float spanLength = end - start;
         float spanHalf = spanLength * 0.5f;
+        float railHalf = spanHalf + 1.8f;
         float mid = (start + end) * 0.5f;
 
         Vector3 plinthCenter = alongX ? new(mid, -21.0f, fixedCoord) : new(fixedCoord, -21.0f, mid);
-        Vector3 plinthHalf = alongX ? new(spanHalf, 6.0f, 19.0f) : new(19.0f, 6.0f, spanHalf);
+        Vector3 plinthHalf = alongX ? new(railHalf, 6.0f, 19.0f) : new(19.0f, 6.0f, railHalf);
         builder.AddRoundedBox(plinthCenter, plinthHalf, 1.5f, 0.0f, MaterialId.TravertineStone);
 
         Vector3 sillCenter = alongX ? new(mid, -14.0f, fixedCoord) : new(fixedCoord, -14.0f, mid);
-        Vector3 sillHalf = alongX ? new(spanHalf, 1.0f, 20.5f) : new(20.5f, 1.0f, spanHalf);
+        Vector3 sillHalf = alongX ? new(railHalf, 1.0f, 20.5f) : new(20.5f, 1.0f, railHalf);
         builder.AddRoundedBox(sillCenter, sillHalf, 0.45f, 0.0f, MaterialId.DarkBronze);
 
         ReadOnlySpan<Vector2> balusterProfile =
@@ -964,15 +976,15 @@ internal static class CornellBoxGeometry
         }
 
         Vector3 subRailCenter = alongX ? new(mid, 34.8f, fixedCoord) : new(fixedCoord, 34.8f, mid);
-        Vector3 subRailHalf = alongX ? new(spanHalf, 1.8f, 19.0f) : new(19.0f, 1.8f, spanHalf);
+        Vector3 subRailHalf = alongX ? new(railHalf, 1.8f, 19.0f) : new(19.0f, 1.8f, railHalf);
         builder.AddRoundedBox(subRailCenter, subRailHalf, 0.8f, 0.0f, MaterialId.TravertineStone);
 
         Vector3 inlayCenter = alongX ? new(mid, 36.8f, fixedCoord) : new(fixedCoord, 36.8f, mid);
-        Vector3 inlayHalf = alongX ? new(spanHalf, 0.35f, 20.4f) : new(20.4f, 0.35f, spanHalf);
+        Vector3 inlayHalf = alongX ? new(railHalf, 0.35f, 20.4f) : new(20.4f, 0.35f, railHalf);
         builder.AddRoundedBox(inlayCenter, inlayHalf, 0.15f, 0.0f, MaterialId.BrushedGold);
 
         Vector3 copingCenter = alongX ? new(mid, 40.1f, fixedCoord) : new(fixedCoord, 40.1f, mid);
-        Vector3 copingHalf = alongX ? new(spanHalf, 3.0f, 23.0f) : new(23.0f, 3.0f, spanHalf);
+        Vector3 copingHalf = alongX ? new(railHalf, 3.0f, 23.0f) : new(23.0f, 3.0f, railHalf);
         builder.AddRoundedBox(copingCenter, copingHalf, 1.4f, 0.0f, MaterialId.DarkBronze);
     }
 
@@ -1082,6 +1094,7 @@ internal static class CornellBoxGeometry
         foreach (float railX in (ReadOnlySpan<float>)[-16.5f, 16.5f])
         {
             builder.AddRoundedBox(baseCenter + new Vector3(railX, 19.1f, 0.0f), new(1.6f, 1.1f, 84.0f), 0.4f, 0.0f, MaterialId.DarkBronze);
+
             foreach (float endSign in (ReadOnlySpan<float>)[-1.0f, 1.0f])
             {
                 builder.AddRoundedBox(baseCenter + new Vector3(railX, 19.1f, endSign * 84.6f), new(1.9f, 1.35f, 1.1f), 0.35f, 0.0f, MaterialId.BrushedGold);

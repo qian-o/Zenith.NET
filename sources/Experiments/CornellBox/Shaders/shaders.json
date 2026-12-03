@@ -1,5 +1,17 @@
 ﻿[
   {
+    "output": "Passes/SkyPass.g.cs",
+    "file": "Sky.slang",
+    "shaders": [
+      {
+        "entryPoint": "BakeSkyMip0CS"
+      },
+      {
+        "entryPoint": "PrefilterSkyMipCS"
+      }
+    ]
+  },
+  {
     "output": "Passes/GBufferPass.g.cs",
     "file": "GBuffer.slang",
     "shaders": [
@@ -71,6 +83,12 @@
     "shaders": [
       {
         "entryPoint": "LightingCS"
+      },
+      {
+        "entryPoint": "GlassCS"
+      },
+      {
+        "entryPoint": "SkyCS"
       }
     ]
   },

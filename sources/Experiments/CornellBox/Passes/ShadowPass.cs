@@ -8,9 +8,8 @@ namespace CornellBox.Passes;
 
 internal unsafe partial class ShadowPass : DisposableObject
 {
-    private const int ConstantSlotCount = 4;
-    private const uint FlagResetAll = 1 << 0;
-    private const uint FlagResetLight = 1 << 1;
+    private const uint FlagResetAll = 1u << 0;
+    private const uint FlagResetLight = 1u << 1;
 
     private readonly Buffer constantBuffer;
     private readonly ComputePipeline tracePipeline;
@@ -18,7 +17,6 @@ internal unsafe partial class ShadowPass : DisposableObject
 
     private uint width;
     private uint height;
-    private Texture filterScratch = null!;
     private Texture previousHistory = null!;
     private Texture currentHistory = null!;
     private Texture previousHistoryLength = null!;
@@ -30,7 +28,7 @@ internal unsafe partial class ShadowPass : DisposableObject
     {
         constantBuffer = App.Context.CreateBuffer(new()
         {
-            SizeInBytes = (uint)(sizeof(ShadowConstants) * ConstantSlotCount),
+            SizeInBytes = (uint)sizeof(ShadowConstants),
             Usages = BufferUsages.Constant,
             Residency = MemoryResidency.CpuWriteOnly
         });
@@ -44,34 +42,41 @@ internal unsafe partial class ShadowPass : DisposableObject
 
     public Texture ShadowAO { get; private set; } = null!;
 
-    public Texture LinearDepth => previousLinearDepth;
+    public Texture LinearDepth => currentLinearDepth;
 
-    public Texture PreviousLinearDepth => currentLinearDepth;
+    public Texture PreviousLinearDepth => previousLinearDepth;
 
-    public Texture HistoryLength => previousHistoryLength;
+    public Texture HistoryLength => currentHistoryLength;
 
     public void Record(CommandBuffer commandBuffer, SceneResources scene, GBufferPass gBuffer, in FrameContext frame)
     {
         commandBuffer.BeginDebugEvent("Shadow");
 
-        uint resetFlags = (frame.Reset ? FlagResetAll : 0) | (frame.ResetLighting ? FlagResetLight : 0);
+        if (!frame.Reset)
+        {
+            (previousHistory, currentHistory) = (currentHistory, previousHistory);
+            (previousHistoryLength, currentHistoryLength) = (currentHistoryLength, previousHistoryLength);
+            (previousLinearDepth, currentLinearDepth) = (currentLinearDepth, previousLinearDepth);
+        }
 
-        uint strideInBytes = (uint)sizeof(ShadowConstants);
-        ShadowConstants* slots = stackalloc ShadowConstants[ConstantSlotCount];
+        uint resetFlags = (frame.Reset ? FlagResetAll : 0u) | (frame.ResetLighting ? FlagResetLight : 0u);
 
-        ShadowConstants baseConstants = new()
+        ShadowConstants constants = new()
         {
             InverseJitteredViewProjection = frame.InverseJitteredViewProjection,
             CameraPosition = frame.CameraPosition,
             FrameIndex = frame.FrameIndex,
             PreviousCameraPosition = frame.PreviousCameraPosition,
+            CameraRayTopLeft = frame.CameraRayTopLeft,
+            NightLightIntensity = frame.Environment.NightLightIntensity,
+            CameraRayStepX = frame.CameraRayStepX,
+            SoftKeyCosRadius = frame.Environment.SoftKeyCosRadius,
+            CameraRayStepY = frame.CameraRayStepY,
+            Reset = resetFlags,
             Width = width,
             Height = height,
-            Reset = resetFlags,
             JitterDelta = frame.JitterDelta,
-            NightLightIntensity = frame.Environment.NightLightIntensity,
             KeyLightDirection = frame.Environment.KeyLightDirection,
-            SoftKeyCosRadius = frame.Environment.SoftKeyCosRadius,
             Scene = scene.AccelerationStructure,
             AlbedoAndMaterial = gBuffer.AlbedoAndMaterial.SampledHandle,
             NormalAndRoughness = gBuffer.NormalAndRoughness.SampledHandle,
@@ -82,59 +87,34 @@ internal unsafe partial class ShadowPass : DisposableObject
             PreviousHistory = frame.Reset ? default : previousHistory.SampledHandle,
             CurrentHistory = currentHistory.StorageHandle,
             PreviousHistoryLength = frame.Reset ? default : previousHistoryLength.SampledHandle,
-            CurrentHistoryLength = currentHistoryLength.StorageHandle
-        };
-
-        ShadowConstants filterConstants = baseConstants with
-        {
-            PreviousLinearDepth = currentLinearDepth.SampledHandle,
-            PreviousHistoryLength = currentHistoryLength.SampledHandle
-        };
-
-        slots[0] = baseConstants;
-        slots[1] = filterConstants with
-        {
-            StepSize = 4,
+            CurrentHistoryLength = currentHistoryLength.StorageHandle,
             FilterInput = currentHistory.SampledHandle,
-            FilterOutput = ShadowAO.StorageHandle
-        };
-        slots[2] = filterConstants with
-        {
-            StepSize = 2,
-            FilterInput = ShadowAO.SampledHandle,
-            FilterOutput = filterScratch.StorageHandle
-        };
-        slots[3] = filterConstants with
-        {
-            StepSize = 1,
-            FilterInput = filterScratch.SampledHandle,
+            FilterLinearDepth = currentLinearDepth.SampledHandle,
+            FilterHistoryLength = currentHistoryLength.SampledHandle,
             FilterOutput = ShadowAO.StorageHandle
         };
 
         constantBuffer.Upload(0, new()
         {
-            Pointer = (nint)slots,
-            SizeInBytes = strideInBytes * ConstantSlotCount
+            Pointer = (nint)(&constants),
+            SizeInBytes = (uint)sizeof(ShadowConstants)
         });
 
         commandBuffer.Transition(currentLinearDepth, default, TextureLayout.Undefined, TextureLayout.Storage);
         commandBuffer.Transition(currentHistory, default, TextureLayout.Undefined, TextureLayout.Storage);
         commandBuffer.Transition(currentHistoryLength, default, TextureLayout.Undefined, TextureLayout.Storage);
-        Dispatch(commandBuffer, tracePipeline, 0);
+        Dispatch(commandBuffer, tracePipeline);
 
         commandBuffer.Transition(currentLinearDepth, default, TextureLayout.Storage, TextureLayout.Sampled);
         commandBuffer.Transition(currentHistory, default, TextureLayout.Storage, TextureLayout.Sampled);
         commandBuffer.Transition(currentHistoryLength, default, TextureLayout.Storage, TextureLayout.Sampled);
-
-        DispatchFilterStep(commandBuffer, ShadowAO, TextureLayout.Undefined, strideInBytes);
-        DispatchFilterStep(commandBuffer, filterScratch, TextureLayout.Undefined, strideInBytes * 2);
-        DispatchFilterStep(commandBuffer, ShadowAO, TextureLayout.Sampled, strideInBytes * 3);
-
+        commandBuffer.Transition(ShadowAO, default, TextureLayout.Undefined, TextureLayout.Storage);
         commandBuffer.Barrier(BarrierStages.ComputeShading, BarrierStages.ComputeShading);
 
-        (previousHistory, currentHistory) = (currentHistory, previousHistory);
-        (previousHistoryLength, currentHistoryLength) = (currentHistoryLength, previousHistoryLength);
-        (previousLinearDepth, currentLinearDepth) = (currentLinearDepth, previousLinearDepth);
+        Dispatch(commandBuffer, filterPipeline);
+
+        commandBuffer.Transition(ShadowAO, default, TextureLayout.Storage, TextureLayout.Sampled);
+        commandBuffer.Barrier(BarrierStages.ComputeShading, BarrierStages.ComputeShading);
 
         commandBuffer.EndDebugEvent();
     }
@@ -159,20 +139,12 @@ internal unsafe partial class ShadowPass : DisposableObject
         constantBuffer?.Dispose();
     }
 
-    private void DispatchFilterStep(CommandBuffer commandBuffer, Texture output, TextureLayout oldLayout, uint offsetInBytes)
-    {
-        commandBuffer.Transition(output, default, oldLayout, TextureLayout.Storage);
-        commandBuffer.Barrier(BarrierStages.ComputeShading, BarrierStages.ComputeShading);
-        Dispatch(commandBuffer, filterPipeline, offsetInBytes);
-        commandBuffer.Transition(output, default, TextureLayout.Storage, TextureLayout.Sampled);
-    }
-
-    private void Dispatch(CommandBuffer commandBuffer, ComputePipeline pipeline, uint offsetInBytes)
+    private void Dispatch(CommandBuffer commandBuffer, ComputePipeline pipeline)
     {
         ThreadGroup group = pipeline.Desc.ComputeShader.Desc.ThreadGroup;
 
         commandBuffer.SetPipeline(pipeline);
-        commandBuffer.SetConstantBuffer(constantBuffer, offsetInBytes);
+        commandBuffer.SetConstantBuffer(constantBuffer, 0);
         commandBuffer.Dispatch((width + group.X - 1) / group.X, (height + group.Y - 1) / group.Y, 1);
     }
 
@@ -181,8 +153,7 @@ internal unsafe partial class ShadowPass : DisposableObject
         width = targetWidth;
         height = targetHeight;
 
-        ShadowAO = CreateComputeTexture(PixelFormat.R16G16B16A16Float, targetWidth, targetHeight);
-        filterScratch = CreateComputeTexture(PixelFormat.R16G16B16A16Float, targetWidth, targetHeight);
+        ShadowAO = CreateComputeTexture(PixelFormat.R8G8B8A8UNorm, targetWidth, targetHeight);
         previousHistory = CreateComputeTexture(PixelFormat.R16G16B16A16Float, targetWidth, targetHeight);
         currentHistory = CreateComputeTexture(PixelFormat.R16G16B16A16Float, targetWidth, targetHeight);
         previousHistoryLength = CreateComputeTexture(PixelFormat.R16G16Float, targetWidth, targetHeight);
@@ -205,8 +176,6 @@ internal unsafe partial class ShadowPass : DisposableObject
         currentHistory = null!;
         previousHistory?.Dispose();
         previousHistory = null!;
-        filterScratch?.Dispose();
-        filterScratch = null!;
         ShadowAO?.Dispose();
         ShadowAO = null!;
 
@@ -223,7 +192,7 @@ internal unsafe partial class ShadowPass : DisposableObject
     }
 }
 
-[StructLayout(LayoutKind.Explicit, Size = 256)]
+[StructLayout(LayoutKind.Explicit, Size = 512)]
 file struct ShadowConstants
 {
     [FieldOffset(0)]
@@ -239,65 +208,77 @@ file struct ShadowConstants
     public Vector3 PreviousCameraPosition;
 
     [FieldOffset(96)]
-    public uint Width;
-
-    [FieldOffset(100)]
-    public uint Height;
-
-    [FieldOffset(104)]
-    public uint Reset;
+    public Vector3 CameraRayTopLeft;
 
     [FieldOffset(108)]
-    public uint StepSize;
-
-    [FieldOffset(112)]
-    public Vector2 JitterDelta;
-
-    [FieldOffset(120)]
     public float NightLightIntensity;
 
-    [FieldOffset(128)]
-    public Vector3 KeyLightDirection;
+    [FieldOffset(112)]
+    public Vector3 CameraRayStepX;
 
-    [FieldOffset(140)]
+    [FieldOffset(124)]
     public float SoftKeyCosRadius;
 
+    [FieldOffset(128)]
+    public Vector3 CameraRayStepY;
+
+    [FieldOffset(140)]
+    public uint Reset;
+
     [FieldOffset(144)]
-    public ResourceHandle Scene;
+    public uint Width;
+
+    [FieldOffset(148)]
+    public uint Height;
 
     [FieldOffset(152)]
-    public ResourceHandle AlbedoAndMaterial;
+    public Vector2 JitterDelta;
 
     [FieldOffset(160)]
-    public ResourceHandle NormalAndRoughness;
-
-    [FieldOffset(168)]
-    public ResourceHandle Depth;
+    public Vector3 KeyLightDirection;
 
     [FieldOffset(176)]
-    public ResourceHandle MotionVectors;
+    public ResourceHandle Scene;
 
     [FieldOffset(184)]
-    public ResourceHandle PreviousLinearDepth;
+    public ResourceHandle AlbedoAndMaterial;
 
     [FieldOffset(192)]
-    public ResourceHandle CurrentLinearDepth;
+    public ResourceHandle NormalAndRoughness;
 
     [FieldOffset(200)]
-    public ResourceHandle PreviousHistory;
+    public ResourceHandle Depth;
 
     [FieldOffset(208)]
-    public ResourceHandle CurrentHistory;
+    public ResourceHandle MotionVectors;
 
     [FieldOffset(216)]
-    public ResourceHandle FilterInput;
+    public ResourceHandle PreviousLinearDepth;
 
     [FieldOffset(224)]
-    public ResourceHandle FilterOutput;
+    public ResourceHandle CurrentLinearDepth;
 
     [FieldOffset(232)]
-    public ResourceHandle PreviousHistoryLength;
+    public ResourceHandle PreviousHistory;
 
     [FieldOffset(240)]
+    public ResourceHandle CurrentHistory;
+
+    [FieldOffset(248)]
+    public ResourceHandle PreviousHistoryLength;
+
+    [FieldOffset(256)]
     public ResourceHandle CurrentHistoryLength;
+
+    [FieldOffset(264)]
+    public ResourceHandle FilterInput;
+
+    [FieldOffset(272)]
+    public ResourceHandle FilterLinearDepth;
+
+    [FieldOffset(280)]
+    public ResourceHandle FilterHistoryLength;
+
+    [FieldOffset(288)]
+    public ResourceHandle FilterOutput;
 }

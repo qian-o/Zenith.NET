@@ -1,4 +1,4 @@
-﻿#include "Shading.slang"
+﻿#include "Common/Shading.slang"
 
 static const uint FlagResetAll = 1u << 0;
 static const uint FlagResetLight = 1u << 1;
@@ -13,7 +13,11 @@ struct ReflectionConstants
 
     private float4 PreviousCameraPositionAndReset;
 
-    private uint4 RenderConfig;
+    private float4 RayTopLeftAndWidth;
+
+    private float4 RayStepXAndHeight;
+
+    private float4 RayStepYAndPadding;
 
     private float4 JitterDeltaAndPrevJitter;
 
@@ -45,6 +49,10 @@ struct ReflectionConstants
 
     DescriptorHandle<SamplerState> LinearSampler;
 
+    DescriptorHandle<Texture2D<float4>> SkyLut;
+
+    DescriptorHandle<SamplerState> SkySampler;
+
     DescriptorHandle<Texture2D<float>> CurrentLinearDepth;
 
     DescriptorHandle<Texture2D<float>> PreviousLinearDepth;
@@ -53,88 +61,82 @@ struct ReflectionConstants
 
     DescriptorHandle<WTexture2D<float4>> CurrentHistory;
 
-    DescriptorHandle<Texture2D<float4>> FilterInput;
-
-    DescriptorHandle<WTexture2D<float4>> FilterOutput;
-
     DescriptorHandle<Texture2D<float2>> PreviousHistoryMetadata;
 
     DescriptorHandle<WTexture2D<float2>> CurrentHistoryMetadata;
 
-    property float3 CameraPosition
-    {
-        get {
-            return CameraPositionAndFrame.xyz;
-        }
-    }
+    DescriptorHandle<Texture2D<float4>> FilterInput;
 
-    property uint FrameIndex
-    {
-        get {
-            return asuint(CameraPositionAndFrame.w);
-        }
-    }
+    DescriptorHandle<Texture2D<float2>> FilterMetadata;
 
-    property float3 PreviousCameraPosition
-    {
-        get {
-            return PreviousCameraPositionAndReset.xyz;
-        }
-    }
+    DescriptorHandle<WTexture2D<float4>> FilterOutput;
 
-    property uint Reset
-    {
-        get {
-            return asuint(PreviousCameraPositionAndReset.w);
-        }
-    }
+    property float3 CameraPosition { get { return CameraPositionAndFrame.xyz; } }
 
-    property uint Width
-    {
-        get {
-            return RenderConfig.x;
-        }
-    }
+    property uint FrameIndex { get { return asuint(CameraPositionAndFrame.w); } }
 
-    property uint Height
-    {
-        get {
-            return RenderConfig.y;
-        }
-    }
+    property float3 PreviousCameraPosition { get { return PreviousCameraPositionAndReset.xyz; } }
 
-    property uint StepSize
-    {
-        get {
-            return RenderConfig.z;
-        }
-    }
+    property uint Reset { get { return asuint(PreviousCameraPositionAndReset.w); } }
 
-    property float2 JitterDelta
-    {
-        get {
-            return JitterDeltaAndPrevJitter.xy;
-        }
-    }
+    property float3 CameraRayTopLeft { get { return RayTopLeftAndWidth.xyz; } }
 
-    property float2 PreviousJitterUV
-    {
-        get {
-            return JitterDeltaAndPrevJitter.zw;
-        }
-    }
+    property uint Width { get { return asuint(RayTopLeftAndWidth.w); } }
+
+    property float3 CameraRayStepX { get { return RayStepXAndHeight.xyz; } }
+
+    property uint Height { get { return asuint(RayStepXAndHeight.w); } }
+
+    property float3 CameraRayStepY { get { return RayStepYAndPadding.xyz; } }
+
+    property float2 JitterDelta { get { return JitterDeltaAndPrevJitter.xy; } }
+
+    property float2 PreviousJitterUV { get { return JitterDeltaAndPrevJitter.zw; } }
 };
 
 ConstantBuffer<ReflectionConstants> reflection;
 
-float ComputeReflectionLobeFade(float traceRoughness)
+groupshared uint sharedReflTileActive;
+groupshared float3 sharedTraceYCoCg[8][8];
+groupshared float4 sharedTraceNormalDepth[8][8];
+
+groupshared float4 sharedReflVal[16][16];
+groupshared float4 sharedReflNormalDepth[16][16];
+groupshared float2 sharedReflRoughHist[16][16];
+groupshared float4 sharedReflInterm[10][10];
+
+float3 RGBToYCoCgTonemapped(float3 rgb)
 {
-    return smoothstep(MirrorRoughnessThreshold, MirrorRoughnessThreshold + 0.012, traceRoughness);
+    float3 c = max(rgb, 0.0) / (1.0 + Luminance(max(rgb, 0.0)) * 0.25);
+    float Y = 0.25 * c.r + 0.5 * c.g + 0.25 * c.b;
+    float Co = 0.5 * c.r - 0.5 * c.b;
+    float Cg = -0.25 * c.r + 0.5 * c.g - 0.25 * c.b;
+
+    return float3(Y, Co, Cg);
 }
 
-float ComputeCurvedMirrorVirtualDistance(float rayDist, float kappa, float absCosTheta)
+float3 YCoCgTonemappedToRGB(float3 ycocg)
 {
-    return rayDist / (1.0 + 2.0 * kappa * rayDist / max(absCosTheta, 0.15));
+    float r = ycocg.x + ycocg.y - ycocg.z;
+    float g = ycocg.x + ycocg.z;
+    float b = ycocg.x - ycocg.y - ycocg.z;
+    float3 c = max(float3(r, g, b), 0.0);
+
+    return c / max(1.0 - Luminance(c) * 0.25, 1e-3);
+}
+
+float3 KarisCompress(float3 rgb)
+{
+    float3 c = max(rgb, 0.0);
+
+    return c / (1.0 + Luminance(c) * 0.20);
+}
+
+float3 KarisExpand(float3 c)
+{
+    float3 safeC = max(c, 0.0);
+
+    return safeC / max(1.0 - Luminance(safeC) * 0.20, 1e-3);
 }
 
 float3 SampleGGXVNDF(float3 localView, float alpha, float u1, float u2)
@@ -156,8 +158,7 @@ float3 SampleGGXVNDF(float3 localView, float alpha, float u1, float u2)
     return normalize(float3(alpha * nh.x, alpha * nh.y, max(0.0, nh.z)));
 }
 
-bool TrySampleHistoryAtUv(float2 prevUv, float2 renderSize, int2 maxPixel, float expectedPrevDepth,
-                          float depthThreshold, bool movingDynamic, out float4 prevHist, out float2 prevMeta)
+bool TrySampleHistoryAtUv(float2 prevUv, float2 renderSize, int2 maxPixel, float expectedPrevDepth, float depthThreshold, bool movingDynamic, out float4 prevHist, out float2 prevMeta)
 {
     prevHist = 0.0;
     prevMeta = 0.0;
@@ -174,6 +175,9 @@ bool TrySampleHistoryAtUv(float2 prevUv, float2 renderSize, int2 maxPixel, float
     float4 sumHist = 0.0;
     float2 sumMeta = 0.0;
     float weightSum = 0.0;
+    float3 minHist = float3(1e9, 1e9, 1e9);
+    float3 maxHist = float3(-1e9, -1e9, -1e9);
+    uint validMask = 0u;
 
     for (int dy = 0; dy <= 1; dy++)
     {
@@ -183,17 +187,19 @@ bool TrySampleHistoryAtUv(float2 prevUv, float2 renderSize, int2 maxPixel, float
             float rawPrevD = reflection.PreviousLinearDepth.Load(int3(p, 0));
             float prevD = abs(rawPrevD);
             bool prevDyn = rawPrevD < 0.0;
-            if (prevD < SkyLinearDepthThreshold && prevDyn == movingDynamic &&
-                abs(prevD - expectedPrevDepth) < depthThreshold)
+            if (prevD < SkyLinearDepthThreshold && prevDyn == movingDynamic && abs(prevD - expectedPrevDepth) < depthThreshold)
             {
                 float2 meta = reflection.PreviousHistoryMetadata.Load(int3(p, 0));
                 if (meta.x > 0.5)
                 {
-                    float bilinear =
-                        (dx == 0 ? 1.0 - fracCoord.x : fracCoord.x) * (dy == 0 ? 1.0 - fracCoord.y : fracCoord.y);
-                    sumHist += reflection.PreviousHistory.Load(int3(p, 0)) * bilinear;
+                    float bilinear = (dx == 0 ? 1.0 - fracCoord.x : fracCoord.x) * (dy == 0 ? 1.0 - fracCoord.y : fracCoord.y);
+                    float4 hVal = reflection.PreviousHistory.Load(int3(p, 0));
+                    sumHist += hVal * bilinear;
                     sumMeta += meta * bilinear;
                     weightSum += bilinear;
+                    minHist = min(minHist, hVal.rgb);
+                    maxHist = max(maxHist, hVal.rgb);
+                    validMask |= (1u << uint(dy * 2 + dx));
                 }
             }
         }
@@ -207,310 +213,246 @@ bool TrySampleHistoryAtUv(float2 prevUv, float2 renderSize, int2 maxPixel, float
     prevHist = sumHist / weightSum;
     prevMeta = sumMeta / weightSum;
 
-    return true;
-}
-
-float EvaluateDirectionalCurvature(uint2 nPixel, float3 worldPos, float3 normal, float linearDepth, float2 renderSize)
-{
-    float nDepth = abs(reflection.CurrentLinearDepth.Load(int3(nPixel, 0)));
-    if (nDepth >= SkyLinearDepthThreshold || abs(nDepth - linearDepth) >= max(2.0, linearDepth * 0.04))
+    if (validMask == 0xFu)
     {
-        return 0.0;
+        float2 invTexSize = 1.0 / renderSize;
+        float2 texPos1 = float2(basePixel) + 0.5;
+        float2 f = fracCoord;
+        float2 w0 = f * (-0.5 + f * (1.0 - 0.5 * f));
+        float2 w1 = 1.0 + f * f * (-2.5 + 1.5 * f);
+        float2 w2 = f * (0.5 + f * (2.0 - 1.5 * f));
+        float2 w3 = f * f * (-0.5 + 0.5 * f);
+        float2 w12 = w1 + w2;
+        float2 offset12 = w2 / max(w12, 1e-5);
+        float2 texPos0 = (texPos1 - 1.0) * invTexSize;
+        float2 texPos3 = (texPos1 + 2.0) * invTexSize;
+        float2 texPos12 = (texPos1 + offset12) * invTexSize;
+
+        float3 s0 = reflection.PreviousHistory.SampleLevel(reflection.LinearSampler, float2(texPos12.x, texPos0.y), 0).rgb * (w12.x * w0.y);
+        float3 s1 = reflection.PreviousHistory.SampleLevel(reflection.LinearSampler, float2(texPos0.x, texPos12.y), 0).rgb * (w0.x * w12.y);
+        float3 s2 = reflection.PreviousHistory.SampleLevel(reflection.LinearSampler, float2(texPos12.x, texPos12.y), 0).rgb * (w12.x * w12.y);
+        float3 s3 = reflection.PreviousHistory.SampleLevel(reflection.LinearSampler, float2(texPos3.x, texPos12.y), 0).rgb * (w3.x * w12.y);
+        float3 s4 = reflection.PreviousHistory.SampleLevel(reflection.LinearSampler, float2(texPos12.x, texPos3.y), 0).rgb * (w12.x * w3.y);
+        float wTotal = w12.x * (w0.y + w12.y + w3.y) + (w0.x + w3.x) * w12.y;
+        prevHist.rgb = clamp((s0 + s1 + s2 + s3 + s4) / max(wTotal, 1e-5), minHist, maxHist);
     }
-
-    float nDeviceDepth = reflection.Depth.Load(int3(nPixel, 0));
-    float2 nUv = (float2(nPixel) + 0.5) / renderSize;
-    float3 nWorldPos = ReconstructWorldPosition(nUv, nDeviceDepth, reflection.InverseJitteredViewProjection);
-    float3 nNormal = normalize(reflection.NormalAndRoughness.Load(int3(nPixel, 0)).xyz);
-    float3 deltaPos = nWorldPos - worldPos;
-    float distPos = length(deltaPos);
-    if (distPos <= 1e-3)
-    {
-        return 0.0;
-    }
-
-    return max(0.0, dot(nNormal - normal, deltaPos / distPos)) / distPos;
-}
-
-float EstimateConvexCurvature(uint2 pixel, float3 worldPos, float3 normal, float linearDepth, float2 renderSize)
-{
-    uint2 nxPixel = pixel.x + 1u < reflection.Width ? uint2(pixel.x + 1u, pixel.y)
-                                                    : uint2(max(pixel.x, 1u) - 1u, pixel.y);
-    uint2 nyPixel = pixel.y + 1u < reflection.Height ? uint2(pixel.x, pixel.y + 1u)
-                                                     : uint2(pixel.x, max(pixel.y, 1u) - 1u);
-    float rawKappa = max(EvaluateDirectionalCurvature(nxPixel, worldPos, normal, linearDepth, renderSize),
-                         EvaluateDirectionalCurvature(nyPixel, worldPos, normal, linearDepth, renderSize));
-
-    return max(0.0, rawKappa - 0.008);
-}
-
-bool TrySampleNeighborSurface(int2 nPixel, int2 maxPixel, float3 normal, float linearDepth, float depthThreshold,
-                              float2 renderSize, out float3 nWorldPos, out float3 nNormal)
-{
-    nWorldPos = 0.0;
-    nNormal = normal;
-    if (any(nPixel < 0) || any(nPixel > maxPixel))
-    {
-        return false;
-    }
-
-    float nDepth = abs(reflection.CurrentLinearDepth.Load(int3(nPixel, 0)));
-    if (nDepth >= SkyLinearDepthThreshold || abs(nDepth - linearDepth) >= depthThreshold)
-    {
-        return false;
-    }
-
-    nNormal = normalize(reflection.NormalAndRoughness.Load(int3(nPixel, 0)).xyz);
-    if (dot(nNormal, normal) <= 0.35)
-    {
-        return false;
-    }
-
-    float nDeviceDepth = reflection.Depth.Load(int3(nPixel, 0));
-    nWorldPos = ReconstructWorldPosition((float2(nPixel) + 0.5) / renderSize, nDeviceDepth,
-                                         reflection.InverseJitteredViewProjection);
 
     return true;
-}
-
-void EvaluateAxisDifferential(int2 pixel, int2 axisStep, int2 maxPixel, float3 worldPos, float3 normal,
-                              float linearDepth, float2 renderSize, out float3 dPos, out float3 dNormal)
-{
-    float depthThreshold = max(1.5, linearDepth * 0.025);
-    float3 posPlus;
-    float3 normalPlus;
-    bool validPlus = TrySampleNeighborSurface(pixel + axisStep, maxPixel, normal, linearDepth, depthThreshold,
-                                              renderSize, posPlus, normalPlus);
-    float3 posMinus;
-    float3 normalMinus;
-    bool validMinus = TrySampleNeighborSurface(pixel - axisStep, maxPixel, normal, linearDepth, depthThreshold,
-                                               renderSize, posMinus, normalMinus);
-
-    float invSpan = (validPlus && validMinus) ? 0.5 : 1.0;
-    float3 pHi = validPlus ? posPlus : worldPos;
-    float3 pLo = validMinus ? posMinus : worldPos;
-    float3 nHi = validPlus ? normalPlus : normal;
-    float3 nLo = validMinus ? normalMinus : normal;
-    dPos = (pHi - pLo) * invSpan;
-    dNormal = (nHi - nLo) * invSpan;
-
-    float dNormalLenSq = dot(dNormal, dNormal);
-    if (dNormalLenSq > 0.85 * 0.85)
-    {
-        dNormal *= 0.85 * rsqrt(dNormalLenSq);
-    }
-}
-
-float3 TraceSingleReflectionRay(float3 reflOrigin, float3 reflDir, float traceRoughness, float extraConeSpread,
-                                out float hitDist, out float3 hitVelocity, out bool hitDynamic)
-{
-    hitDist = 8192.0;
-    hitVelocity = 0.0;
-    hitDynamic = false;
-
-    uint rInst;
-    uint rPrim;
-    float2 rBary;
-    float rDist;
-
-    if (TraceClosestHit(reflection.Scene, reflOrigin, reflDir, RayMaskAll, rInst, rPrim, rBary, rDist))
-    {
-        hitDist = min(rDist, 8192.0);
-        GeometryHit rHit = ReconstructGeometryHit(rInst, rPrim, rBary, reflection.Vertices, reflection.Indices,
-                                                  reflection.Instances);
-        SceneMaterial rMat = reflection.Materials[rHit.MaterialId];
-        hitVelocity = rHit.Velocity;
-        hitDynamic = dot(hitVelocity, hitVelocity) > 1e-7;
-
-        if (rMat.Transmission > 0.5)
-        {
-            bool glassHitDynamic;
-            float3 glassColor = ShadeSecondaryGlassHit(
-                rHit, reflDir, reflection.Environment, reflection.Scene, reflection.Vertices, reflection.Indices,
-                reflection.Materials, reflection.Instances, reflection.IrradianceAtlas, reflection.DistanceAtlas,
-                reflection.ProbeOffsets, reflection.LinearSampler, extraConeSpread, glassHitDynamic);
-            hitDynamic = hitDynamic || glassHitDynamic;
-
-            return glassColor;
-        }
-
-        return ShadeSecondaryHit(rHit, reflDir, rDist, reflection.Environment, reflection.Scene, reflection.Materials,
-                                 reflection.IrradianceAtlas, reflection.DistanceAtlas, reflection.ProbeOffsets,
-                                 reflection.LinearSampler, extraConeSpread);
-    }
-
-    float starVis = saturate(1.0 - traceRoughness * 8.0);
-
-    return EvaluateSky(reflDir, reflection.Environment, starVis, reflection.Environment.IsLunarDisk);
 }
 
 [shader("compute")]
 [numthreads(8, 8, 1)]
-void TraceReflectionCS(uint3 dispatchThreadId: SV_DispatchThreadID)
+void TraceReflectionCS(uint3 groupId: SV_GroupID, uint3 localId: SV_GroupThreadID)
 {
-    uint2 pixel = dispatchThreadId.xy;
-    if (pixel.x >= reflection.Width || pixel.y >= reflection.Height)
-    {
-        return;
-    }
+    uint2 pixel = groupId.xy * 8u + localId.xy;
+    uint tid = localId.y * 8u + localId.x;
+    bool inBounds = pixel.x < reflection.Width && pixel.y < reflection.Height;
 
-    float deviceDepth = reflection.Depth.Load(int3(pixel, 0));
-    if (deviceDepth >= 0.999999)
-    {
-        reflection.CurrentHistory.Store(pixel, float4(0.0, 0.0, 0.0, 8192.0));
-        reflection.CurrentHistoryMetadata.Store(pixel, float2(0.0, 0.0));
-
-        return;
-    }
-
-    float4 albedoMat = reflection.AlbedoAndMaterial.Load(int3(pixel, 0));
-    uint materialId = DecodeMaterialId(albedoMat.a);
-    SceneMaterial material = reflection.Materials[materialId];
-
-    if (material.Transmission > 0.5)
-    {
-        reflection.CurrentHistory.Store(pixel, float4(0.0, 0.0, 0.0, 0.0));
-        reflection.CurrentHistoryMetadata.Store(pixel, float2(0.0, 0.0));
-
-        return;
-    }
-
-    float4 normalRough = reflection.NormalAndRoughness.Load(int3(pixel, 0));
-    float3 normal = normalize(normalRough.xyz);
-    bool isDynamic = normalRough.w < 0.0;
-    float effectiveRoughness = max(abs(normalRough.w), MinimumRoughness);
-
-    float traceRoughness = ComputeDominantReflectionRoughness(material, effectiveRoughness);
-
-    if (traceRoughness >= MaxReflectionRoughness)
-    {
-        reflection.CurrentHistory.Store(pixel, float4(0.0, 0.0, 0.0, 0.0));
-        reflection.CurrentHistoryMetadata.Store(pixel, float2(0.0, 0.0));
-
-        return;
-    }
-
+    bool isActive = false;
+    bool isWater = false;
+    bool isDynamic = false;
+    uint materialId = 0u;
+    float traceRoughness = 1.0;
+    float linearDepth = SkyLinearDepth;
+    float3 worldPos = 0.0;
+    float3 viewDir = float3(0.0, 0.0, 1.0);
+    float3 normal = float3(0.0, 1.0, 0.0);
+    float2 uv = 0.0;
     float2 renderSize = float2(reflection.Width, reflection.Height);
-    float2 uv = (float2(pixel) + 0.5) / renderSize;
-    float3 worldPos = ReconstructWorldPosition(uv, deviceDepth, reflection.InverseJitteredViewProjection);
-    float3 toCamera = reflection.CameraPosition - worldPos;
-    float linearDepth = length(toCamera);
-    float3 viewDir = toCamera / max(linearDepth, 1e-4);
 
-    float3 reflDir = reflect(-viewDir, normal);
-    float lobeFade = ComputeReflectionLobeFade(traceRoughness);
-    float effectiveAlpha = traceRoughness * traceRoughness * lobeFade;
-    float kappa = EstimateConvexCurvature(pixel, worldPos, normal, linearDepth, renderSize);
-    float absNdotV = abs(dot(normal, viewDir));
-    float maxVirtualDist = ComputeCurvedMirrorVirtualDistance(2000.0, kappa, absNdotV);
-    float maxConePixels = (maxVirtualDist / max(linearDepth + maxVirtualDist, 1.0)) * (2.5 * effectiveAlpha) *
-                          float(reflection.Height) * 1.25;
-    float coneJitterScale = smoothstep(0.35, 1.60, maxConePixels);
-    float activeFade = lobeFade * coneJitterScale;
-    float sampledAlpha = effectiveAlpha * coneJitterScale;
-
-    if (activeFade > 0.0 && materialId != WaterMaterialId)
+    if (inBounds)
     {
-        float2 blueNoise = SampleSpatiotemporalBlueNoise(pixel, reflection.FrameIndex).xy;
-        float trim = lerp(0.82, 0.58, saturate(traceRoughness * 2.0));
-        float u1 = blueNoise.x * trim;
-        float u2 = blueNoise.y;
-
-        float3 tangent;
-        float3 bitangent;
-        BuildOrthonormalBasis(normal, tangent, bitangent);
-        float3 localView = float3(dot(viewDir, tangent), dot(viewDir, bitangent), max(dot(viewDir, normal), 1e-3));
-        float3 localHalf = SampleGGXVNDF(localView, sampledAlpha, u1, u2);
-        float3 halfVec = normalize(tangent * localHalf.x + bitangent * localHalf.y + normal * localHalf.z);
-        float3 sampledDir = reflect(-viewDir, halfVec);
-        if (dot(sampledDir, normal) > 1e-3)
+        float deviceDepth = reflection.Depth.Load(int3(pixel, 0));
+        if (deviceDepth >= 0.999999)
         {
-            reflDir = normalize(sampledDir);
+            reflection.CurrentHistory.Store(pixel, float4(0.0, 0.0, 0.0, 8192.0));
+            reflection.CurrentHistoryMetadata.Store(pixel, float2(0.0, 0.0));
+        }
+        else
+        {
+            float4 albedoMat = reflection.AlbedoAndMaterial.Load(int3(pixel, 0));
+            materialId = DecodeMaterialId(albedoMat.a);
+            SceneMaterial material = reflection.Materials[materialId];
+
+            if (material.Transmission > 0.5)
+            {
+                reflection.CurrentHistory.Store(pixel, float4(0.0, 0.0, 0.0, 0.0));
+                reflection.CurrentHistoryMetadata.Store(pixel, float2(0.0, 0.0));
+            }
+            else
+            {
+                float4 normalRough = reflection.NormalAndRoughness.Load(int3(pixel, 0));
+                normal = normalize(normalRough.xyz);
+                isDynamic = normalRough.w < 0.0;
+                float effectiveRoughness = max(abs(normalRough.w), MinimumRoughness);
+
+                uv = (float2(pixel) + 0.5) / renderSize;
+                worldPos = ReconstructWorldPosition(uv, deviceDepth, reflection.InverseJitteredViewProjection);
+                float3 toCamera = reflection.CameraPosition - worldPos;
+                linearDepth = length(toCamera);
+                viewDir = toCamera / max(linearDepth, 1e-4);
+
+                float3 albedo = albedoMat.rgb * albedoMat.rgb;
+                float NdotV = saturate(dot(normal, viewDir));
+                float3 F0;
+                float3 envBaseSpec;
+                float envCoatSpec;
+                float clearcoatRoughness;
+                bool usesClearcoatLobe;
+                float maxSpecAlbedo;
+                float rayWeight;
+                EvaluateSurfaceSpecularFactors(material, albedo, effectiveRoughness, NdotV, F0, envBaseSpec, envCoatSpec, clearcoatRoughness, usesClearcoatLobe, traceRoughness, maxSpecAlbedo, rayWeight);
+
+                if (rayWeight > 1e-3)
+                {
+                    isActive = true;
+                    isWater = materialId == WaterMaterialId;
+                }
+                else
+                {
+                    reflection.CurrentHistory.Store(pixel, float4(0.0, 0.0, 0.0, 0.0));
+                    reflection.CurrentHistoryMetadata.Store(pixel, float2(0.0, 0.0));
+                }
+            }
         }
     }
 
-    float baseRayOffset = max(RayOffset, linearDepth * 0.0004);
+    if (tid == 0u)
+    {
+        sharedReflTileActive = 0u;
+    }
+
+    GroupMemoryBarrierWithGroupSync();
+
+    if (isActive)
+    {
+        InterlockedOr(sharedReflTileActive, 1u);
+    }
+
+    GroupMemoryBarrierWithGroupSync();
+
+    if (sharedReflTileActive == 0u)
+    {
+        return;
+    }
+
     float3 tracedRadiance = 0.0;
     float hitDist = 8192.0;
     float3 hitVelocity = 0.0;
     bool hitDynamic = false;
-    bool usedSubpixelCurvatureAA = false;
 
-    if (activeFade <= 0.15 && materialId != WaterMaterialId)
+    if (isActive)
     {
-        int2 maxPixel = int2(reflection.Width - 1u, reflection.Height - 1u);
-        float3 dPdx;
-        float3 dNdx;
-        float3 dPdy;
-        float3 dNdy;
-        EvaluateAxisDifferential(int2(pixel), int2(1, 0), maxPixel, worldPos, normal, linearDepth, renderSize, dPdx,
-                                 dNdx);
-        EvaluateAxisDifferential(int2(pixel), int2(0, 1), maxPixel, worldPos, normal, linearDepth, renderSize, dPdy,
-                                 dNdy);
+        float3 reflDir = reflect(-viewDir, normal);
+        float lobeScale = smoothstep(MirrorRoughnessThreshold, MirrorRoughnessThreshold + 0.055, traceRoughness);
+        float sampledAlpha = traceRoughness * traceRoughness * lobeScale;
 
-        float pixelNormalSpread = sqrt(dot(dNdx, dNdx) + dot(dNdy, dNdy));
-        if (pixelNormalSpread > 0.10)
+        if (lobeScale > 0.0 && !isWater)
         {
-            static const float2 RgssOffsets[4] = {
-                float2(-0.375, -0.125),
-                float2(0.125, -0.375),
-                float2(-0.125, 0.375),
-                float2(0.375, 0.125)
-            };
-
-            float3 sumSubRadiance = 0.0;
-            float minSubHitDist = 8192.0;
-
-            [unroll]
-            for (int k = 0; k < 4; k++)
+            float2 blueNoise = SampleSpatiotemporalBlueNoise(pixel, reflection.FrameIndex).xy;
+            float trim = lerp(0.68, 0.48, saturate(traceRoughness * 2.5));
+            float3 tangent;
+            float3 bitangent;
+            BuildOrthonormalBasis(normal, tangent, bitangent);
+            float3 localView = float3(dot(viewDir, tangent), dot(viewDir, bitangent), max(dot(viewDir, normal), 1e-3));
+            float3 localHalf = SampleGGXVNDF(localView, sampledAlpha, blueNoise.x * trim, blueNoise.y);
+            float3 halfVec = normalize(tangent * localHalf.x + bitangent * localHalf.y + normal * localHalf.z);
+            float3 sampledDir = reflect(-viewDir, halfVec);
+            if (dot(sampledDir, normal) > 1e-3)
             {
-                float2 subOffset = RgssOffsets[k];
-                float3 subPos = worldPos + dPdx * subOffset.x + dPdy * subOffset.y;
-                float3 subNormal = normalize(normal + dNdx * subOffset.x + dNdy * subOffset.y);
-                float subNdotV = dot(subNormal, viewDir);
-                if (subNdotV < 0.04)
-                {
-                    subNormal = normalize(subNormal + viewDir * (0.04 - subNdotV));
-                }
-
-                float3 subViewDir = normalize(reflection.CameraPosition - subPos);
-                float3 subReflDir = reflect(-subViewDir, subNormal);
-                float3 subReflOrigin = subPos + subNormal * baseRayOffset;
-
-                float subHitDist;
-                float3 subHitVel;
-                bool subHitDyn;
-                sumSubRadiance += TraceSingleReflectionRay(subReflOrigin, subReflDir, traceRoughness,
-                                                           effectiveAlpha * 2.0, subHitDist, subHitVel, subHitDyn);
-                minSubHitDist = min(minSubHitDist, subHitDist);
-                if (subHitDyn)
-                {
-                    hitDynamic = true;
-                    hitVelocity = subHitVel;
-                }
+                reflDir = normalize(sampledDir);
             }
-
-            tracedRadiance = sumSubRadiance * 0.25;
-            hitDist = minSubHitDist;
-            usedSubpixelCurvatureAA = true;
         }
-    }
 
-    if (!usedSubpixelCurvatureAA)
-    {
+        float baseRayOffset = max(RayOffset, linearDepth * 0.0004);
         float3 reflOrigin = worldPos + normal * baseRayOffset;
-        tracedRadiance = TraceSingleReflectionRay(reflOrigin, reflDir, traceRoughness, effectiveAlpha * 2.0, hitDist,
-                                                  hitVelocity, hitDynamic);
-    }
+        float extraConeSpread = traceRoughness * traceRoughness * 2.0;
 
-    if (traceRoughness > 0.06)
-    {
-        float maxPeak = lerp(64.0, 22.0, saturate((traceRoughness - 0.06) * 2.8));
+        uint rInst;
+        uint rPrim;
+        float2 rBary;
+        float rDist;
+        bool hasOpaqueHit = false;
+        GeometryHit opaqueHit = {};
+        float opaqueDist = 8192.0;
+        float3 finalDir = reflDir;
+        float3 throughput = 1.0;
+        float3 additive = 0.0;
+
+        if (TraceClosestHit(reflection.Scene, reflOrigin, reflDir, RayMaskAll, rInst, rPrim, rBary, rDist))
+        {
+            hitDist = min(rDist, 8192.0);
+            GeometryHit rHit = ReconstructGeometryHit(rInst, rPrim, rBary, reflection.Vertices, reflection.Indices, reflection.Instances);
+            SceneMaterial rMat = reflection.Materials[rHit.MaterialId];
+            hitVelocity = rHit.Velocity;
+            hitDynamic = dot(hitVelocity, hitVelocity) > 1e-7;
+
+            if (rMat.Transmission > 0.5)
+            {
+                float3 rNormal = dot(rHit.Normal, reflDir) > 0.0 ? -rHit.Normal : rHit.Normal;
+                float rFresnel = DielectricFresnelSchlick(abs(dot(rNormal, -reflDir)), max(rMat.Ior, 1.0));
+                float3 glassReflDir = reflect(reflDir, rNormal);
+                float3 glassReflEnv = SampleSkyEnvironment(reflection.SkyLut, reflection.SkySampler, glassReflDir, max(traceRoughness, 0.08));
+                additive = glassReflEnv * rFresnel;
+
+                float3 exitOrigin;
+                float3 exitDir;
+                float3 glassThroughput;
+                float3 glassAdditive;
+                float3 unusedDisp;
+                bool glassHitDyn;
+                AdvanceThroughGlass(rHit.Position, rNormal, reflDir, rMat, reflection.Environment, reflection.Scene,
+                                    reflection.Vertices, reflection.Indices, reflection.Materials, reflection.Instances,
+                                    reflection.IrradianceAtlas, reflection.DistanceAtlas, reflection.ProbeOffsets,
+                                    reflection.LinearSampler, reflection.SkyLut, reflection.SkySampler, exitOrigin,
+                                    exitDir, glassThroughput, glassAdditive, unusedDisp, glassHitDyn, hasOpaqueHit,
+                                    opaqueHit, opaqueDist);
+
+                hitDynamic = hitDynamic || glassHitDyn;
+                additive += glassAdditive * (1.0 - rFresnel);
+                throughput = glassThroughput * (1.0 - rFresnel);
+                finalDir = exitDir;
+            }
+            else
+            {
+                hasOpaqueHit = true;
+                opaqueHit = rHit;
+                opaqueDist = rDist;
+            }
+        }
+
+        float3 shadeColor;
+        if (hasOpaqueHit)
+        {
+            shadeColor = ShadeSecondaryHit(opaqueHit, finalDir, opaqueDist, reflection.Environment, reflection.Scene,
+                                           reflection.Materials, reflection.IrradianceAtlas, reflection.DistanceAtlas,
+                                           reflection.ProbeOffsets, reflection.LinearSampler, reflection.SkyLut,
+                                           reflection.SkySampler, extraConeSpread);
+        }
+        else
+        {
+            shadeColor = SampleSkyEnvironment(reflection.SkyLut, reflection.SkySampler, finalDir, traceRoughness);
+        }
+
+        tracedRadiance = additive + throughput * shadeColor;
+
+        float maxPeak = lerp(36.0, 18.0, saturate((traceRoughness - 0.04) * 3.0));
         float peak = max(tracedRadiance.r, max(tracedRadiance.g, tracedRadiance.b));
         if (peak > maxPeak)
         {
             tracedRadiance *= maxPeak / peak;
         }
+    }
+
+    float3 currYCoCg = isActive ? RGBToYCoCgTonemapped(tracedRadiance) : 0.0;
+    sharedTraceYCoCg[localId.y][localId.x] = currYCoCg;
+    sharedTraceNormalDepth[localId.y][localId.x] = float4(normal, isActive ? linearDepth : -1.0);
+
+    GroupMemoryBarrierWithGroupSync();
+
+    if (!isActive)
+    {
+        return;
     }
 
     float reflDynamicReactivity = 0.0;
@@ -519,11 +461,10 @@ void TraceReflectionCS(uint3 dispatchThreadId: SV_DispatchThreadID)
     float pixelSpeed = length(mvPixels);
     bool movingDynamic = isDynamic && pixelSpeed > 0.05;
     float3 virtualVelocity = hitDynamic ? reflect(hitVelocity, normal) : 0.0;
-    float virtualDist = ComputeCurvedMirrorVirtualDistance(hitDist, kappa, absNdotV);
 
     if (hitDynamic)
     {
-        reflDynamicReactivity = 0.75;
+        reflDynamicReactivity = 0.65;
         float3 virtualNow = worldPos - viewDir * hitDist;
         float4 clipNow = mul(float4(virtualNow, 1.0), reflection.PreviousViewProjection);
         float4 clipPrev = mul(float4(virtualNow - virtualVelocity, 1.0), reflection.PreviousViewProjection);
@@ -531,29 +472,25 @@ void TraceReflectionCS(uint3 dispatchThreadId: SV_DispatchThreadID)
         {
             float2 ndcDelta = (clipPrev.xy / clipPrev.w) - (clipNow.xy / clipNow.w);
             float reflSpeed = length(ndcDelta * float2(0.5, -0.5) * renderSize);
-            reflDynamicReactivity = max(0.65, saturate(reflSpeed * 2.0));
+            reflDynamicReactivity = max(0.55, saturate(reflSpeed * 1.8));
         }
     }
 
     if (pixelSpeed > 0.15)
     {
-        float reflParallax = saturate(virtualDist / max(linearDepth + virtualDist, 1.0));
-        reflDynamicReactivity = max(reflDynamicReactivity, saturate(pixelSpeed * 0.55) * reflParallax);
+        float reflParallax = saturate(hitDist / max(linearDepth + hitDist, 1.0));
+        reflDynamicReactivity = max(reflDynamicReactivity, saturate(pixelSpeed * 0.45) * reflParallax);
     }
 
     float3 accumRadiance = tracedRadiance;
     float accumHitDist = hitDist;
     float histLen = 1.0;
 
-    if (activeFade > 0.0 && materialId != WaterMaterialId &&
-        (reflection.Reset & (FlagResetAll | FlagResetLight)) == 0u)
+    if ((reflection.Reset & (FlagResetAll | FlagResetLight)) == 0u)
     {
         int2 maxPixel = int2(reflection.Width - 1u, reflection.Height - 1u);
         float expectedPrevDepth;
-        float curvatureDepthCap = kappa > 0.01 ? max(0.6, 0.45 / kappa) : 1e6;
-        float depthThreshold = min(ComputeTemporalDepthThreshold(worldPos, reflection.PreviousCameraPosition, normal,
-                                                                 viewDir, movingDynamic, expectedPrevDepth),
-                                   curvatureDepthCap);
+        float depthThreshold = ComputeTemporalDepthThreshold(worldPos, reflection.PreviousCameraPosition, normal, viewDir, movingDynamic, expectedPrevDepth);
 
         float2 surfacePrevUv = uv + motionVector + reflection.JitterDelta;
         float4 prevHist = 0.0;
@@ -562,14 +499,12 @@ void TraceReflectionCS(uint3 dispatchThreadId: SV_DispatchThreadID)
 
         if (!movingDynamic && traceRoughness < 0.28)
         {
-            float3 virtualPos =
-                worldPos - viewDir * virtualDist - virtualVelocity * (virtualDist / max(hitDist, 1e-4));
+            float3 virtualPos = worldPos - viewDir * hitDist - virtualVelocity;
             float4 prevVirtualClip = mul(float4(virtualPos, 1.0), reflection.PreviousViewProjection);
             if (prevVirtualClip.w > 1e-4)
             {
                 float2 virtualNdc = prevVirtualClip.xy / prevVirtualClip.w;
-                float2 virtualPrevUv =
-                    float2(virtualNdc.x * 0.5 + 0.5, 0.5 - virtualNdc.y * 0.5) - reflection.PreviousJitterUV;
+                float2 virtualPrevUv = float2(virtualNdc.x * 0.5 + 0.5, 0.5 - virtualNdc.y * 0.5) - reflection.PreviousJitterUV;
                 float3 prevVirtualVec = virtualPos - reflection.PreviousCameraPosition;
                 float prevVirtualDist = length(prevVirtualVec);
                 float3 prevRayDir = prevVirtualVec / max(prevVirtualDist, 1e-4);
@@ -580,10 +515,8 @@ void TraceReflectionCS(uint3 dispatchThreadId: SV_DispatchThreadID)
                     if (prevPlaneDist > 0.0 && prevPlaneDist < prevVirtualDist)
                     {
                         float virtualSlope = clamp(1.0 / max(prevNdotR, 0.16), 1.0, 5.0);
-                        float virtualDepthThreshold =
-                            min(max(2.5, prevPlaneDist * 0.015 * virtualSlope), curvatureDepthCap);
-                        hasHistory = TrySampleHistoryAtUv(virtualPrevUv, renderSize, maxPixel, prevPlaneDist,
-                                                          virtualDepthThreshold, movingDynamic, prevHist, prevMeta);
+                        float virtualDepthThreshold = max(2.5, prevPlaneDist * 0.015 * virtualSlope);
+                        hasHistory = TrySampleHistoryAtUv(virtualPrevUv, renderSize, maxPixel, prevPlaneDist, virtualDepthThreshold, movingDynamic, prevHist, prevMeta);
                     }
                 }
             }
@@ -592,48 +525,85 @@ void TraceReflectionCS(uint3 dispatchThreadId: SV_DispatchThreadID)
         bool usedVirtualHistory = hasHistory;
         if (!hasHistory)
         {
-            hasHistory = TrySampleHistoryAtUv(surfacePrevUv, renderSize, maxPixel, expectedPrevDepth, depthThreshold,
-                                              movingDynamic, prevHist, prevMeta);
+            hasHistory = TrySampleHistoryAtUv(surfacePrevUv, renderSize, maxPixel, expectedPrevDepth, depthThreshold, movingDynamic, prevHist, prevMeta);
         }
 
         if (hasHistory)
         {
-            float maxHist = lerp(4.0, 16.0, saturate((traceRoughness - 0.05) * 3.5));
+            float3 m1 = currYCoCg;
+            float3 m2 = currYCoCg * currYCoCg;
+            float validCount = 1.0;
+            float neighborDepthTol = max(1.8, linearDepth * 0.035);
+            int2 lPos = int2(localId.xy);
+
+            for (int dy = -1; dy <= 1; dy++)
+            {
+                for (int dx = -1; dx <= 1; dx++)
+                {
+                    if (dx == 0 && dy == 0)
+                    {
+                        continue;
+                    }
+
+                    int2 nLocal = lPos + int2(dx, dy);
+                    if (any(nLocal < 0) || any(nLocal > 7))
+                    {
+                        continue;
+                    }
+
+                    float4 nND = sharedTraceNormalDepth[nLocal.y][nLocal.x];
+                    if (nND.w > 0.0 && abs(nND.w - linearDepth) < neighborDepthTol && dot(nND.xyz, normal) > 0.78)
+                    {
+                        float3 nYCoCg = sharedTraceYCoCg[nLocal.y][nLocal.x];
+                        m1 += nYCoCg;
+                        m2 += nYCoCg * nYCoCg;
+                        validCount += 1.0;
+                    }
+                }
+            }
+
+            float3 prevYCoCg = RGBToYCoCgTonemapped(prevHist.rgb);
+            if (validCount >= 4.0)
+            {
+                float3 mean = m1 / validCount;
+                float3 variance = max(m2 / validCount - mean * mean, 0.0);
+                float3 sigma = max(sqrt(variance), abs(mean) * 0.06 + 0.012);
+                bool responsive = isWater || movingDynamic || hitDynamic || traceRoughness < 0.07;
+                float gamma = responsive ? 1.55 : lerp(1.8, 4.2, saturate((traceRoughness - 0.07) * 5.0));
+                float3 clampedPrev = clamp(prevYCoCg, mean - sigma * gamma, mean + sigma * gamma);
+                float clampBlend = responsive ? 1.0 : lerp(0.85, 0.55, saturate((traceRoughness - 0.07) * 4.0));
+                prevYCoCg = lerp(prevYCoCg, clampedPrev, clampBlend);
+            }
+
+            float waterMaxHist = reflection.Environment.IsPaused ? 20.0 : 8.0;
+            float maxHist = isWater ? waterMaxHist : lerp(14.0, 24.0, saturate((traceRoughness - 0.04) * 4.0));
+
             float hitDistRef = max(max(hitDist, prevHist.a), 1.0);
             float relHitDistDiff = abs(hitDist - prevHist.a) / hitDistRef;
-            float hitDistTolerance = lerp(0.12, 0.75, saturate((traceRoughness - 0.04) * 4.5));
+            float hitDistTolerance = lerp(0.18, 0.75, saturate((traceRoughness - 0.04) * 4.5));
             if (relHitDistDiff > hitDistTolerance)
             {
-                float disocclWeight = saturate((relHitDistDiff - hitDistTolerance) / max(hitDistTolerance, 0.10));
-                maxHist = lerp(maxHist, 1.0, disocclWeight);
+                float disocclWeight = saturate((relHitDistDiff - hitDistTolerance) / max(hitDistTolerance, 0.12));
+                maxHist = lerp(maxHist, 2.0, disocclWeight);
             }
 
-            if (movingDynamic)
+            if (movingDynamic || hitDynamic)
             {
-                maxHist = min(maxHist, lerp(1.0, 2.0, coneJitterScale));
-            }
-
-            if (hitDynamic)
-            {
-                maxHist = min(maxHist, lerp(1.2, 2.2, saturate((traceRoughness - 0.08) * 4.0)));
+                maxHist = min(maxHist, 5.0);
             }
 
             if (!usedVirtualHistory)
             {
-                maxHist = lerp(maxHist, min(maxHist, 2.0), saturate(pixelSpeed * 0.5));
+                maxHist = lerp(maxHist, min(maxHist, 4.0), saturate(pixelSpeed * 0.45));
             }
 
-            maxHist = min(maxHist, lerp(16.0, 1.5, saturate(prevMeta.y * 1.35)));
-            maxHist = lerp(1.0, maxHist, activeFade);
-            reflDynamicReactivity = max(reflDynamicReactivity, prevMeta.y * 0.72);
+            maxHist = min(maxHist, lerp(24.0, 3.0, saturate(prevMeta.y * 1.25)));
+            reflDynamicReactivity = max(reflDynamicReactivity, prevMeta.y * 0.68);
 
             histLen = min(prevMeta.x + 1.0, maxHist);
             float alpha = 1.0 / histLen;
-            float karisK = 0.16 * saturate((traceRoughness - 0.06) * 5.0);
-            float3 prevMapped = prevHist.rgb / (1.0 + karisK * Luminance(prevHist.rgb));
-            float3 currMapped = tracedRadiance / (1.0 + karisK * Luminance(tracedRadiance));
-            float3 blendedMapped = lerp(prevMapped, currMapped, alpha);
-            accumRadiance = blendedMapped / max(1.0 - karisK * Luminance(blendedMapped), 1e-4);
+            float3 blendedYCoCg = lerp(prevYCoCg, currYCoCg, alpha);
+            accumRadiance = YCoCgTonemappedToRGB(blendedYCoCg);
             accumHitDist = lerp(prevHist.a, hitDist, alpha);
         }
     }
@@ -642,90 +612,220 @@ void TraceReflectionCS(uint3 dispatchThreadId: SV_DispatchThreadID)
     reflection.CurrentHistoryMetadata.Store(pixel, float2(histLen, reflDynamicReactivity));
 }
 
+float ComputeConePixels(float traceRoughness, float hitDist, float centerDepth)
+{
+    float lobeFade = smoothstep(MirrorRoughnessThreshold, MirrorRoughnessThreshold + 0.04, traceRoughness);
+    float effectiveAlpha = traceRoughness * traceRoughness * lobeFade;
+
+    return clamp((hitDist / max(centerDepth + hitDist, 1.0)) * (2.5 * effectiveAlpha) * float(reflection.Height) * 1.2, 0.0, 18.0);
+}
+
+float ComputeReflectionBilateralWeight(int2 sSp, float4 sND, float sRough, float3 sRgb, float cDepth, float3 cNormal, float cNdotR, bool cWater, float cRough, float invNormalSigmaSq, float depthScale, float centerLuma, float lumaPhi, float wKernel, float stepWeight)
+{
+    if (sRough < 0.0 || (sND.w < 0.0) != cWater)
+    {
+        return 0.0;
+    }
+
+    float sDepth = abs(sND.w);
+    float geomDiff = ComputeLinearTangentDepthDiff(sSp, sDepth, cDepth, cNormal, cNdotR, reflection.CameraRayTopLeft, reflection.CameraRayStepX, reflection.CameraRayStepY);
+    float normalAngleSq = max(0.0, 2.0 - 2.0 * saturate(dot(cNormal, sND.xyz)));
+    float wNormal = exp(-normalAngleSq * invNormalSigmaSq);
+    float wDepth = exp(-geomDiff / depthScale);
+    float wRough = exp(-abs(sRough - cRough) * 14.0);
+    float wLuma = exp(-abs(Luminance(sRgb) - centerLuma) / lumaPhi);
+
+    return wKernel * wNormal * wDepth * wRough * wLuma * stepWeight;
+}
+
 [shader("compute")]
 [numthreads(8, 8, 1)]
-void FilterReflectionCS(uint3 dispatchThreadId: SV_DispatchThreadID)
+void FilterReflectionCS(uint3 groupId: SV_GroupID, uint3 localId: SV_GroupThreadID)
 {
-    uint2 pixel = dispatchThreadId.xy;
-    if (pixel.x >= reflection.Width || pixel.y >= reflection.Height)
+    uint2 pixel = groupId.xy * 8u + localId.xy;
+    uint tid = localId.y * 8u + localId.x;
+    bool inBounds = pixel.x < reflection.Width && pixel.y < reflection.Height;
+
+    float4 centerValue = inBounds ? reflection.FilterInput.Load(int3(pixel, 0)) : 0.0;
+    float centerDepth = inBounds ? abs(reflection.CurrentLinearDepth.Load(int3(pixel, 0))) : SkyLinearDepth;
+    bool centerNeedsFilter = false;
+
+    if (inBounds)
     {
-        return;
+        float2 meta = reflection.FilterMetadata.Load(int3(pixel, 0));
+        if (meta.x > 0.5)
+        {
+            uint matId = DecodeMaterialId(reflection.AlbedoAndMaterial.Load(int3(pixel, 0)).a);
+            SceneMaterial mat = reflection.Materials[matId];
+            float4 nr = reflection.NormalAndRoughness.Load(int3(pixel, 0));
+            float traceRough = ComputeDominantReflectionRoughness(mat, max(abs(nr.w), MinimumRoughness));
+            float conePx = ComputeConePixels(traceRough, centerValue.a, centerDepth);
+            if (conePx > 0.08 || meta.x < 4.0)
+            {
+                centerNeedsFilter = true;
+            }
+        }
     }
 
-    float4 centerValue = reflection.FilterInput.Load(int3(pixel, 0));
-    float centerDepth = abs(reflection.CurrentLinearDepth.Load(int3(pixel, 0)));
-    if (centerDepth >= SkyLinearDepthThreshold)
+    if (tid == 0u)
     {
-        reflection.FilterOutput.Store(pixel, centerValue);
-
-        return;
+        sharedReflTileActive = 0u;
     }
 
-    float4 albedoMat = reflection.AlbedoAndMaterial.Load(int3(pixel, 0));
-    uint materialId = DecodeMaterialId(albedoMat.a);
-    SceneMaterial material = reflection.Materials[materialId];
-    if (material.Transmission > 0.5)
-    {
-        reflection.FilterOutput.Store(pixel, centerValue);
+    GroupMemoryBarrierWithGroupSync();
 
-        return;
+    if (centerNeedsFilter)
+    {
+        InterlockedOr(sharedReflTileActive, 1u);
     }
 
-    float4 normalRough = reflection.NormalAndRoughness.Load(int3(pixel, 0));
-    float3 centerNormal = normalize(normalRough.xyz);
-    float effectiveRoughness = max(abs(normalRough.w), MinimumRoughness);
+    GroupMemoryBarrierWithGroupSync();
 
-    float traceRoughness = ComputeDominantReflectionRoughness(material, effectiveRoughness);
-
-    float lobeFade = ComputeReflectionLobeFade(traceRoughness);
-    if (lobeFade <= 0.0 || traceRoughness >= MaxReflectionRoughness || materialId == WaterMaterialId)
+    if (sharedReflTileActive == 0u)
     {
-        reflection.FilterOutput.Store(pixel, centerValue);
-
-        return;
-    }
-
-    float2 renderSize = float2(reflection.Width, reflection.Height);
-    float2 uv = (float2(pixel) + 0.5) / renderSize;
-    float centerDeviceDepth = reflection.Depth.Load(int3(pixel, 0));
-    float3 worldPos = ReconstructWorldPosition(uv, centerDeviceDepth, reflection.InverseJitteredViewProjection);
-    float3 rayDir = GetCameraRayDirection(uv, reflection.InverseJitteredViewProjection, reflection.CameraPosition);
-    float centerNdotR = dot(centerNormal, rayDir);
-
-    int step = int(reflection.StepSize);
-    float hitDist = centerValue.a;
-    float kappa = EstimateConvexCurvature(pixel, worldPos, centerNormal, centerDepth, renderSize);
-    float virtualDist = ComputeCurvedMirrorVirtualDistance(hitDist, kappa, abs(centerNdotR));
-    float effectiveAlpha = traceRoughness * traceRoughness * lobeFade;
-    float conePixels = clamp(
-        (virtualDist / max(centerDepth + virtualDist, 1.0)) * (2.5 * effectiveAlpha) * float(reflection.Height) * 1.25,
-        0.0, 20.0);
-    float stepWeight = saturate((conePixels - float(step) * 0.30) / max(float(step) * 0.50, 0.25));
-    if (stepWeight <= 0.001)
-    {
-        reflection.FilterOutput.Store(pixel, centerValue);
+        if (inBounds)
+        {
+            reflection.FilterOutput.Store(pixel, centerValue);
+        }
 
         return;
     }
 
-    float histLen = reflection.PreviousHistoryMetadata.Load(int3(pixel, 0)).x;
-    float rotFade = step >= 2 ? (1.0 - smoothstep(5.0, 12.0, histLen)) : 0.0;
-    float2 rotCosSin =
-        ComputeAtrousRotation(pixel ^ uint2(19u, 43u), reflection.FrameIndex + uint(step) * 11u, rotFade);
-
-    float normalSigma = clamp(effectiveAlpha * 3.2 + 0.018, 0.018, 0.25);
-    float invNormalSigmaSq = 1.0 / (normalSigma * normalSigma);
-    float depthScale = max(1.4 + centerDepth * 0.0035 * float(step), 1.0);
-    bool useLumaWeight = histLen > 6.0;
-    float centerLogLuma = useLumaWeight ? log2(1.0 + max(Luminance(centerValue.rgb), 0.0)) : 0.0;
-    float lumaPhi = lerp(18.0, 6.5, saturate((histLen - 6.0) / 10.0));
-
-    float3 sumRadiance = centerValue.rgb;
-    float sumHitDist = hitDist;
-    float sumWeight = 1.0;
+    int2 tileOrigin = int2(groupId.xy * 8u) - int2(4, 4);
     int2 maxPixel = int2(reflection.Width - 1u, reflection.Height - 1u);
 
+    for (uint idx = tid; idx < 256u; idx += 64u)
+    {
+        int2 local = int2(idx & 15u, idx >> 4u);
+        int2 sp = clamp(tileOrigin + local, int2(0, 0), maxPixel);
+        float2 meta = reflection.FilterMetadata.Load(int3(sp, 0));
+        if (meta.x <= 0.5)
+        {
+            sharedReflVal[local.y][local.x] = 0.0;
+            sharedReflNormalDepth[local.y][local.x] = float4(0.0, 0.0, 1.0, SkyLinearDepth);
+            sharedReflRoughHist[local.y][local.x] = float2(-1.0, 0.0);
+        }
+        else
+        {
+            float d = abs(reflection.CurrentLinearDepth.Load(int3(sp, 0)));
+            uint matId = DecodeMaterialId(reflection.AlbedoAndMaterial.Load(int3(sp, 0)).a);
+            SceneMaterial mat = reflection.Materials[matId];
+            float4 nr = reflection.NormalAndRoughness.Load(int3(sp, 0));
+            float traceRough = ComputeDominantReflectionRoughness(mat, max(abs(nr.w), MinimumRoughness));
+            float4 val = reflection.FilterInput.Load(int3(sp, 0));
+            sharedReflVal[local.y][local.x] = float4(KarisCompress(val.rgb), val.a);
+            sharedReflNormalDepth[local.y][local.x] = float4(normalize(nr.xyz), matId == WaterMaterialId ? -d : d);
+            sharedReflRoughHist[local.y][local.x] = float2(traceRough, meta.x);
+        }
+    }
+
+    GroupMemoryBarrierWithGroupSync();
+
     static const float Kernel[2] = { 1.0, 0.5 };
+
+    for (uint i = tid; i < 100u; i += 64u)
+    {
+        int2 inter = int2(i % 10u, i / 10u);
+        int2 c = inter + int2(3, 3);
+        float4 cVal = sharedReflVal[c.y][c.x];
+        float2 cRH = sharedReflRoughHist[c.y][c.x];
+        if (cRH.x < 0.0)
+        {
+            sharedReflInterm[inter.y][inter.x] = cVal;
+
+            continue;
+        }
+
+        float4 cND = sharedReflNormalDepth[c.y][c.x];
+        float cDepth = abs(cND.w);
+        bool cWater = cND.w < 0.0;
+        float conePx = ComputeConePixels(cRH.x, cVal.a, cDepth);
+        float stepWeight = saturate((conePx - 0.85) / 1.8);
+        if (stepWeight <= 0.001)
+        {
+            sharedReflInterm[inter.y][inter.x] = cVal;
+
+            continue;
+        }
+
+        int2 cSp = clamp(tileOrigin + c, int2(0, 0), maxPixel);
+        float3 cRayDir = EvaluatePixelRayDirection(float2(cSp), reflection.CameraRayTopLeft, reflection.CameraRayStepX, reflection.CameraRayStepY);
+        float cNdotR = dot(cND.xyz, cRayDir);
+        float effAlpha = cRH.x * cRH.x;
+        float normalSigma = clamp(effAlpha * 3.6 + 0.032, 0.032, 0.28);
+        float invNormalSigmaSq = 1.0 / (normalSigma * normalSigma);
+        float depthScale = max(1.4 + cDepth * 0.0105, 1.0);
+        float centerLuma = Luminance(cVal.rgb);
+        float lumaPhi = lerp(0.85, 0.28, saturate((cRH.y - 4.0) / 10.0));
+
+        float3 sumRad = cVal.rgb;
+        float sumDist = cVal.a;
+        float sumW = 1.0;
+
+        for (int dy = -1; dy <= 1; dy++)
+        {
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                if (dx == 0 && dy == 0)
+                {
+                    continue;
+                }
+
+                int2 sLocal = c + int2(dx, dy) * 3;
+                float4 sVal = sharedReflVal[sLocal.y][sLocal.x];
+                int2 sSp = clamp(tileOrigin + sLocal, int2(0, 0), maxPixel);
+                float wKernel = Kernel[abs(dx)] * Kernel[abs(dy)];
+                float w = ComputeReflectionBilateralWeight(sSp, sharedReflNormalDepth[sLocal.y][sLocal.x], sharedReflRoughHist[sLocal.y][sLocal.x].x, sVal.rgb, cDepth, cND.xyz, cNdotR, cWater, cRH.x, invNormalSigmaSq, depthScale, centerLuma, lumaPhi, wKernel, stepWeight);
+
+                if (w > 1e-4)
+                {
+                    sumRad += sVal.rgb * w;
+                    sumDist += sVal.a * w;
+                    sumW += w;
+                }
+            }
+        }
+
+        sharedReflInterm[inter.y][inter.x] = float4(sumRad / sumW, sumDist / sumW);
+    }
+
+    GroupMemoryBarrierWithGroupSync();
+
+    if (!inBounds)
+    {
+        return;
+    }
+
+    if (!centerNeedsFilter)
+    {
+        reflection.FilterOutput.Store(pixel, centerValue);
+
+        return;
+    }
+
+    int2 interC = int2(localId.xy) + int2(1, 1);
+    int2 tileC = int2(localId.xy) + int2(4, 4);
+    float4 cVal = sharedReflInterm[interC.y][interC.x];
+    float2 cRH = sharedReflRoughHist[tileC.y][tileC.x];
+    float4 cND = sharedReflNormalDepth[tileC.y][tileC.x];
+    bool cWater = cND.w < 0.0;
+    float conePx = ComputeConePixels(cRH.x, cVal.a, centerDepth);
+    float disocclBoost = (1.0 - saturate((cRH.y - 1.0) / 3.0)) * 0.45;
+    float stepWeight = max(saturate(conePx / 0.65), disocclBoost);
+
+    float3 cRayDir = EvaluatePixelRayDirection(float2(pixel), reflection.CameraRayTopLeft, reflection.CameraRayStepX, reflection.CameraRayStepY);
+    float cNdotR = dot(cND.xyz, cRayDir);
+    float effAlpha = cRH.x * cRH.x;
+    float normalSigma = clamp(effAlpha * 3.6 + 0.032, 0.032, 0.28);
+    float invNormalSigmaSq = 1.0 / (normalSigma * normalSigma);
+    float depthScale = max(1.4 + centerDepth * 0.0035, 1.0);
+    float centerLuma = Luminance(cVal.rgb);
+    float lumaPhi = lerp(0.85, 0.25, saturate((cRH.y - 4.0) / 10.0));
+
+    float3 sumRad = cVal.rgb;
+    float sumDist = cVal.a;
+    float sumW = 1.0;
+
     for (int dy = -1; dy <= 1; dy++)
     {
         for (int dx = -1; dx <= 1; dx++)
@@ -735,64 +835,20 @@ void FilterReflectionCS(uint3 dispatchThreadId: SV_DispatchThreadID)
                 continue;
             }
 
-            int2 rotatedOffset = RotateAtrousOffset(int2(dx, dy), step, rotFade, rotCosSin);
-            int2 samplePixel = clamp(int2(pixel) + rotatedOffset, int2(0, 0), maxPixel);
-            float sampleDepth = abs(reflection.CurrentLinearDepth.Load(int3(samplePixel, 0)));
-            if (sampleDepth >= SkyLinearDepthThreshold)
-            {
-                continue;
-            }
-
-            float4 sampleAlbedoMat = reflection.AlbedoAndMaterial.Load(int3(samplePixel, 0));
-            uint sampleMatId = DecodeMaterialId(sampleAlbedoMat.a);
-            if (sampleMatId == WaterMaterialId)
-            {
-                continue;
-            }
-
-            SceneMaterial sampleMat = reflection.Materials[sampleMatId];
-            if (sampleMat.Transmission > 0.5)
-            {
-                continue;
-            }
-
-            float4 sampleNR = reflection.NormalAndRoughness.Load(int3(samplePixel, 0));
-            float3 sampleNormal = normalize(sampleNR.xyz);
-            float sampleEffRough = max(abs(sampleNR.w), MinimumRoughness);
-            float sampleTraceRough = ComputeDominantReflectionRoughness(sampleMat, sampleEffRough);
-            if (sampleTraceRough >= MaxReflectionRoughness)
-            {
-                continue;
-            }
-
-            float2 sampleUv = (float2(samplePixel) + 0.5) / renderSize;
-            float geomDiff = ComputeTangentPlaneDepthDiff(sampleUv, sampleDepth, centerDepth, centerNormal, centerNdotR,
-                                                          reflection.InverseJitteredViewProjection,
-                                                          reflection.CameraPosition);
-            float normalAngleSq = max(0.0, 2.0 - 2.0 * saturate(dot(centerNormal, sampleNormal)));
-            float wNormal = exp(-normalAngleSq * invNormalSigmaSq);
-            float wDepth = exp(-geomDiff / depthScale);
-            float wRough = exp(-abs(sampleTraceRough - traceRoughness) * 14.0);
-
-            float4 sampleVal = reflection.FilterInput.Load(int3(samplePixel, 0));
-            float wLuma = 1.0;
-            if (useLumaWeight)
-            {
-                float sampleLogLuma = log2(1.0 + max(Luminance(sampleVal.rgb), 0.0));
-                wLuma = exp(-abs(sampleLogLuma - centerLogLuma) / lumaPhi);
-            }
-
+            int2 sTile = tileC + int2(dx, dy);
+            float4 sVal = sharedReflInterm[interC.y + dy][interC.x + dx];
+            int2 sSp = clamp(tileOrigin + sTile, int2(0, 0), maxPixel);
             float wKernel = Kernel[abs(dx)] * Kernel[abs(dy)];
-            float w = wKernel * wNormal * wDepth * wRough * wLuma * stepWeight;
+            float w = ComputeReflectionBilateralWeight(sSp, sharedReflNormalDepth[sTile.y][sTile.x], sharedReflRoughHist[sTile.y][sTile.x].x, sVal.rgb, centerDepth, cND.xyz, cNdotR, cWater, cRH.x, invNormalSigmaSq, depthScale, centerLuma, lumaPhi, wKernel, stepWeight);
 
             if (w > 1e-4)
             {
-                sumRadiance += sampleVal.rgb * w;
-                sumHitDist += sampleVal.a * w;
-                sumWeight += w;
+                sumRad += sVal.rgb * w;
+                sumDist += sVal.a * w;
+                sumW += w;
             }
         }
     }
 
-    reflection.FilterOutput.Store(pixel, float4(sumRadiance / sumWeight, sumHitDist / sumWeight));
+    reflection.FilterOutput.Store(pixel, float4(KarisExpand(sumRad / sumW), sumDist / sumW));
 }

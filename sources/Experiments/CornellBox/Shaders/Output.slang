@@ -1,4 +1,4 @@
-﻿#include "Common.slang"
+﻿#include "Common/Math.slang"
 
 static const uint FlagFirstMip = 1u << 0;
 static const uint FlagOutputLuminance = 1u << 1;
@@ -20,54 +20,19 @@ struct OutputConstants
 
     DescriptorHandle<SamplerState> LinearSampler;
 
-    property uint Width
-    {
-        get {
-            return Config0.x;
-        }
-    }
+    property uint Width { get { return Config0.x; } }
 
-    property uint Height
-    {
-        get {
-            return Config0.y;
-        }
-    }
+    property uint Height { get { return Config0.y; } }
 
-    property uint FrameIndex
-    {
-        get {
-            return Config0.z;
-        }
-    }
+    property uint FrameIndex { get { return Config0.z; } }
 
-    property uint Flags
-    {
-        get {
-            return Config0.w;
-        }
-    }
+    property uint Flags { get { return Config0.w; } }
 
-    property float2 TexelSize
-    {
-        get {
-            return Config1.xy;
-        }
-    }
+    property float2 TexelSize { get { return Config1.xy; } }
 
-    property float ParameterA
-    {
-        get {
-            return Config1.z;
-        }
-    }
+    property float ParameterA { get { return Config1.z; } }
 
-    property float ParameterB
-    {
-        get {
-            return Config1.w;
-        }
-    }
+    property float ParameterB { get { return Config1.w; } }
 };
 
 struct FullscreenVSOutput
@@ -206,18 +171,21 @@ void BloomUpsampleCS(uint3 dispatchThreadId: SV_DispatchThreadID)
     float3 upsampled = (s0 + s1 + s2 + s3 + s4 + s5 + s6 + s7 + s8) * (1.0 / 16.0);
     float3 detail = output.SecondaryTexture.Load(int3(pixel, 0)).rgb;
 
-    output.Destination.Store(pixel, float4(detail + upsampled, 1.0));
+    output.Destination.Store(pixel, float4(detail * output.ParameterB + upsampled, 1.0));
 }
 
 float3 AcesFilm(float3 color)
 {
-    static const float3x3 AcesInput =
-        float3x3(0.59719, 0.35458, 0.04823, 0.07600, 0.90834, 0.01566, 0.02840, 0.13383, 0.83777);
+    static const float3x3 AcesInput = float3x3(0.59719, 0.35458, 0.04823, 0.07600, 0.90834, 0.01566, 0.02840, 0.13383, 0.83777);
 
-    static const float3x3 AcesOutput =
-        float3x3(1.60475, -0.53108, -0.07367, -0.10208, 1.10813, -0.00605, -0.00327, -0.07276, 1.07602);
+    static const float3x3 AcesOutput = float3x3(1.60475, -0.53108, -0.07367, -0.10208, 1.10813, -0.00605, -0.00327, -0.07276, 1.07602);
 
-    float3 v = mul(AcesInput, max(color, 0.0));
+    float3 cleanColor = max(color, 0.0);
+    float luma = Luminance(cleanColor);
+    float highlightDesat = smoothstep(1.2, 14.0, luma) * 0.28;
+    cleanColor = lerp(cleanColor, float3(luma), highlightDesat);
+
+    float3 v = mul(AcesInput, cleanColor);
     float3 a = v * (v + 0.0245786) - 0.000090537;
     float3 b = v * (0.983729 * v + 0.4329510) + 0.238081;
 
@@ -257,12 +225,12 @@ float3 SampleBloomTap(float2 uv)
     return max(output.SecondaryTexture.SampleLevel(output.LinearSampler, uv, 0).rgb, 0.0);
 }
 
-float3 ToneMapPrimaryTexel(int2 texel, int2 maxPixel, float exposure, float3 bloomTerm)
+float3 LoadCompressedHdr(int2 texel, int2 maxPixel, float exposure)
 {
     int2 clamped = clamp(texel, int2(0, 0), maxPixel);
     float3 hdr = max(output.PrimaryTexture.Load(int3(clamped, 0)).rgb, 0.0) * exposure;
 
-    return AcesFilm(hdr + bloomTerm);
+    return hdr / (1.0 + hdr);
 }
 
 [shader("fragment")]
@@ -282,19 +250,34 @@ float4 ToneMappingFS(FullscreenVSOutput input) : SV_TARGET
 
     int2 ip = int2(pixel);
     int2 maxPixel = int2(int(output.Width) - 1, int(output.Height) - 1);
-    float3 c = ToneMapPrimaryTexel(ip, maxPixel, exposure, bloomTerm);
-    float3 cN = ToneMapPrimaryTexel(ip + int2(0, -1), maxPixel, exposure, bloomTerm);
-    float3 cS = ToneMapPrimaryTexel(ip + int2(0, 1), maxPixel, exposure, bloomTerm);
-    float3 cW = ToneMapPrimaryTexel(ip + int2(-1, 0), maxPixel, exposure, bloomTerm);
-    float3 cE = ToneMapPrimaryTexel(ip + int2(1, 0), maxPixel, exposure, bloomTerm);
+    float3 c = LoadCompressedHdr(ip, maxPixel, exposure);
+    float3 cN = LoadCompressedHdr(ip + int2(0, -1), maxPixel, exposure);
+    float3 cS = LoadCompressedHdr(ip + int2(0, 1), maxPixel, exposure);
+    float3 cW = LoadCompressedHdr(ip + int2(-1, 0), maxPixel, exposure);
+    float3 cE = LoadCompressedHdr(ip + int2(1, 0), maxPixel, exposure);
+    float3 cNW = LoadCompressedHdr(ip + int2(-1, -1), maxPixel, exposure);
+    float3 cNE = LoadCompressedHdr(ip + int2(1, -1), maxPixel, exposure);
+    float3 cSW = LoadCompressedHdr(ip + int2(-1, 1), maxPixel, exposure);
+    float3 cSE = LoadCompressedHdr(ip + int2(1, 1), maxPixel, exposure);
 
-    float3 minRgb = min(c, min(min(cN, cS), min(cW, cE)));
-    float3 maxRgb = max(c, max(max(cN, cS), max(cW, cE)));
+    float3 minCross = min(c, min(min(cN, cS), min(cW, cE)));
+    float3 maxCross = max(c, max(max(cN, cS), max(cW, cE)));
+    float3 minBox = min(minCross, min(min(cNW, cNE), min(cSW, cSE)));
+    float3 maxBox = max(maxCross, max(max(cNW, cNE), max(cSW, cSE)));
+    float3 minRgb = 0.5 * (minCross + minBox);
+    float3 maxRgb = 0.5 * (maxCross + maxBox);
     float3 casAmp = sqrt(saturate(min(minRgb, 1.0 - maxRgb) / max(maxRgb, 1e-4)));
-    float casStrength = outputLuminance ? 0.06 : 0.13;
+    float casStrength = outputLuminance ? 0.035 : 0.075;
     float3 casWeight = -casAmp * casStrength;
-    float3 resolvedLinear =
-        clamp((c + (cN + cS + cW + cE) * casWeight) / max(1.0 + 4.0 * casWeight, 0.25), minRgb, maxRgb);
+    float3 neighborSum = 2.0 * (cN + cS + cW + cE) + (cNW + cNE + cSW + cSE);
+    float3 sharpenedCompressed = clamp((c + neighborSum * casWeight) / max(1.0 + 12.0 * casWeight, 0.25), minBox, maxBox);
+    float3 sharpenedHdr = sharpenedCompressed / max(1.0 - sharpenedCompressed, 1e-4);
+
+    float2 centeredUv = (input.UV - 0.5) * float2(1.12, 1.0);
+    float vigR2 = dot(centeredUv, centeredUv);
+    float vignette = 1.0 / (1.0 + vigR2 * 0.22);
+
+    float3 resolvedLinear = AcesFilm((sharpenedHdr + bloomTerm) * vignette);
     float3 srgbColor = LinearToSrgb(resolvedLinear);
     if (!outputLuminance)
     {

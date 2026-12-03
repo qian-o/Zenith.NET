@@ -10,6 +10,7 @@ namespace CornellBox;
 internal class Renderer : DisposableObject
 {
     private readonly SceneResources scene;
+    private readonly SkyPass skyPass;
     private readonly GBufferPass gBufferPass;
     private readonly GIProbePass giProbePass;
     private readonly ShadowPass shadowPass;
@@ -29,6 +30,7 @@ internal class Renderer : DisposableObject
     public Renderer(bool isFrameGenerationEnabled)
     {
         scene = new();
+        skyPass = new();
         gBufferPass = new();
         giProbePass = new();
         shadowPass = new();
@@ -100,15 +102,12 @@ internal class Renderer : DisposableObject
 
         scene.Update(commandBuffer, elapsedSeconds, IsPaused, frame.Reset);
 
+        skyPass.Record(commandBuffer, in frame);
         gBufferPass.Record(commandBuffer, scene, in frame);
-
-        giProbePass.Record(commandBuffer, scene, in frame);
-
+        giProbePass.Record(commandBuffer, scene, skyPass, in frame);
         shadowPass.Record(commandBuffer, scene, gBufferPass, in frame);
-
-        reflectionPass.Record(commandBuffer, scene, gBufferPass, giProbePass, shadowPass, in frame);
-
-        lightingPass.Record(commandBuffer, scene, gBufferPass, giProbePass, shadowPass, reflectionPass, in frame);
+        reflectionPass.Record(commandBuffer, scene, gBufferPass, skyPass, giProbePass, shadowPass, in frame);
+        lightingPass.Record(commandBuffer, scene, gBufferPass, skyPass, giProbePass, shadowPass, reflectionPass, in frame);
 
         Texture color = lightingPass.Color;
 
@@ -184,6 +183,7 @@ internal class Renderer : DisposableObject
         shadowPass?.Dispose();
         giProbePass?.Dispose();
         gBufferPass?.Dispose();
+        skyPass?.Dispose();
         scene?.Dispose();
     }
 }
