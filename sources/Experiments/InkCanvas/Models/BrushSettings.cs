@@ -92,7 +92,7 @@ internal struct BrushSettings
         return GetPresetWidth(tool, GetSizeIndex(tool));
     }
 
-    public readonly SKColor ResolveInkColor(ToolKind tool, SKColor baseColor)
+    public static SKColor ResolveInkColor(ToolKind tool, SKColor baseColor)
     {
         if (tool is ToolKind.Highlighter)
         {

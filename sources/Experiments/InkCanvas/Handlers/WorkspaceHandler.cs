@@ -453,7 +453,7 @@ internal class WorkspaceHandler : DisposableObject
         if (StrokeBuilder.IsDrawingTool(activeTool))
         {
             SKColor baseColor = ThemeHelper.GetInkColor(brush.ColorIndex);
-            SKColor inkColor = brush.ResolveInkColor(activeTool, baseColor);
+            SKColor inkColor = BrushSettings.ResolveInkColor(activeTool, baseColor);
             float width = brush.GetStrokeWidth(activeTool);
 
             StrokeBuilder.Begin(activeTool, world, elapsedSeconds, inkColor, width, Viewport.Zoom, brush.IsShapeFilled);
@@ -935,7 +935,7 @@ internal class WorkspaceHandler : DisposableObject
     private SelectionHandle HitTestSelectionHandle(SKPoint screenPoint, SKRect selectionWorldBounds)
     {
         SKRect screenRect = SKRect.Inflate(Viewport.WorldToScreen(selectionWorldBounds), SelectionPaddingPixels, SelectionPaddingPixels);
-        float radiusSquared = HandleHitRadiusPixels * HandleHitRadiusPixels;
+        const float radiusSquared = HandleHitRadiusPixels * HandleHitRadiusPixels;
         if (DistanceSquared(screenPoint, new(screenRect.Left, screenRect.Top)) <= radiusSquared)
         {
             return SelectionHandle.TopLeft;
@@ -1060,7 +1060,7 @@ internal class WorkspaceHandler : DisposableObject
         eraserGeometryPaint.StrokeWidth = brush.EraserRadius * 2.0f;
 
         using SKPath? eraserPath = eraserGeometryPaint.GetFillPath(centerline);
-        if (eraserPath is null || eraserPath.IsEmpty)
+        if (eraserPath?.IsEmpty != false)
         {
             return;
         }

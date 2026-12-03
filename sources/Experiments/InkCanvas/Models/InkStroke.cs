@@ -16,7 +16,7 @@ internal class InkStroke : DisposableObject
 
         SKRect tightBounds = path.IsEmpty ? SKRect.Empty : path.TightBounds;
 
-        if (interiorPath is not null && !interiorPath.IsEmpty)
+        if (interiorPath?.IsEmpty == false)
         {
             SKRect interiorBounds = interiorPath.TightBounds;
             tightBounds = tightBounds.IsEmpty ? interiorBounds : SKRect.Union(tightBounds, interiorBounds);
@@ -35,7 +35,7 @@ internal class InkStroke : DisposableObject
 
     public SKRect Bounds { get; }
 
-    public bool IsEmpty => Path.IsEmpty && (InteriorPath is null || InteriorPath.IsEmpty);
+    public bool IsEmpty => Path.IsEmpty && (InteriorPath?.IsEmpty != false);
 
     public void AddReference()
     {
@@ -52,7 +52,7 @@ internal class InkStroke : DisposableObject
 
     public void Draw(SKCanvas canvas, SKPaint fillPaint)
     {
-        if (InteriorPath is not null && !InteriorPath.IsEmpty && InteriorAlpha > 0)
+        if (InteriorPath?.IsEmpty == false && InteriorAlpha > 0)
         {
             fillPaint.Color = Color.WithAlpha(InteriorAlpha);
             canvas.DrawPath(InteriorPath, fillPaint);
@@ -76,7 +76,7 @@ internal class InkStroke : DisposableObject
         {
             canvas.DrawPath(Path, strokePaint);
         }
-        else if (InteriorPath is not null && !InteriorPath.IsEmpty)
+        else if (InteriorPath?.IsEmpty == false)
         {
             canvas.DrawPath(InteriorPath, strokePaint);
         }
@@ -89,7 +89,7 @@ internal class InkStroke : DisposableObject
             return false;
         }
 
-        if (Path.Contains(worldPoint.X, worldPoint.Y) || (InteriorPath is not null && InteriorPath.Contains(worldPoint.X, worldPoint.Y)))
+        if (Path.Contains(worldPoint.X, worldPoint.Y) || (InteriorPath?.Contains(worldPoint.X, worldPoint.Y) == true))
         {
             return true;
         }
@@ -137,16 +137,16 @@ internal class InkStroke : DisposableObject
         if (!Path.IsEmpty)
         {
             using SKPath? overlap = Path.Op(probe, SKPathOp.Intersect);
-            if (overlap is not null && !overlap.IsEmpty)
+            if (overlap?.IsEmpty == false)
             {
                 return true;
             }
         }
 
-        if (InteriorPath is not null && !InteriorPath.IsEmpty)
+        if (InteriorPath?.IsEmpty == false)
         {
             using SKPath? interiorOverlap = InteriorPath.Op(probe, SKPathOp.Intersect);
-            if (interiorOverlap is not null && !interiorOverlap.IsEmpty)
+            if (interiorOverlap?.IsEmpty == false)
             {
                 return true;
             }
@@ -191,7 +191,7 @@ internal class InkStroke : DisposableObject
         if (!Path.IsEmpty)
         {
             using SKPath? overlap = Path.Op(eraser, SKPathOp.Intersect);
-            if (overlap is not null && !overlap.IsEmpty)
+            if (overlap?.IsEmpty == false)
             {
                 carvedPath = Path.Op(eraser, SKPathOp.Difference);
                 pathChanged = true;
@@ -201,10 +201,10 @@ internal class InkStroke : DisposableObject
         bool interiorChanged = false;
         SKPath? carvedInterior = null;
 
-        if (InteriorPath is not null && !InteriorPath.IsEmpty)
+        if (InteriorPath?.IsEmpty == false)
         {
             using SKPath? interiorOverlap = InteriorPath.Op(eraser, SKPathOp.Intersect);
-            if (interiorOverlap is not null && !interiorOverlap.IsEmpty)
+            if (interiorOverlap?.IsEmpty == false)
             {
                 carvedInterior = InteriorPath.Op(eraser, SKPathOp.Difference);
                 interiorChanged = true;
@@ -237,7 +237,7 @@ internal class InkStroke : DisposableObject
         }
         else if (interiorChanged)
         {
-            if (carvedInterior is not null && !carvedInterior.IsEmpty)
+            if (carvedInterior?.IsEmpty == false)
             {
                 finalInterior = carvedInterior;
             }
@@ -252,7 +252,7 @@ internal class InkStroke : DisposableObject
             finalInterior = new(InteriorPath);
         }
 
-        if (finalPath.IsEmpty && (finalInterior is null || finalInterior.IsEmpty))
+        if (finalPath.IsEmpty && (finalInterior?.IsEmpty != false))
         {
             finalInterior?.Dispose();
             finalPath.Dispose();

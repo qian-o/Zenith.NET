@@ -501,8 +501,8 @@ internal class OverlayHandler : DisposableObject
 
         // Quick actions
         {
-            float capsuleHeight = DockButtonSize + (DockPadding * 2.0f);
-            float totalWidth = (DockPadding * 2.0f) + (5.0f * DockButtonSize) + (3.0f * DockButtonGap) + GroupDividerWidth;
+            const float capsuleHeight = DockButtonSize + (DockPadding * 2.0f);
+            const float totalWidth = (DockPadding * 2.0f) + (5.0f * DockButtonSize) + (3.0f * DockButtonGap) + GroupDividerWidth;
             float left = MathF.Max(telemetryRect.Right + 12.0f, logicalWidth - Margin - totalWidth);
 
             quickActionsRect = new(left, Margin, left + totalWidth, Margin + capsuleHeight);
@@ -527,7 +527,7 @@ internal class OverlayHandler : DisposableObject
 
         // Primary dock
         {
-            float dockHeight = DockButtonSize + (DockPadding * 2.0f);
+            const float dockHeight = DockButtonSize + (DockPadding * 2.0f);
             float dockWidth = (DockPadding * 2.0f) + (DockTools.Length * DockButtonSize) + (7.0f * DockButtonGap) + (2.0f * GroupDividerWidth);
             float left = (logicalWidth - dockWidth) * 0.5f;
             float top = logicalHeight - Margin - dockHeight;
@@ -598,8 +598,8 @@ internal class OverlayHandler : DisposableObject
             const float CardGap = 8.0f;
             const float Padding = 10.0f;
 
-            float popoverWidth = (Padding * 2.0f) + (CardWidth * 2.0f) + CardGap;
-            float popoverHeight = Padding + HeaderHeight + (CardHeight * 3.0f) + (CardGap * 2.0f) + Padding;
+            const float popoverWidth = (Padding * 2.0f) + (CardWidth * 2.0f) + CardGap;
+            const float popoverHeight = Padding + HeaderHeight + (CardHeight * 3.0f) + (CardGap * 2.0f) + Padding;
             float left = Math.Clamp(quickActionsRect.Right - popoverWidth, Margin, logicalWidth - Margin - popoverWidth);
             float top = quickActionsRect.Bottom + 8.0f;
 
@@ -647,8 +647,8 @@ internal class OverlayHandler : DisposableObject
 
         if (tool is ToolKind.Eraser)
         {
-            float sizeWidth = (BrushSettings.SizePresetCount * SizeSlot) + ((BrushSettings.SizePresetCount - 1) * SizeGap);
-            float barWidth = 10.0f + 64.0f + GroupDividerWidth + sizeWidth + 10.0f;
+            const float sizeWidth = (BrushSettings.SizePresetCount * SizeSlot) + ((BrushSettings.SizePresetCount - 1) * SizeGap);
+            const float barWidth = 10.0f + 64.0f + GroupDividerWidth + sizeWidth + 10.0f;
             float left = (logicalWidth - barWidth) * 0.5f;
 
             styleBarRect = new(left, top, left + barWidth, top + BarHeight);
@@ -699,7 +699,7 @@ internal class OverlayHandler : DisposableObject
         }
 
         bool hasFillToggle = tool is ToolKind.Rectangle or ToolKind.Ellipse;
-        float presetWidth = (BrushSettings.SizePresetCount * SizeSlot) + ((BrushSettings.SizePresetCount - 1) * SizeGap);
+        const float presetWidth = (BrushSettings.SizePresetCount * SizeSlot) + ((BrushSettings.SizePresetCount - 1) * SizeGap);
         float totalWidth = 12.0f + swatchesWidth + GroupDividerWidth + presetWidth + (hasFillToggle ? GroupDividerWidth + SizeSlot : 0.0f) + 10.0f;
         float barLeft = (logicalWidth - totalWidth) * 0.5f;
 
@@ -1297,7 +1297,7 @@ internal class OverlayHandler : DisposableObject
         byte alpha = (byte)Math.Clamp(MathF.Round(alphaFactor * 255.0f), 0.0f, 255.0f);
         float width = labelFont.MeasureText(message) + 30.0f;
         float left = (App.LogicalWidth - width) * 0.5f;
-        float top = Margin + 50.0f;
+        const float top = Margin + 50.0f;
         SKRect rect = new(left, top, left + width, top + 34.0f);
 
         fillPaint.Color = theme.Elevated.WithAlpha((byte)((theme.Elevated.Alpha * alpha) / 255));

@@ -261,7 +261,7 @@ internal static class IconHelper
 
                     for (int i = 0; i < 8; i++)
                     {
-                        float angle = (MathF.PI * 0.25f) * i;
+                        float angle = MathF.PI * 0.25f * i;
                         float cos = MathF.Cos(angle);
                         float sin = MathF.Sin(angle);
 

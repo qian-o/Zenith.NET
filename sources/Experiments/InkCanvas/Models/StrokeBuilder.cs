@@ -135,13 +135,13 @@ internal class StrokeBuilder : DisposableObject
             RebuildPreview();
         }
 
-        if (previewInteriorPath is not null && !previewInteriorPath.IsEmpty)
+        if (previewInteriorPath?.IsEmpty == false)
         {
             fillPaint.Color = activeColor.WithAlpha(ShapeInteriorAlpha);
             canvas.DrawPath(previewInteriorPath, fillPaint);
         }
 
-        if (previewPath is not null && !previewPath.IsEmpty)
+        if (previewPath?.IsEmpty == false)
         {
             fillPaint.Color = activeColor;
             canvas.DrawPath(previewPath, fillPaint);
@@ -175,7 +175,7 @@ internal class StrokeBuilder : DisposableObject
 
         samples.Clear();
 
-        if (outline.IsEmpty && (interior is null || interior.IsEmpty))
+        if (outline.IsEmpty && (interior?.IsEmpty != false))
         {
             interior?.Dispose();
             outline.Dispose();
@@ -217,7 +217,7 @@ internal class StrokeBuilder : DisposableObject
         if (activeTool is ToolKind.Pen && !outline.IsEmpty)
         {
             SKPath? simplified = outline.Simplify();
-            if (simplified is not null && !simplified.IsEmpty)
+            if (simplified?.IsEmpty == false)
             {
                 outline.Dispose();
                 outline = simplified;
