@@ -18,13 +18,33 @@ struct GBufferConstants
 
     DescriptorHandle<Texture2D<float>> StaticDepth;
 
-    property float3 CameraPosition { get { return CameraPositionAndBaseInstance.xyz; } }
+    property float3 CameraPosition
+    {
+        get {
+            return CameraPositionAndBaseInstance.xyz;
+        }
+    }
 
-    property uint BaseInstance { get { return asuint(CameraPositionAndBaseInstance.w); } }
+    property uint BaseInstance
+    {
+        get {
+            return asuint(CameraPositionAndBaseInstance.w);
+        }
+    }
 
-    property float2 ClipJitter { get { return ClipJitterAndTiming.xy; } }
+    property float2 ClipJitter
+    {
+        get {
+            return ClipJitterAndTiming.xy;
+        }
+    }
 
-    property float ElapsedSeconds { get { return ClipJitterAndTiming.z; } }
+    property float ElapsedSeconds
+    {
+        get {
+            return ClipJitterAndTiming.z;
+        }
+    }
 };
 
 struct SkyVSOutput
@@ -121,7 +141,8 @@ MeshVSOutput MainVS(MeshVSInput input, uint instanceId: SV_InstanceID)
     float3 localNormal = input.NormalAndMaterial.xyz;
 
     float4 worldPos = mul(float4(localPos, 1.0), instance.ObjectToWorld);
-    float4 previousWorldPos = instance.IsDynamic != 0u ? mul(float4(localPos, 1.0), instance.PreviousObjectToWorld) : worldPos;
+    float4 previousWorldPos =
+        instance.IsDynamic != 0u ? mul(float4(localPos, 1.0), instance.PreviousObjectToWorld) : worldPos;
     float3 worldNormal = normalize(mul(float4(localNormal, 0.0), instance.ObjectToWorld).xyz);
 
     float4 currentClip = mul(worldPos, gBuffer.ViewProjection);
@@ -135,7 +156,8 @@ MeshVSOutput MainVS(MeshVSInput input, uint instanceId: SV_InstanceID)
     output.ObjectNormal = localNormal;
     output.CurrentClip = currentClip;
     output.PreviousClip = mul(previousWorldPos, gBuffer.PreviousViewProjection);
-    output.MaterialId = instance.MaterialOverride != InvalidIndex ? instance.MaterialOverride : asuint(input.NormalAndMaterial.w);
+    output.MaterialId =
+        instance.MaterialOverride != InvalidIndex ? instance.MaterialOverride : asuint(input.NormalAndMaterial.w);
     output.IsDynamic = (instance.IsDynamic != 0u && dot(worldDelta, worldDelta) > 1e-7) ? 1u : 0u;
 
     return output;
@@ -165,15 +187,20 @@ GBufferFSOutput MainFS(MeshVSOutput input)
     if (material.PatternType != PatternSolid)
     {
         float2 duv = TriplanarCoords(dpObj, objectNormal, material.PatternScale);
-        EvaluateProceduralPattern(material, input.ObjectPosition, objectNormal, clamp(duv, 1e-4, 2.0), albedo, roughness);
+        EvaluateProceduralPattern(material, input.ObjectPosition, objectNormal, clamp(duv, 1e-4, 2.0), albedo,
+                                  roughness);
     }
     else
     {
-        EvaluateSolidMaterialDetail(input.MaterialId, input.ObjectPosition, objectNormal, detailFade, albedo, roughness);
+        EvaluateSolidMaterialDetail(input.MaterialId, input.ObjectPosition, objectNormal, detailFade, albedo,
+                                    roughness);
     }
 
     float3 geoNormal = normal;
-    normal = input.MaterialId == WaterMaterialId ? EvaluateWaterNormal(input.WorldPosition, normal, gBuffer.ElapsedSeconds, waterFootprint, roughness) : EvaluateProceduralNormal(input.MaterialId, material, input.ObjectPosition, normal, objectNormal, detailFade, waterFootprint, roughness);
+    normal = input.MaterialId == WaterMaterialId
+                 ? EvaluateWaterNormal(input.WorldPosition, normal, gBuffer.ElapsedSeconds, waterFootprint, roughness)
+                 : EvaluateProceduralNormal(input.MaterialId, material, input.ObjectPosition, normal, objectNormal,
+                                            detailFade, waterFootprint, roughness);
 
     float geoDot = dot(normal, geoNormal);
     if (geoDot < 0.25)
@@ -232,7 +259,8 @@ MotionDepthVSOutput MotionDepthVS(PositionVSInput input, uint instanceId: SV_Ins
     float3 localPos = input.Position.xyz;
 
     float4 worldPos = mul(float4(localPos, 1.0), instance.ObjectToWorld);
-    float4 previousWorldPos = instance.IsDynamic != 0u ? mul(float4(localPos, 1.0), instance.PreviousObjectToWorld) : worldPos;
+    float4 previousWorldPos =
+        instance.IsDynamic != 0u ? mul(float4(localPos, 1.0), instance.PreviousObjectToWorld) : worldPos;
     float4 currentClip = mul(worldPos, gBuffer.ViewProjection);
 
     MotionDepthVSOutput output;

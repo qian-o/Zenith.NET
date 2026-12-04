@@ -89,7 +89,8 @@ float3 EvaluatePixelRayDirection(float2 pixel, float3 rayTopLeft, float3 rayStep
     return normalize(rayTopLeft + pixel.x * rayStepX + pixel.y * rayStepY);
 }
 
-float ComputeLinearTangentDepthDiff(int2 samplePixel, float sampleDepth, float centerDepth, float3 centerNormal, float centerNdotR, float3 rayTopLeft, float3 rayStepX, float3 rayStepY)
+float ComputeLinearTangentDepthDiff(int2 samplePixel, float sampleDepth, float centerDepth, float3 centerNormal,
+                                    float centerNdotR, float3 rayTopLeft, float3 rayStepX, float3 rayStepY)
 {
     float3 sampleRayDir = EvaluatePixelRayDirection(float2(samplePixel), rayTopLeft, rayStepX, rayStepY);
     float planeDiff = abs(sampleDepth * dot(centerNormal, sampleRayDir) - centerDepth * centerNdotR);
@@ -107,7 +108,8 @@ float VisibilitySmithGGX(float NdotV, float NdotL, float roughness)
     return 0.5 / max(visV + visL, 1e-5);
 }
 
-float ComputeTemporalDepthThreshold(float3 worldPos, float3 previousCameraPosition, float3 normal, float3 viewDir, bool movingDynamic, out float expectedPrevDepth)
+float ComputeTemporalDepthThreshold(float3 worldPos, float3 previousCameraPosition, float3 normal, float3 viewDir,
+                                    bool movingDynamic, out float expectedPrevDepth)
 {
     float slopeFactor = clamp(1.0 / max(abs(dot(normal, viewDir)), 0.16), 1.0, 5.0);
     expectedPrevDepth = length(worldPos - previousCameraPosition);
@@ -162,11 +164,14 @@ float3 SampleSpatiotemporalBlueNoise(uint2 pixel, uint frameIndex)
 {
     uint hilbert = HilbertIndex64(pixel & 63u);
     uint tileHash = PCGHash((pixel.x >> 6u) * 1597334677u ^ (pixel.y >> 6u) * 3812015801u);
-    float3 tileOffset = float3(float(tileHash & 0x3FFu), float((tileHash >> 10u) & 0x3FFu), float((tileHash >> 20u) & 0x3FFu)) * (1.0 / 1024.0);
+    float3 tileOffset =
+        float3(float(tileHash & 0x3FFu), float((tileHash >> 10u) & 0x3FFu), float((tileHash >> 20u) & 0x3FFu)) *
+        (1.0 / 1024.0);
     float h = float(hilbert);
     float frame = float(frameIndex & 1023u);
 
-    return frac(tileOffset + float3(0.8191725134, 0.6710436067, 0.5497004779) * h + float3(0.7548776662, 0.5698402910, 0.6180339887) * frame);
+    return frac(tileOffset + float3(0.8191725134, 0.6710436067, 0.5497004779) * h +
+                float3(0.7548776662, 0.5698402910, 0.6180339887) * frame);
 }
 
 void SampleNoiseCellCorners2D(int2 cell, out float v00, out float v10, out float v01, out float v11)
@@ -243,7 +248,8 @@ float ValueNoise3D(float3 p)
 
 float FbmNoise3D(float3 p)
 {
-    static const float3x3 OctaveTransform = float3x3(1.3533, -1.3533, 0.6767, 0.6767, 1.3533, 1.3533, 1.3533, 0.6767, -1.3533);
+    static const float3x3 OctaveTransform =
+        float3x3(1.3533, -1.3533, 0.6767, 0.6767, 1.3533, 1.3533, 1.3533, 0.6767, -1.3533);
 
     float sum = 0.0;
     float amp = 0.5;

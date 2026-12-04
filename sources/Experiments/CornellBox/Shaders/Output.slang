@@ -20,19 +20,54 @@ struct OutputConstants
 
     DescriptorHandle<SamplerState> LinearSampler;
 
-    property uint Width { get { return Config0.x; } }
+    property uint Width
+    {
+        get {
+            return Config0.x;
+        }
+    }
 
-    property uint Height { get { return Config0.y; } }
+    property uint Height
+    {
+        get {
+            return Config0.y;
+        }
+    }
 
-    property uint FrameIndex { get { return Config0.z; } }
+    property uint FrameIndex
+    {
+        get {
+            return Config0.z;
+        }
+    }
 
-    property uint Flags { get { return Config0.w; } }
+    property uint Flags
+    {
+        get {
+            return Config0.w;
+        }
+    }
 
-    property float2 TexelSize { get { return Config1.xy; } }
+    property float2 TexelSize
+    {
+        get {
+            return Config1.xy;
+        }
+    }
 
-    property float ParameterA { get { return Config1.z; } }
+    property float ParameterA
+    {
+        get {
+            return Config1.z;
+        }
+    }
 
-    property float ParameterB { get { return Config1.w; } }
+    property float ParameterB
+    {
+        get {
+            return Config1.w;
+        }
+    }
 };
 
 struct FullscreenVSOutput
@@ -176,9 +211,11 @@ void BloomUpsampleCS(uint3 dispatchThreadId: SV_DispatchThreadID)
 
 float3 AcesFilm(float3 color)
 {
-    static const float3x3 AcesInput = float3x3(0.59719, 0.35458, 0.04823, 0.07600, 0.90834, 0.01566, 0.02840, 0.13383, 0.83777);
+    static const float3x3 AcesInput =
+        float3x3(0.59719, 0.35458, 0.04823, 0.07600, 0.90834, 0.01566, 0.02840, 0.13383, 0.83777);
 
-    static const float3x3 AcesOutput = float3x3(1.60475, -0.53108, -0.07367, -0.10208, 1.10813, -0.00605, -0.00327, -0.07276, 1.07602);
+    static const float3x3 AcesOutput =
+        float3x3(1.60475, -0.53108, -0.07367, -0.10208, 1.10813, -0.00605, -0.00327, -0.07276, 1.07602);
 
     float3 cleanColor = max(color, 0.0);
     float luma = Luminance(cleanColor);
@@ -270,7 +307,8 @@ float4 ToneMappingFS(FullscreenVSOutput input) : SV_TARGET
     float casStrength = outputLuminance ? 0.035 : 0.075;
     float3 casWeight = -casAmp * casStrength;
     float3 neighborSum = 2.0 * (cN + cS + cW + cE) + (cNW + cNE + cSW + cSE);
-    float3 sharpenedCompressed = clamp((c + neighborSum * casWeight) / max(1.0 + 12.0 * casWeight, 0.25), minBox, maxBox);
+    float3 sharpenedCompressed =
+        clamp((c + neighborSum * casWeight) / max(1.0 + 12.0 * casWeight, 0.25), minBox, maxBox);
     float3 sharpenedHdr = sharpenedCompressed / max(1.0 - sharpenedCompressed, 1e-4);
 
     float2 centeredUv = (input.UV - 0.5) * float2(1.12, 1.0);

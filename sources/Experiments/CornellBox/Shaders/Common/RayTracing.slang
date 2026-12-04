@@ -59,17 +59,20 @@ bool TraceVisibilityRay(RaytracingAccelerationStructure scene, float3 origin, fl
     ray.TMin = RayMinDistance;
     ray.TMax = boundedMax - RayOffset;
 
-    RayQuery<RAY_FLAG_FORCE_OPAQUE | RAY_FLAG_ACCEPT_FIRST_HIT_AND_END_SEARCH | RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES> query;
+    RayQuery<RAY_FLAG_FORCE_OPAQUE | RAY_FLAG_ACCEPT_FIRST_HIT_AND_END_SEARCH | RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES>
+        query;
     query.TraceRayInline(scene, RAY_FLAG_NONE, RayMaskOpaque, ray);
     query.Proceed();
 
     return query.CommittedStatus() == COMMITTED_NOTHING;
 }
 
-bool TraceCeilingPointVisibility(RaytracingAccelerationStructure scene, float3 worldPos, float3 geoNormal, float3 shadingNormal, float minNdotL)
+bool TraceCeilingPointVisibility(RaytracingAccelerationStructure scene, float3 worldPos, float3 geoNormal,
+                                 float3 shadingNormal, float minNdotL)
 {
     bool belowCoffer = worldPos.y < 552.0;
-    float3 target = float3(CeilingLightCenter.x, belowCoffer ? CeilingLightShadowY : CeilingLightCenter.y, CeilingLightCenter.z);
+    float3 target =
+        float3(CeilingLightCenter.x, belowCoffer ? CeilingLightShadowY : CeilingLightCenter.y, CeilingLightCenter.z);
     float3 toCeiling = target - worldPos;
     float dist = length(toCeiling);
     float3 dirToCeiling = toCeiling / max(dist, 1e-4);
@@ -83,7 +86,8 @@ bool TraceCeilingPointVisibility(RaytracingAccelerationStructure scene, float3 w
     return TraceVisibilityRay(scene, rayOrigin, dirToCeiling, dist - (belowCoffer ? 1.5 : 0.15));
 }
 
-bool TraceClosestHit(RaytracingAccelerationStructure scene, float3 origin, float3 direction, uint instanceMask, out uint instanceIndex, out uint primitiveIndex, out float2 barycentrics, out float hitDistance)
+bool TraceClosestHit(RaytracingAccelerationStructure scene, float3 origin, float3 direction, uint instanceMask,
+                     out uint instanceIndex, out uint primitiveIndex, out float2 barycentrics, out float hitDistance)
 {
     RayDesc ray;
     ray.Origin = origin;
@@ -113,7 +117,9 @@ bool TraceClosestHit(RaytracingAccelerationStructure scene, float3 origin, float
     return true;
 }
 
-GeometryHit ReconstructGeometryHit(uint instanceIndex, uint primitiveIndex, float2 barycentrics, StructuredBuffer<SceneVertex> vertices, StructuredBuffer<uint> indices, StructuredBuffer<SceneInstance> instances)
+GeometryHit ReconstructGeometryHit(uint instanceIndex, uint primitiveIndex, float2 barycentrics,
+                                   StructuredBuffer<SceneVertex> vertices, StructuredBuffer<uint> indices,
+                                   StructuredBuffer<SceneInstance> instances)
 {
     SceneInstance instance = instances[instanceIndex];
     uint firstIndex = instance.FirstIndex + primitiveIndex * 3u;
@@ -133,7 +139,8 @@ GeometryHit ReconstructGeometryHit(uint instanceIndex, uint primitiveIndex, floa
     }
 
     float3 worldPos = mul(float4(localPos, 1.0), instance.ObjectToWorld).xyz;
-    float3 prevWorldPos = instance.IsDynamic != 0u ? mul(float4(localPos, 1.0), instance.PreviousObjectToWorld).xyz : worldPos;
+    float3 prevWorldPos =
+        instance.IsDynamic != 0u ? mul(float4(localPos, 1.0), instance.PreviousObjectToWorld).xyz : worldPos;
 
     GeometryHit hit;
     hit.Position = worldPos;

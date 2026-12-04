@@ -70,7 +70,8 @@ float3 EvaluateClippedQuadIrradiance(SceneEnvironment env, float3 worldPos, floa
     return env.CeilingLightRadiance * formFactor;
 }
 
-float3 EvaluatePedestalHalo(float2 deltaXZ, float maxDist, float innerRadius, float falloff, float strength, float yFade)
+float3 EvaluatePedestalHalo(float2 deltaXZ, float maxDist, float innerRadius, float falloff, float strength,
+                            float yFade)
 {
     float d = length(deltaXZ);
     if (d >= maxDist)
@@ -136,7 +137,8 @@ float3 EvaluateNightAccentIrradiance(SceneEnvironment env, float3 worldPos, floa
         accent += EvaluatePedestalHalo(float2(ax, worldPos.z) - float2(965.0, -950.0), 120.0, 34.0, 0.035, 0.30, yFade);
     }
 
-    if (abs(worldPos.x + 548.0) < 90.0 && worldPos.z > -60.0 && worldPos.z < 220.0 && worldPos.y > -16.0 && worldPos.y < 140.0)
+    if (abs(worldPos.x + 548.0) < 90.0 && worldPos.z > -60.0 && worldPos.z < 220.0 && worldPos.y > -16.0 &&
+        worldPos.y < 140.0)
     {
         float clampedZ = clamp(worldPos.z, -24.0, 184.0);
         float3 toBar = float3(-548.0, 269.0, clampedZ) - worldPos;
@@ -147,7 +149,8 @@ float3 EvaluateNightAccentIrradiance(SceneEnvironment env, float3 worldPos, floa
         accent += float3(1.00, 0.82, 0.56) * (nDot * 14000.0 / (d2 + 24000.0));
     }
 
-    if (ax > 330.0 && ax < 668.0 && worldPos.y > 558.0 && worldPos.y < 590.0 && worldPos.z > -30.0 && worldPos.z < 600.0)
+    if (ax > 330.0 && ax < 668.0 && worldPos.y > 558.0 && worldPos.y < 590.0 && worldPos.z > -30.0 &&
+        worldPos.z < 600.0)
     {
         float dOuter = abs(ax - 663.2);
         float dInner = abs(ax - 334.8);
@@ -259,7 +262,8 @@ float3 EvaluateNightLightsSecondary(SceneEnvironment env, float3 worldPos, float
         return 0.0;
     }
 
-    float interiorDepth = min(min(289.0 - abs(worldPos.x), worldPos.z - 2.0), min(558.0 - worldPos.z, 556.0 - worldPos.y));
+    float interiorDepth =
+        min(min(289.0 - abs(worldPos.x), worldPos.z - 2.0), min(558.0 - worldPos.z, 556.0 - worldPos.y));
     float exteriorFactor = worldPos.y >= -1.0 ? lerp(0.45, 1.0, 1.0 - smoothstep(0.0, 160.0, interiorDepth)) : 1.0;
 
     float3 lightSum = 0.0;
@@ -381,7 +385,8 @@ float ComputeMicroShadow(float ao, float NdotL)
     return saturate(abs(NdotL) + aperture - 1.0);
 }
 
-float ComputeDominantReflectionRoughness(SceneMaterial material, float effectiveRoughness, out float clearcoatRoughness, out bool usesClearcoatLobe)
+float ComputeDominantReflectionRoughness(SceneMaterial material, float effectiveRoughness, out float clearcoatRoughness,
+                                         out bool usesClearcoatLobe)
 {
     float clearcoat = saturate(material.Clearcoat);
     clearcoatRoughness = clamp(material.ClearcoatRoughness, MinimumRoughness, 1.0);
@@ -398,11 +403,15 @@ float ComputeDominantReflectionRoughness(SceneMaterial material, float effective
     return ComputeDominantReflectionRoughness(material, effectiveRoughness, clearcoatRoughness, usesClearcoatLobe);
 }
 
-void EvaluateSurfaceSpecularFactors(SceneMaterial material, float3 albedo, float effectiveRoughness, float NdotV, out float3 F0, out float3 envBaseSpec, out float envCoatSpec, out float clearcoatRoughness, out bool usesClearcoatLobe, out float traceRoughness, out float maxSpecAlbedo, out float rayWeight)
+void EvaluateSurfaceSpecularFactors(SceneMaterial material, float3 albedo, float effectiveRoughness, float NdotV,
+                                    out float3 F0, out float3 envBaseSpec, out float envCoatSpec,
+                                    out float clearcoatRoughness, out bool usesClearcoatLobe, out float traceRoughness,
+                                    out float maxSpecAlbedo, out float rayWeight)
 {
     float metallic = saturate(material.Metallic);
     float clearcoat = saturate(material.Clearcoat);
-    traceRoughness = ComputeDominantReflectionRoughness(material, effectiveRoughness, clearcoatRoughness, usesClearcoatLobe);
+    traceRoughness =
+        ComputeDominantReflectionRoughness(material, effectiveRoughness, clearcoatRoughness, usesClearcoatLobe);
     F0 = ComputeMaterialF0(material, albedo);
     envBaseSpec = EvaluateEnvBrdf(F0, effectiveRoughness, metallic, NdotV);
     envCoatSpec = clearcoat > 0.0 ? EvaluateEnvBrdf(float3(0.04), clearcoatRoughness, 0.0, NdotV).r * clearcoat : 0.0;
@@ -481,7 +490,9 @@ float3 EvaluateDirectLightBrdf(float3 L, float NdotL, float NdotV, float3 normal
     return (diffuse + specular * specularScale) * (1.0 - Fc) + coatSpec * specularScale;
 }
 
-float3 EvaluateDirectSunPBR(SceneEnvironment env, float3 albedo, float3 F0, float roughness, float metallic, float clearcoat, float clearcoatRoughness, float3 normal, float3 viewDir, float specularScale)
+float3 EvaluateDirectSunPBR(SceneEnvironment env, float3 albedo, float3 F0, float roughness, float metallic,
+                            float clearcoat, float clearcoatRoughness, float3 normal, float3 viewDir,
+                            float specularScale)
 {
     float NdotL = saturate(dot(normal, env.KeyLightDirection));
     if (NdotL <= 0.0)
@@ -490,7 +501,8 @@ float3 EvaluateDirectSunPBR(SceneEnvironment env, float3 albedo, float3 F0, floa
     }
 
     float NdotV = max(dot(normal, viewDir), 1e-3);
-    float3 brdf = EvaluateDirectLightBrdf(env.KeyLightDirection, NdotL, NdotV, normal, viewDir, F0, albedo, roughness, roughness, metallic, clearcoat, clearcoatRoughness, specularScale);
+    float3 brdf = EvaluateDirectLightBrdf(env.KeyLightDirection, NdotL, NdotV, normal, viewDir, F0, albedo, roughness,
+                                          roughness, metallic, clearcoat, clearcoatRoughness, specularScale);
 
     return brdf * NdotL * env.KeyLightIrradiance;
 }
@@ -504,7 +516,8 @@ float SoftClampSymmetric(float x, float halfExtent, float softness)
     return 0.5 * (sqrt(dPos * dPos + s2) - sqrt(dNeg * dNeg + s2));
 }
 
-float3 EvaluateAreaLightSpecular(SceneEnvironment env, float3 worldPos, float3 normal, float3 viewDir, float roughness, float3 F0)
+float3 EvaluateAreaLightSpecular(SceneEnvironment env, float3 worldPos, float3 normal, float3 viewDir, float roughness,
+                                 float3 F0)
 {
     float deltaY = CeilingLightCenter.y - worldPos.y;
     if (deltaY <= 0.05)
@@ -529,8 +542,10 @@ float3 EvaluateAreaLightSpecular(SceneEnvironment env, float3 worldPos, float3 n
     float3 rawHit = worldPos + R * t;
     float edgeSoftness = roughness * roughness * 24.0 + 0.25;
     float3 hitPoint;
-    hitPoint.x = CeilingLightCenter.x + SoftClampSymmetric(rawHit.x - CeilingLightCenter.x, CeilingLightHalfSize.x, edgeSoftness);
-    hitPoint.z = CeilingLightCenter.z + SoftClampSymmetric(rawHit.z - CeilingLightCenter.z, CeilingLightHalfSize.y, edgeSoftness);
+    hitPoint.x = CeilingLightCenter.x +
+                 SoftClampSymmetric(rawHit.x - CeilingLightCenter.x, CeilingLightHalfSize.x, edgeSoftness);
+    hitPoint.z = CeilingLightCenter.z +
+                 SoftClampSymmetric(rawHit.z - CeilingLightCenter.z, CeilingLightHalfSize.y, edgeSoftness);
     hitPoint.y = CeilingLightCenter.y;
 
     float3 toLight = hitPoint - worldPos;
@@ -595,8 +610,10 @@ float3 EvaluateNightLightsPBR(SceneEnvironment env, float3 worldPos, float3 shad
             float4 fluxRadius = NightLightFluxAndRadius[i];
             float lightSinTheta = saturate(fluxRadius.w / max(dist, 1.0));
             float effRough = clamp(sqrt(roughness * roughness + 0.5 * lightSinTheta), MinimumRoughness, 1.0);
-            float effCoatRough = clamp(sqrt(clearcoatRoughness * clearcoatRoughness + 0.5 * lightSinTheta), MinimumRoughness, 1.0);
-            float3 brdf = EvaluateDirectLightBrdf(L, NdotL, NdotV, shadingNormal, viewDir, F0, albedo, roughness, effRough, metallic, clearcoat, effCoatRough);
+            float effCoatRough =
+                clamp(sqrt(clearcoatRoughness * clearcoatRoughness + 0.5 * lightSinTheta), MinimumRoughness, 1.0);
+            float3 brdf = EvaluateDirectLightBrdf(L, NdotL, NdotV, shadingNormal, viewDir, F0, albedo, roughness,
+                                                  effRough, metallic, clearcoat, effCoatRough);
             float microShadow = ComputeMicroShadow(ao, NdotL);
             lightSum += brdf * (NdotL * atten * microShadow) * fluxRadius.xyz;
         }
@@ -627,7 +644,8 @@ float3 ApplyAerialPerspective(float3 color, float distanceValue, SceneEnvironmen
     return lerp(color, hazeColor, fogAmount);
 }
 
-float3 BlendExteriorSkyFallback(float3 worldPos, float3 reflDir, float3 ddgiIrr, float skyScale, SceneEnvironment env, Texture2D<float4> skyLut, SamplerState skySampler, float roughness)
+float3 BlendExteriorSkyFallback(float3 worldPos, float3 reflDir, float3 ddgiIrr, float skyScale, SceneEnvironment env,
+                                Texture2D<float4> skyLut, SamplerState skySampler, float roughness)
 {
     if (reflDir.y <= 0.03 || IsInsideSanctuaryShell(worldPos))
     {
@@ -672,7 +690,8 @@ float EvaluateCapsuleSunTransmittance(float3 lightDir, float3 worldPos, float3 s
     return 1.0;
 }
 
-void GetAstrolabeCrystalCapsules(float elapsedSeconds, out float3 eastA, out float3 eastB, out float3 westA, out float3 westB)
+void GetAstrolabeCrystalCapsules(float elapsedSeconds, out float3 eastA, out float3 eastB, out float3 westA,
+                                 out float3 westB)
 {
     float eastY = 114.0 + 3.0 * sin(elapsedSeconds * 1.04 + 0.65);
     float westY = 114.0 + 3.0 * sin(elapsedSeconds * 1.04 + 2.25);
@@ -691,12 +710,18 @@ float ComputeRefractiveSunTransmittance(float3 lightDir, float3 worldPos, float 
     GetAstrolabeCrystalCapsules(elapsedSeconds, eastCrystalA, eastCrystalB, westCrystalA, westCrystalB);
 
     float transmittance = 1.0;
-    transmittance = min(transmittance, EvaluateCapsuleSunTransmittance(lightDir, worldPos, GlassSphereCenter, GlassSphereCenter, GlassSphereRadius));
-    transmittance = min(transmittance, EvaluateCapsuleSunTransmittance(lightDir, worldPos, EmeraldUrnCapsuleA, EmeraldUrnCapsuleB, EmeraldUrnCapsuleRadius));
-    transmittance = min(transmittance, EvaluateCapsuleSunTransmittance(lightDir, worldPos, eastCrystalA, eastCrystalB, AstrolabeCrystalRadius));
-    transmittance = min(transmittance, EvaluateCapsuleSunTransmittance(lightDir, worldPos, westCrystalA, westCrystalB, AstrolabeCrystalRadius));
-    transmittance = min(transmittance, EvaluateCapsuleSunTransmittance(lightDir, worldPos, EastPrismCapsuleA, EastPrismCapsuleB, ForecourtPrismRadius));
-    transmittance = min(transmittance, EvaluateCapsuleSunTransmittance(lightDir, worldPos, WestPrismCapsuleA, WestPrismCapsuleB, ForecourtPrismRadius));
+    transmittance = min(transmittance, EvaluateCapsuleSunTransmittance(lightDir, worldPos, GlassSphereCenter,
+                                                                       GlassSphereCenter, GlassSphereRadius));
+    transmittance = min(transmittance, EvaluateCapsuleSunTransmittance(lightDir, worldPos, EmeraldUrnCapsuleA,
+                                                                       EmeraldUrnCapsuleB, EmeraldUrnCapsuleRadius));
+    transmittance = min(transmittance, EvaluateCapsuleSunTransmittance(lightDir, worldPos, eastCrystalA, eastCrystalB,
+                                                                       AstrolabeCrystalRadius));
+    transmittance = min(transmittance, EvaluateCapsuleSunTransmittance(lightDir, worldPos, westCrystalA, westCrystalB,
+                                                                       AstrolabeCrystalRadius));
+    transmittance = min(transmittance, EvaluateCapsuleSunTransmittance(lightDir, worldPos, EastPrismCapsuleA,
+                                                                       EastPrismCapsuleB, ForecourtPrismRadius));
+    transmittance = min(transmittance, EvaluateCapsuleSunTransmittance(lightDir, worldPos, WestPrismCapsuleA,
+                                                                       WestPrismCapsuleB, ForecourtPrismRadius));
 
     return transmittance;
 }
@@ -734,7 +759,8 @@ float3 EvaluateSphereLensCaustic(float3 lightDir, float3 worldPos, float3 normal
     return (causticTint * focus - absorptionTint * discShadow) * (axialWeight * NdotL) * lightIrradiance;
 }
 
-float3 EvaluateCrystalPedestalCaustic(float2 worldXZ, float2 centerXZ, float innerR, float outerR, float twist, uint symmetry, float3 tint, float gain)
+float3 EvaluateCrystalPedestalCaustic(float2 worldXZ, float2 centerXZ, float innerR, float outerR, float twist,
+                                      uint symmetry, float3 tint, float gain)
 {
     float2 delta = worldXZ - centerXZ;
     float distSq = dot(delta, delta);
@@ -747,7 +773,9 @@ float3 EvaluateCrystalPedestalCaustic(float2 worldXZ, float2 centerXZ, float inn
     float t = saturate((dist - innerR) / max(outerR - innerR, 1.0));
     float radialEnv = smoothstep(0.0, 0.16, t) * pow(1.0 - t, 1.85);
     float phi = atan2(delta.y, delta.x);
-    float petals = symmetry == 6u ? (0.60 * pow(0.5 + 0.5 * cos(6.0 * phi + twist), 2.6) + 0.40 * pow(0.5 + 0.5 * cos(5.0 * phi - twist * 0.6), 3.0)) : pow(0.5 + 0.5 * cos(float(symmetry) * phi + twist), 3.0);
+    float petals = symmetry == 6u ? (0.60 * pow(0.5 + 0.5 * cos(6.0 * phi + twist), 2.6) +
+                                     0.40 * pow(0.5 + 0.5 * cos(5.0 * phi - twist * 0.6), 3.0))
+                                  : pow(0.5 + 0.5 * cos(float(symmetry) * phi + twist), 3.0);
     float ring = exp(-pow((t - 0.24) / 0.14, 2.0));
 
     return tint * (radialEnv * (0.28 + 0.72 * petals + 0.45 * ring) * gain);
@@ -765,11 +793,13 @@ float3 EvaluateCrystalNightCaustics(SceneEnvironment env, float3 worldPos, float
     {
         if (worldPos.x > 390.0 && worldPos.x < 700.0 && abs(worldPos.z + 364.0) < 150.0)
         {
-            result += EvaluateCrystalPedestalCaustic(worldPos.xz, float2(548.0, -364.0), 22.0, 136.0, 0.32 * 6.0, 6u, float3(0.24, 1.00, 0.60), 0.72);
+            result += EvaluateCrystalPedestalCaustic(worldPos.xz, float2(548.0, -364.0), 22.0, 136.0, 0.32 * 6.0, 6u,
+                                                     float3(0.24, 1.00, 0.60), 0.72);
         }
         else if (worldPos.x < -390.0 && worldPos.x > -700.0 && abs(worldPos.z + 364.0) < 150.0)
         {
-            result += EvaluateCrystalPedestalCaustic(worldPos.xz, float2(-548.0, -364.0), 22.0, 136.0, -0.32 * 6.0, 6u, float3(1.00, 0.76, 0.42), 0.72);
+            result += EvaluateCrystalPedestalCaustic(worldPos.xz, float2(-548.0, -364.0), 22.0, 136.0, -0.32 * 6.0, 6u,
+                                                     float3(1.00, 0.76, 0.42), 0.72);
         }
         else if (abs(worldPos.x) > 820.0 && abs(worldPos.z + 116.0) < 140.0)
         {
@@ -777,22 +807,27 @@ float3 EvaluateCrystalNightCaustics(SceneEnvironment env, float3 worldPos, float
             float phase = worldPos.x >= 0.0 ? 0.65 : 2.25;
             float twist = (-sign * env.ElapsedSeconds * 0.74 + phase) * 8.0;
             float3 tint = worldPos.x >= 0.0 ? float3(1.00, 0.76, 0.42) : float3(0.24, 1.00, 0.60);
-            result += EvaluateCrystalPedestalCaustic(worldPos.xz, float2(sign * 965.0, -116.0), 20.0, 122.0, twist, 8u, tint, 0.64);
+            result += EvaluateCrystalPedestalCaustic(worldPos.xz, float2(sign * 965.0, -116.0), 20.0, 122.0, twist, 8u,
+                                                     tint, 0.64);
         }
     }
-    else if (abs(worldPos.y + 15.0) < 8.0 && worldPos.x < -410.0 && worldPos.x > -690.0 && abs(worldPos.z - 425.0) < 130.0)
+    else if (abs(worldPos.y + 15.0) < 8.0 && worldPos.x < -410.0 && worldPos.x > -690.0 &&
+             abs(worldPos.z - 425.0) < 130.0)
     {
-        result += EvaluateCrystalPedestalCaustic(worldPos.xz, float2(-548.0, 425.0), 28.0, 118.0, 0.0, 6u, float3(0.24, 1.00, 0.60), 0.55);
+        result += EvaluateCrystalPedestalCaustic(worldPos.xz, float2(-548.0, 425.0), 28.0, 118.0, 0.0, 6u,
+                                                 float3(0.24, 1.00, 0.60), 0.55);
     }
     else if (abs(worldPos.y - 136.0) < 4.0 && abs(worldPos.x + 168.0) < 54.0 && abs(worldPos.z - 195.0) < 54.0)
     {
-        result += EvaluateCrystalPedestalCaustic(worldPos.xz, float2(-168.0, 195.0), 33.0, 54.0, (0.28 + PI * 0.25) * 4.0, 4u, float3(1.00, 0.78, 0.44), 0.48);
+        result += EvaluateCrystalPedestalCaustic(worldPos.xz, float2(-168.0, 195.0), 33.0, 54.0,
+                                                 (0.28 + PI * 0.25) * 4.0, 4u, float3(1.00, 0.78, 0.44), 0.48);
     }
 
     return result * (env.NightLightIntensity * nightVis * saturate(normal.y));
 }
 
-float3 EvaluateGlassCaustics(SceneEnvironment env, float3 worldPos, float3 normal, float sunVis, float areaVis, float nightVis, float3 diffuseReflectance)
+float3 EvaluateGlassCaustics(SceneEnvironment env, float3 worldPos, float3 normal, float sunVis, float areaVis,
+                             float nightVis, float3 diffuseReflectance)
 {
     float3 causticIrradiance = 0.0;
 
@@ -803,7 +838,9 @@ float3 EvaluateGlassCaustics(SceneEnvironment env, float3 worldPos, float3 norma
         float dist = sqrt(distSq);
         float3 L = toLight / dist;
         float3 ceilIrr = env.CeilingLightRadiance * (CeilingLightArea * saturate(L.y) / max(PI * distSq, 1.0));
-        causticIrradiance += EvaluateSphereLensCaustic(L, worldPos, normal, GlassSphereCenter, GlassSphereRadius, float3(1.00, 0.97, 0.92), ceilIrr * areaVis, 3.20, 0.56, 6.0, 22.0, 72.0, 175.0);
+        causticIrradiance +=
+            EvaluateSphereLensCaustic(L, worldPos, normal, GlassSphereCenter, GlassSphereRadius,
+                                      float3(1.00, 0.97, 0.92), ceilIrr * areaVis, 3.20, 0.56, 6.0, 22.0, 72.0, 175.0);
     }
 
     if (sunVis > 0.001)
@@ -822,12 +859,24 @@ float3 EvaluateGlassCaustics(SceneEnvironment env, float3 worldPos, float3 norma
         float3 eastPrismLens = ClosestPointOnSegmentToRay(worldPos, keyDir, EastPrismCapsuleA, EastPrismCapsuleB);
         float3 westPrismLens = ClosestPointOnSegmentToRay(worldPos, keyDir, WestPrismCapsuleA, WestPrismCapsuleB);
 
-        causticIrradiance += EvaluateSphereLensCaustic(keyDir, worldPos, normal, GlassSphereCenter, GlassSphereRadius, float3(0.98, 0.99, 1.02), sunIrr, 2.50, 0.54, 8.0, 24.0, 140.0, 360.0);
-        causticIrradiance += EvaluateSphereLensCaustic(keyDir, worldPos, normal, urnLens, EmeraldUrnCapsuleRadius, float3(0.36, 0.94, 0.64), sunIrr, 2.30, 0.58, 6.0, 22.0, 180.0, 380.0);
-        causticIrradiance += EvaluateSphereLensCaustic(keyDir, worldPos, normal, eastCrystalLens, AstrolabeCrystalRadius, float3(0.98, 0.99, 1.02), sunIrr, 2.15, 0.48, 6.0, 20.0, 120.0, 260.0);
-        causticIrradiance += EvaluateSphereLensCaustic(keyDir, worldPos, normal, westCrystalLens, AstrolabeCrystalRadius, float3(0.36, 0.94, 0.64), sunIrr, 2.15, 0.48, 6.0, 20.0, 120.0, 260.0);
-        causticIrradiance += EvaluateSphereLensCaustic(keyDir, worldPos, normal, eastPrismLens, ForecourtPrismRadius, float3(0.36, 0.94, 0.64), sunIrr, 2.20, 0.50, 6.0, 18.0, 110.0, 240.0);
-        causticIrradiance += EvaluateSphereLensCaustic(keyDir, worldPos, normal, westPrismLens, ForecourtPrismRadius, float3(0.98, 0.99, 1.02), sunIrr, 2.20, 0.50, 6.0, 18.0, 110.0, 240.0);
+        causticIrradiance +=
+            EvaluateSphereLensCaustic(keyDir, worldPos, normal, GlassSphereCenter, GlassSphereRadius,
+                                      float3(0.98, 0.99, 1.02), sunIrr, 2.50, 0.54, 8.0, 24.0, 140.0, 360.0);
+        causticIrradiance +=
+            EvaluateSphereLensCaustic(keyDir, worldPos, normal, urnLens, EmeraldUrnCapsuleRadius,
+                                      float3(0.36, 0.94, 0.64), sunIrr, 2.30, 0.58, 6.0, 22.0, 180.0, 380.0);
+        causticIrradiance +=
+            EvaluateSphereLensCaustic(keyDir, worldPos, normal, eastCrystalLens, AstrolabeCrystalRadius,
+                                      float3(0.98, 0.99, 1.02), sunIrr, 2.15, 0.48, 6.0, 20.0, 120.0, 260.0);
+        causticIrradiance +=
+            EvaluateSphereLensCaustic(keyDir, worldPos, normal, westCrystalLens, AstrolabeCrystalRadius,
+                                      float3(0.36, 0.94, 0.64), sunIrr, 2.15, 0.48, 6.0, 20.0, 120.0, 260.0);
+        causticIrradiance +=
+            EvaluateSphereLensCaustic(keyDir, worldPos, normal, eastPrismLens, ForecourtPrismRadius,
+                                      float3(0.36, 0.94, 0.64), sunIrr, 2.20, 0.50, 6.0, 18.0, 110.0, 240.0);
+        causticIrradiance +=
+            EvaluateSphereLensCaustic(keyDir, worldPos, normal, westPrismLens, ForecourtPrismRadius,
+                                      float3(0.98, 0.99, 1.02), sunIrr, 2.20, 0.50, 6.0, 18.0, 110.0, 240.0);
     }
 
     causticIrradiance += EvaluateCrystalNightCaustics(env, worldPos, normal, nightVis);
@@ -835,7 +884,8 @@ float3 EvaluateGlassCaustics(SceneEnvironment env, float3 worldPos, float3 norma
     return diffuseReflectance * causticIrradiance;
 }
 
-float3 EvaluateCrystalInternalUplight(float3 pos, float3 exitNormal, float3 rayDir, float pathLength, SceneMaterial glassMat, SceneEnvironment env)
+float3 EvaluateCrystalInternalUplight(float3 pos, float3 exitNormal, float3 rayDir, float pathLength,
+                                      SceneMaterial glassMat, SceneEnvironment env)
 {
     if (env.NightLightIntensity <= 0.001)
     {
@@ -910,11 +960,15 @@ float3 ShadeSecondaryHit(GeometryHit hit, float3 rayDir, float hitDistance, Scen
 
     float minSecRough = lerp(0.065, 0.20, saturate(extraConeSpread * 18.0 + hitDistance * 0.00012));
     float secSpecRough = clamp(sqrt(roughness * roughness + extraConeSpread * extraConeSpread), minSecRough, 1.0);
-    float secCoatRough = clamp(sqrt(clearcoatRoughness * clearcoatRoughness + extraConeSpread * extraConeSpread), minSecRough, 1.0);
+    float secCoatRough =
+        clamp(sqrt(clearcoatRoughness * clearcoatRoughness + extraConeSpread * extraConeSpread), minSecRough, 1.0);
 
     float3 keyDir = env.KeyLightDirection;
     float3 shadowOrigin = OffsetRayOrigin(hit.Position, geoNormal, keyDir);
-    float sunVis = (dot(normal, keyDir) > 0.0 && any(env.KeyLightIrradiance > 1e-3) && TraceVisibilityRay(scene, shadowOrigin, keyDir, RayMaxDistance)) ? 1.0 : 0.0;
+    float sunVis = (dot(normal, keyDir) > 0.0 && any(env.KeyLightIrradiance > 1e-3) &&
+                    TraceVisibilityRay(scene, shadowOrigin, keyDir, RayMaxDistance))
+                       ? 1.0
+                       : 0.0;
 
     float areaVis = 0.0;
     if (IsCeilingLightPotentiallyVisible(hit.Position))
@@ -936,13 +990,16 @@ float3 ShadeSecondaryHit(GeometryHit hit, float3 rayDir, float hitDistance, Scen
     if (sunVis > 0.0)
     {
         float sunSpecScale = ComputeRefractiveSunTransmittance(keyDir, hit.Position, env.ElapsedSeconds);
-        sunDirect = EvaluateDirectSunPBR(env, surfaceAlbedo, F0, secSpecRough, metallic, clearcoat, secCoatRough, normal, viewDir, sunSpecScale) * sunVis;
+        sunDirect = EvaluateDirectSunPBR(env, surfaceAlbedo, F0, secSpecRough, metallic, clearcoat, secCoatRough,
+                                         normal, viewDir, sunSpecScale) *
+                    sunVis;
     }
 
     float NdotV = saturate(dot(normal, viewDir));
     float3 F = FresnelSchlick(NdotV, F0);
     float3 envSpec = EvaluateEnvBrdf(F0, roughness, metallic, NdotV);
-    float coatSpec = clearcoat > 0.0 ? EvaluateEnvBrdf(float3(0.04), clearcoatRoughness, 0.0, NdotV).r * clearcoat : 0.0;
+    float coatSpec =
+        clearcoat > 0.0 ? EvaluateEnvBrdf(float3(0.04), clearcoatRoughness, 0.0, NdotV).r * clearcoat : 0.0;
     float3 kd = saturate(1.0 - envSpec) * (1.0 - metallic) * (1.0 - coatSpec);
     float Fc = clearcoat > 0.0 ? (0.04 + 0.96 * pow(1.0 - NdotV, 5.0)) * clearcoat : 0.0;
     bool hasDiffuse = any(kd * surfaceAlbedo > 1e-4);
@@ -955,34 +1012,42 @@ float3 ShadeSecondaryHit(GeometryHit hit, float3 rayDir, float hitDistance, Scen
             ceilingDirect += kd * surfaceAlbedo * EvaluateClippedQuadIrradiance(env, hit.Position, normal) * areaVis;
         }
 
-        ceilingDirect += EvaluateAreaLightSpecular(env, hit.Position, normal, viewDir, secSpecRough, F0) * ((1.0 - Fc) * areaVis);
+        ceilingDirect +=
+            EvaluateAreaLightSpecular(env, hit.Position, normal, viewDir, secSpecRough, F0) * ((1.0 - Fc) * areaVis);
         if (clearcoat > 0.0)
         {
-            ceilingDirect += EvaluateAreaLightSpecular(env, hit.Position, normal, viewDir, secCoatRough, float3(0.04)) * (clearcoat * areaVis);
+            ceilingDirect += EvaluateAreaLightSpecular(env, hit.Position, normal, viewDir, secCoatRough, float3(0.04)) *
+                             (clearcoat * areaVis);
         }
     }
 
     float3 nightDirect = EvaluateNightLightsSecondary(env, hit.Position, normal, kd * surfaceAlbedo);
 
-    float3 ddgiIrr = SampleDDGIIrradiance(hit.Position, normal, viewDir, env, irradianceAtlas, distanceAtlas, probeOffsets, linearSampler);
+    float3 ddgiIrr = SampleDDGIIrradiance(hit.Position, normal, viewDir, env, irradianceAtlas, distanceAtlas,
+                                          probeOffsets, linearSampler);
     float3 indirectDiffuse = hasDiffuse ? kd * surfaceAlbedo * ddgiIrr : 0.0;
-    float3 caustics = hasDiffuse ? EvaluateGlassCaustics(env, hit.Position, normal, sunVis, areaVis, 1.0, kd * surfaceAlbedo) : 0.0;
-    float3 waterSubsurface = isWater ? (1.0 - F) * EvaluateWaterAnalyticalSubsurface(env, hit.Position, viewDir, sunVis, ddgiIrr) : 0.0;
-    float3 emission = EvaluateMaterialEmission(hit.MaterialId, material, env, hit.Position, max(rayFootprint, coneWidth), viewDir);
+    float3 caustics =
+        hasDiffuse ? EvaluateGlassCaustics(env, hit.Position, normal, sunVis, areaVis, 1.0, kd * surfaceAlbedo) : 0.0;
+    float3 waterSubsurface =
+        isWater ? (1.0 - F) * EvaluateWaterAnalyticalSubsurface(env, hit.Position, viewDir, sunVis, ddgiIrr) : 0.0;
+    float3 emission =
+        EvaluateMaterialEmission(hit.MaterialId, material, env, hit.Position, max(rayFootprint, coneWidth), viewDir);
 
     if (hit.MaterialId == WarmAccentStripMaterialId)
     {
         emission *= smoothstep(4.0, 24.0, hitDistance);
     }
 
-    float3 color = max(sunDirect + ceilingDirect + indirectDiffuse + caustics, 0.0) + nightDirect + waterSubsurface + emission;
+    float3 color =
+        max(sunDirect + ceilingDirect + indirectDiffuse + caustics, 0.0) + nightDirect + waterSubsurface + emission;
 
     if (metallic > 0.15 || clearcoat > 0.20 || isWater)
     {
         float3 reflDir = reflect(rayDir, normal);
         float effEnvRough = max(clearcoat > 0.25 ? secCoatRough : secSpecRough, 0.08);
         float3 domReflDir = GetSpecularDominantDirection(normal, reflDir, effEnvRough);
-        float3 envRadiance = BlendExteriorSkyFallback(hit.Position, domReflDir, ddgiIrr, 0.80, env, skyLut, skySampler, effEnvRough);
+        float3 envRadiance =
+            BlendExteriorSkyFallback(hit.Position, domReflDir, ddgiIrr, 0.80, env, skyLut, skySampler, effEnvRough);
 
         float3 baseAlbedo = (metallic > 0.15 || isWater) ? envSpec : 0.0;
         float3 specScale = baseAlbedo * (1.0 - coatSpec) + coatSpec;
@@ -1075,7 +1140,8 @@ void AdvanceThroughGlass(float3 entryPos, float3 frontNormal, float3 incidentDir
         if (insideGlass)
         {
             float3 midPos = 0.5 * (stepOrigin + hit.Position);
-            outAdditive += outThroughput * EvaluateCrystalInternalUplight(midPos, exitNormal, currDir, hDist, hitMat, env);
+            outAdditive +=
+                outThroughput * EvaluateCrystalInternalUplight(midPos, exitNormal, currDir, hDist, hitMat, env);
         }
 
         float nextEta = insideGlass ? max(hitMat.Ior, 1.0) : (1.0 / max(hitMat.Ior, 1.0));
@@ -1085,7 +1151,9 @@ void AdvanceThroughGlass(float3 entryPos, float3 frontNormal, float3 incidentDir
         {
             if (insideGlass && env.NightLightIntensity > 0.001)
             {
-                outAdditive += outThroughput * EvaluateCrystalInternalUplight(hit.Position, exitNormal, currDir, hDist, hitMat, env) * 0.45;
+                outAdditive += outThroughput *
+                               EvaluateCrystalInternalUplight(hit.Position, exitNormal, currDir, hDist, hitMat, env) *
+                               0.45;
             }
 
             currDir = normalize(reflect(currDir, exitNormal));
@@ -1109,8 +1177,10 @@ void AdvanceThroughGlass(float3 entryPos, float3 frontNormal, float3 incidentDir
                     float cosTransmitted = abs(dot(exitNormal, -refractedExit));
                     float internalFresnel = DielectricFresnelSchlick(cosTransmitted, nextEta);
                     float3 intReflDir = reflect(currDir, exitNormal);
-                    float3 intEnv = SampleDDGIIrradiance(hit.Position, intReflDir, -currDir, env, irradianceAtlas, distanceAtlas, probeOffsets, linearSampler);
-                    intEnv = BlendExteriorSkyFallback(hit.Position, intReflDir, intEnv, 1.0, env, skyLut, skySampler, 0.12);
+                    float3 intEnv = SampleDDGIIrradiance(hit.Position, intReflDir, -currDir, env, irradianceAtlas,
+                                                         distanceAtlas, probeOffsets, linearSampler);
+                    intEnv =
+                        BlendExteriorSkyFallback(hit.Position, intReflDir, intEnv, 1.0, env, skyLut, skySampler, 0.12);
                     outAdditive += outThroughput * (internalFresnel * (step == 0 ? 1.0 : 0.55)) * intEnv;
                     outThroughput *= 1.0 - internalFresnel;
                 }

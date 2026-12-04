@@ -91,9 +91,12 @@ float3 SampleDDGICascade(float3 worldPos, float3 normal, float3 viewDir, float3 
     return result * result;
 }
 
-float3 SampleDDGIIrradiance(float3 worldPos, float3 normal, float3 viewDir, SceneEnvironment env, Texture2D<float4> irradianceAtlas, Texture2D<float2> distanceAtlas, Texture2D<float4> probeOffsets, SamplerState linearSampler)
+float3 SampleDDGIIrradiance(float3 worldPos, float3 normal, float3 viewDir, SceneEnvironment env,
+                            Texture2D<float4> irradianceAtlas, Texture2D<float2> distanceAtlas,
+                            Texture2D<float4> probeOffsets, SamplerState linearSampler)
 {
-    bool insideSanctuary = abs(worldPos.x) <= 292.0 && worldPos.y >= -5.0 && worldPos.y <= 562.0 && worldPos.z >= -5.0 && worldPos.z <= 562.0;
+    bool insideSanctuary = abs(worldPos.x) <= 292.0 && worldPos.y >= -5.0 && worldPos.y <= 562.0 &&
+                           worldPos.z >= -5.0 && worldPos.z <= 562.0;
     float2 marginMinXZ = worldPos.xz - DDGICascade0Origin.xz;
     float3 cascade0Max = DDGICascade0Origin + float3(DDGICascade0Counts - 1) * DDGICascade0Spacing;
     float3 marginMax = cascade0Max - worldPos;
@@ -104,7 +107,9 @@ float3 SampleDDGIIrradiance(float3 worldPos, float3 normal, float3 viewDir, Scen
     float conf0 = 0.0;
     if (blend0 > 0.001)
     {
-        irr0 = SampleDDGICascade(worldPos, normal, viewDir, DDGICascade0Origin, DDGICascade0Spacing, DDGICascade0Counts, 0u, DDGICascade0MaxDistance, irradianceAtlas, distanceAtlas, probeOffsets, linearSampler, conf0);
+        irr0 = SampleDDGICascade(worldPos, normal, viewDir, DDGICascade0Origin, DDGICascade0Spacing, DDGICascade0Counts,
+                                 0u, DDGICascade0MaxDistance, irradianceAtlas, distanceAtlas, probeOffsets,
+                                 linearSampler, conf0);
         if ((insideSanctuary && conf0 > 0.02) || (blend0 >= 0.999 && conf0 > 0.05))
         {
             return irr0;

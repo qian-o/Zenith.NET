@@ -39,15 +39,40 @@ struct GIProbeConstants
 
     DescriptorHandle<SamplerState> SkySampler;
 
-    property uint FrameIndex { get { return Config0.x; } }
+    property uint FrameIndex
+    {
+        get {
+            return Config0.x;
+        }
+    }
 
-    property float IrradianceHysteresis { get { return asfloat(Config0.y); } }
+    property float IrradianceHysteresis
+    {
+        get {
+            return asfloat(Config0.y);
+        }
+    }
 
-    property float DistanceHysteresis { get { return asfloat(Config0.z); } }
+    property float DistanceHysteresis
+    {
+        get {
+            return asfloat(Config0.z);
+        }
+    }
 
-    property uint ProbeStride { get { return Config0.w; } }
+    property uint ProbeStride
+    {
+        get {
+            return Config0.w;
+        }
+    }
 
-    property uint ProbePhase { get { return Config1.x; } }
+    property uint ProbePhase
+    {
+        get {
+            return Config1.x;
+        }
+    }
 };
 
 ConstantBuffer<GIProbeConstants> giProbe;
@@ -83,7 +108,8 @@ float3 GetProbeWorldPosition(uint probeIndex)
     return DDGICascade1Origin + float3(x, y, z) * DDGICascade1Spacing;
 }
 
-void ComputeProbeRotationBasis(uint frameIndex, uint probeIndex, out float3 tangent, out float3 bitangent, out float3 axis)
+void ComputeProbeRotationBasis(uint frameIndex, uint probeIndex, out float3 tangent, out float3 bitangent,
+                               out float3 axis)
 {
     uint seed = PCGHash(probeIndex * 1973u + 26699u);
     uint seed2 = PCGHash(seed);
@@ -147,7 +173,8 @@ void UpdateProbesCS(uint3 groupId: SV_GroupID, uint3 localId: SV_GroupThreadID)
 
     float3 probePos = GetProbeWorldPosition(probeIndex) + sharedProbeOffset;
     float3 baseDir = SphericalFibonacciDirection(tid, RayCountPerProbe);
-    float3 rayDir = normalize(sharedBasisTangent * baseDir.x + sharedBasisBitangent * baseDir.y + sharedBasisAxis * baseDir.z);
+    float3 rayDir =
+        normalize(sharedBasisTangent * baseDir.x + sharedBasisBitangent * baseDir.y + sharedBasisAxis * baseDir.z);
     float maxDistance = (probeIndex < DDGICascade0Probes) ? DDGICascade0MaxDistance : DDGICascade1MaxDistance;
 
     uint instanceIndex;
@@ -159,13 +186,15 @@ void UpdateProbesCS(uint3 groupId: SV_GroupID, uint3 localId: SV_GroupThreadID)
     float effectiveDistance = maxDistance;
     float signedHitDist = maxDistance;
 
-    if (!TraceClosestHit(giProbe.Scene, probePos, rayDir, RayMaskOpaque, instanceIndex, primitiveIndex, barycentrics, hitDistance))
+    if (!TraceClosestHit(giProbe.Scene, probePos, rayDir, RayMaskOpaque, instanceIndex, primitiveIndex, barycentrics,
+                         hitDistance))
     {
         rayRadiance = SampleSkyEnvironment(giProbe.SkyLut, giProbe.SkySampler, rayDir, 0.55);
     }
     else
     {
-        GeometryHit hit = ReconstructGeometryHit(instanceIndex, primitiveIndex, barycentrics, giProbe.Vertices, giProbe.Indices, giProbe.Instances);
+        GeometryHit hit = ReconstructGeometryHit(instanceIndex, primitiveIndex, barycentrics, giProbe.Vertices,
+                                                 giProbe.Indices, giProbe.Instances);
         if (dot(hit.GeometricNormal, rayDir) > 0.0)
         {
             InterlockedAdd(sharedBackfaceCount, 1u);
@@ -180,51 +209,67 @@ void UpdateProbesCS(uint3 groupId: SV_GroupID, uint3 localId: SV_GroupThreadID)
             SceneMaterial material = giProbe.Materials[hit.MaterialId];
             float3 albedo = material.Albedo;
             float roughness = max(material.Roughness, MinimumRoughness);
-            EvaluateSecondaryMaterial(material, hit.ObjectPosition, hit.LocalNormal, hitDistance * 0.03, albedo, roughness);
+            EvaluateSecondaryMaterial(material, hit.ObjectPosition, hit.LocalNormal, hitDistance * 0.03, albedo,
+                                      roughness);
 
             float3 hitNormal = dot(hit.Normal, hit.GeometricNormal) < 0.0 ? -hit.Normal : hit.Normal;
             float3 keyDir = giProbe.Environment.KeyLightDirection;
             float3 shadowOrigin = OffsetRayOrigin(hit.Position, hit.GeometricNormal, keyDir);
 
             float sunNdotL = saturate(dot(hitNormal, keyDir));
-            float sunVis = (sunNdotL > 0.0 && any(giProbe.Environment.KeyLightIrradiance > 1e-3) && TraceVisibilityRay(giProbe.Scene, shadowOrigin, keyDir, RayMaxDistance)) ? 1.0 : 0.0;
+            float sunVis = (sunNdotL > 0.0 && any(giProbe.Environment.KeyLightIrradiance > 1e-3) &&
+                            TraceVisibilityRay(giProbe.Scene, shadowOrigin, keyDir, RayMaxDistance))
+                               ? 1.0
+                               : 0.0;
 
             float3 indirect = 0.0;
             if (hasIrradianceHistory)
             {
-                indirect = SampleDDGIIrradiance(hit.Position, hitNormal, -rayDir, giProbe.Environment, giProbe.PreviousIrradianceAtlas, giProbe.PreviousDistanceAtlas, giProbe.PreviousProbeOffsets, giProbe.LinearSampler);
+                indirect = SampleDDGIIrradiance(hit.Position, hitNormal, -rayDir, giProbe.Environment,
+                                                giProbe.PreviousIrradianceAtlas, giProbe.PreviousDistanceAtlas,
+                                                giProbe.PreviousProbeOffsets, giProbe.LinearSampler);
             }
 
             float3 rawRadiance;
             if (hit.MaterialId == WaterMaterialId)
             {
-                float3 waterSub = EvaluateWaterAnalyticalSubsurface(giProbe.Environment, hit.Position, -rayDir, sunVis, indirect);
-                float3 waterRefl = SampleSkyEnvironment(giProbe.SkyLut, giProbe.SkySampler, reflect(rayDir, hitNormal), 0.35) * 0.02;
+                float3 waterSub =
+                    EvaluateWaterAnalyticalSubsurface(giProbe.Environment, hit.Position, -rayDir, sunVis, indirect);
+                float3 waterRefl =
+                    SampleSkyEnvironment(giProbe.SkyLut, giProbe.SkySampler, reflect(rayDir, hitNormal), 0.35) * 0.02;
                 rawRadiance = waterSub + waterRefl;
             }
             else
             {
                 float metallic = saturate(material.Metallic);
                 float3 diffuseAlbedo = albedo * (1.0 - metallic);
-                float3 directSun = sunVis > 0.0 ? diffuseAlbedo * (InvPI * sunNdotL) * giProbe.Environment.KeyLightIrradiance : 0.0;
+                float3 directSun =
+                    sunVis > 0.0 ? diffuseAlbedo * (InvPI * sunNdotL) * giProbe.Environment.KeyLightIrradiance : 0.0;
 
                 float3 directCeiling = 0.0;
                 if (IsCeilingLightPotentiallyVisible(hit.Position))
                 {
                     float3 ceilIrradiance = EvaluateClippedQuadIrradiance(giProbe.Environment, hit.Position, hitNormal);
-                    if (dot(ceilIrradiance, ceilIrradiance) > 1e-6 && TraceCeilingPointVisibility(giProbe.Scene, hit.Position, hit.GeometricNormal, hitNormal, -1.0))
+                    if (dot(ceilIrradiance, ceilIrradiance) > 1e-6 &&
+                        TraceCeilingPointVisibility(giProbe.Scene, hit.Position, hit.GeometricNormal, hitNormal, -1.0))
                     {
                         directCeiling = diffuseAlbedo * ceilIrradiance;
                     }
                 }
 
-                float3 directNight = EvaluateNightLightsSecondary(giProbe.Environment, hit.Position, hitNormal, diffuseAlbedo);
+                float3 directNight =
+                    EvaluateNightLightsSecondary(giProbe.Environment, hit.Position, hitNormal, diffuseAlbedo);
                 float3 bounceGI = diffuseAlbedo * indirect;
-                float3 metalSun = sunVis > 0.0 ? (sunNdotL * InvPI * 0.35) * giProbe.Environment.KeyLightIrradiance : 0.0;
+                float3 metalSun =
+                    sunVis > 0.0 ? (sunNdotL * InvPI * 0.35) * giProbe.Environment.KeyLightIrradiance : 0.0;
                 float3 metalBounce = metallic > 0.05 ? albedo * (metallic * (indirect * 0.42 + metalSun)) : 0.0;
 
-                bool isAnalyticalLight = hit.MaterialId == CeilingLightMaterialId || hit.MaterialId == CrystalUplightMaterialId || hit.MaterialId == CofferLightMaterialId || hit.MaterialId == WarmAccentStripMaterialId;
-                float3 emission = isAnalyticalLight ? 0.0 : EvaluateMaterialEmission(hit.MaterialId, material, giProbe.Environment, hit.Position);
+                bool isAnalyticalLight =
+                    hit.MaterialId == CeilingLightMaterialId || hit.MaterialId == CrystalUplightMaterialId ||
+                    hit.MaterialId == CofferLightMaterialId || hit.MaterialId == WarmAccentStripMaterialId;
+                float3 emission = isAnalyticalLight ? 0.0
+                                                    : EvaluateMaterialEmission(hit.MaterialId, material,
+                                                                               giProbe.Environment, hit.Position);
                 rawRadiance = directSun + directCeiling + directNight + bounceGI + metalBounce + emission;
             }
 
@@ -272,7 +317,8 @@ void UpdateProbesCS(uint3 groupId: SV_GroupID, uint3 localId: SV_GroupThreadID)
         }
         else if (sharedBackfaceCount == 0u && closestFrontIdx >= 0 && closestFrontDist < minClearance)
         {
-            targetOffset = sharedProbeOffset - sharedRayDir[closestFrontIdx] * ((minClearance - closestFrontDist) * 0.35);
+            targetOffset =
+                sharedProbeOffset - sharedRayDir[closestFrontIdx] * ((minClearance - closestFrontDist) * 0.35);
         }
 
         float3 maxOffset = spacing * 0.42;

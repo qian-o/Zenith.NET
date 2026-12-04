@@ -62,61 +62,34 @@ static const uint EnvFlagIsLunarDisk = 1u << 1;
 
 static const uint NightLightCount = 15u;
 
-static const float4 NightLightPosAndRange[NightLightCount] =
-{
-    float4(548.0, 78.0, -364.0, 940.0),
-    float4(-548.0, 78.0, -364.0, 940.0),
-    float4(965.0, 114.0, -116.0, 1020.0),
-    float4(-965.0, 114.0, -116.0, 1020.0),
-    float4(-548.0, 152.0, 425.0, 880.0),
-    float4(548.0, 92.0, 185.0, 860.0),
-    float4(505.0, 563.0, 74.0, 1080.0),
-    float4(505.0, 563.0, 284.0, 1080.0),
-    float4(505.0, 563.0, 494.0, 1080.0),
-    float4(-505.0, 563.0, 74.0, 1080.0),
-    float4(-505.0, 563.0, 284.0, 1080.0),
-    float4(-505.0, 563.0, 494.0, 1080.0),
-    float4(-272.5, 556.5, -1152.0, 1080.0),
-    float4(0.0, 556.5, -1152.0, 1080.0),
+static const float4 NightLightPosAndRange[NightLightCount] = {
+    float4(548.0, 78.0, -364.0, 940.0),     float4(-548.0, 78.0, -364.0, 940.0),
+    float4(965.0, 114.0, -116.0, 1020.0),   float4(-965.0, 114.0, -116.0, 1020.0),
+    float4(-548.0, 152.0, 425.0, 880.0),    float4(548.0, 92.0, 185.0, 860.0),
+    float4(505.0, 563.0, 74.0, 1080.0),     float4(505.0, 563.0, 284.0, 1080.0),
+    float4(505.0, 563.0, 494.0, 1080.0),    float4(-505.0, 563.0, 74.0, 1080.0),
+    float4(-505.0, 563.0, 284.0, 1080.0),   float4(-505.0, 563.0, 494.0, 1080.0),
+    float4(-272.5, 556.5, -1152.0, 1080.0), float4(0.0, 556.5, -1152.0, 1080.0),
     float4(272.5, 556.5, -1152.0, 1080.0)
 };
 
-static const float4 NightLightFluxAndRadius[NightLightCount] =
-{
-    float4(float3(0.32, 1.00, 0.66) * 68000.0, 11.5),
-    float4(float3(1.00, 0.77, 0.44) * 68000.0, 11.5),
-    float4(float3(1.00, 0.76, 0.44) * 74000.0, 6.5),
-    float4(float3(0.32, 1.00, 0.66) * 74000.0, 6.5),
-    float4(float3(0.34, 0.98, 0.64) * 64000.0, 10.0),
-    float4(float3(1.00, 0.66, 0.42) * 58000.0, 5.5),
-    float4(float3(1.00, 0.74, 0.42) * 240000.0, 16.0),
-    float4(float3(1.00, 0.74, 0.42) * 240000.0, 16.0),
-    float4(float3(1.00, 0.74, 0.42) * 240000.0, 16.0),
-    float4(float3(1.00, 0.74, 0.42) * 240000.0, 16.0),
-    float4(float3(1.00, 0.74, 0.42) * 240000.0, 16.0),
-    float4(float3(1.00, 0.74, 0.42) * 240000.0, 16.0),
-    float4(float3(1.00, 0.74, 0.42) * 240000.0, 16.0),
-    float4(float3(1.00, 0.74, 0.42) * 265000.0, 16.0),
+static const float4 NightLightFluxAndRadius[NightLightCount] = {
+    float4(float3(0.32, 1.00, 0.66) * 68000.0, 11.5),  float4(float3(1.00, 0.77, 0.44) * 68000.0, 11.5),
+    float4(float3(1.00, 0.76, 0.44) * 74000.0, 6.5),   float4(float3(0.32, 1.00, 0.66) * 74000.0, 6.5),
+    float4(float3(0.34, 0.98, 0.64) * 64000.0, 10.0),  float4(float3(1.00, 0.66, 0.42) * 58000.0, 5.5),
+    float4(float3(1.00, 0.74, 0.42) * 240000.0, 16.0), float4(float3(1.00, 0.74, 0.42) * 240000.0, 16.0),
+    float4(float3(1.00, 0.74, 0.42) * 240000.0, 16.0), float4(float3(1.00, 0.74, 0.42) * 240000.0, 16.0),
+    float4(float3(1.00, 0.74, 0.42) * 240000.0, 16.0), float4(float3(1.00, 0.74, 0.42) * 240000.0, 16.0),
+    float4(float3(1.00, 0.74, 0.42) * 240000.0, 16.0), float4(float3(1.00, 0.74, 0.42) * 265000.0, 16.0),
     float4(float3(1.00, 0.74, 0.42) * 240000.0, 16.0)
 };
 
-static const float4 NightLightShapeAndTrim[NightLightCount] =
-{
-    float4(0.0, 5200.0, 2.2, 36.0),
-    float4(0.0, 5200.0, 2.2, 36.0),
-    float4(0.0, 5200.0, 2.2, 36.0),
-    float4(0.0, 5200.0, 2.2, 36.0),
-    float4(0.0, 5200.0, 2.2, 36.0),
-    float4(0.0, 5200.0, 2.0, 36.0),
-    float4(1.0, 20000.0, 1.8, 36.0),
-    float4(1.0, 20000.0, 1.8, 36.0),
-    float4(1.0, 20000.0, 1.8, 36.0),
-    float4(1.0, 20000.0, 1.8, 36.0),
-    float4(1.0, 20000.0, 1.8, 36.0),
-    float4(1.0, 20000.0, 1.8, 36.0),
-    float4(1.0, 20000.0, 1.8, 36.0),
-    float4(1.0, 20000.0, 1.8, 36.0),
-    float4(1.0, 20000.0, 1.8, 36.0)
+static const float4 NightLightShapeAndTrim[NightLightCount] = {
+    float4(0.0, 5200.0, 2.2, 36.0),  float4(0.0, 5200.0, 2.2, 36.0),  float4(0.0, 5200.0, 2.2, 36.0),
+    float4(0.0, 5200.0, 2.2, 36.0),  float4(0.0, 5200.0, 2.2, 36.0),  float4(0.0, 5200.0, 2.0, 36.0),
+    float4(1.0, 20000.0, 1.8, 36.0), float4(1.0, 20000.0, 1.8, 36.0), float4(1.0, 20000.0, 1.8, 36.0),
+    float4(1.0, 20000.0, 1.8, 36.0), float4(1.0, 20000.0, 1.8, 36.0), float4(1.0, 20000.0, 1.8, 36.0),
+    float4(1.0, 20000.0, 1.8, 36.0), float4(1.0, 20000.0, 1.8, 36.0), float4(1.0, 20000.0, 1.8, 36.0)
 };
 
 static const uint DDGICascade0Probes = 1920u;
@@ -154,33 +127,103 @@ struct SceneEnvironment
 
     private float4 TimingAndFlags;
 
-    property float3 KeyLightDirection { get { return KeyLightDirectionAndCosRadius.xyz; } }
+    property float3 KeyLightDirection
+    {
+        get {
+            return KeyLightDirectionAndCosRadius.xyz;
+        }
+    }
 
-    property float KeyLightCosRadius { get { return KeyLightDirectionAndCosRadius.w; } }
+    property float KeyLightCosRadius
+    {
+        get {
+            return KeyLightDirectionAndCosRadius.w;
+        }
+    }
 
-    property float3 KeyLightIrradiance { get { return KeyLightIrradianceAndSoftCos.xyz; } }
+    property float3 KeyLightIrradiance
+    {
+        get {
+            return KeyLightIrradianceAndSoftCos.xyz;
+        }
+    }
 
-    property float SoftKeyCosRadius { get { return KeyLightIrradianceAndSoftCos.w; } }
+    property float SoftKeyCosRadius
+    {
+        get {
+            return KeyLightIrradianceAndSoftCos.w;
+        }
+    }
 
-    property float3 SkyZenithColor { get { return SkyZenithAndCloudCoverage.xyz; } }
+    property float3 SkyZenithColor
+    {
+        get {
+            return SkyZenithAndCloudCoverage.xyz;
+        }
+    }
 
-    property float CloudCoverage { get { return SkyZenithAndCloudCoverage.w; } }
+    property float CloudCoverage
+    {
+        get {
+            return SkyZenithAndCloudCoverage.w;
+        }
+    }
 
-    property float3 SkyHorizonColor { get { return SkyHorizonAndStarIntensity.xyz; } }
+    property float3 SkyHorizonColor
+    {
+        get {
+            return SkyHorizonAndStarIntensity.xyz;
+        }
+    }
 
-    property float StarIntensity { get { return SkyHorizonAndStarIntensity.w; } }
+    property float StarIntensity
+    {
+        get {
+            return SkyHorizonAndStarIntensity.w;
+        }
+    }
 
-    property float3 CeilingLightRadiance { get { return CeilingRadianceAndNightIntensity.xyz; } }
+    property float3 CeilingLightRadiance
+    {
+        get {
+            return CeilingRadianceAndNightIntensity.xyz;
+        }
+    }
 
-    property float NightLightIntensity { get { return CeilingRadianceAndNightIntensity.w; } }
+    property float NightLightIntensity
+    {
+        get {
+            return CeilingRadianceAndNightIntensity.w;
+        }
+    }
 
-    property float ElapsedSeconds { get { return TimingAndFlags.x; } }
+    property float ElapsedSeconds
+    {
+        get {
+            return TimingAndFlags.x;
+        }
+    }
 
-    property float SunAtmosphereFactor { get { return TimingAndFlags.y; } }
+    property float SunAtmosphereFactor
+    {
+        get {
+            return TimingAndFlags.y;
+        }
+    }
 
-    property bool IsPaused { get { return (asuint(TimingAndFlags.w) & EnvFlagIsPaused) != 0u; } }
+    property bool IsPaused
+    {
+        get {
+            return (asuint(TimingAndFlags.w) & EnvFlagIsPaused) != 0u;
+        }
+    }
 
-    property bool IsLunarDisk { get { return (asuint(TimingAndFlags.w) & EnvFlagIsLunarDisk) != 0u; } }
+    property bool IsLunarDisk
+    {
+        get {
+            return (asuint(TimingAndFlags.w) & EnvFlagIsLunarDisk) != 0u;
+        }
+    }
 };
 
 struct SceneVertex

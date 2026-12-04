@@ -52,31 +52,96 @@ struct ShadowConstants
 
     DescriptorHandle<WTexture2D<float4>> FilterOutput;
 
-    property float3 CameraPosition { get { return CameraPositionAndFrame.xyz; } }
+    property float3 CameraPosition
+    {
+        get {
+            return CameraPositionAndFrame.xyz;
+        }
+    }
 
-    property uint FrameIndex { get { return asuint(CameraPositionAndFrame.w); } }
+    property uint FrameIndex
+    {
+        get {
+            return asuint(CameraPositionAndFrame.w);
+        }
+    }
 
-    property float3 PreviousCameraPosition { get { return PreviousCameraPositionAndPadding.xyz; } }
+    property float3 PreviousCameraPosition
+    {
+        get {
+            return PreviousCameraPositionAndPadding.xyz;
+        }
+    }
 
-    property float3 CameraRayTopLeft { get { return RayTopLeftAndNight.xyz; } }
+    property float3 CameraRayTopLeft
+    {
+        get {
+            return RayTopLeftAndNight.xyz;
+        }
+    }
 
-    property float NightLightIntensity { get { return RayTopLeftAndNight.w; } }
+    property float NightLightIntensity
+    {
+        get {
+            return RayTopLeftAndNight.w;
+        }
+    }
 
-    property float3 CameraRayStepX { get { return RayStepXAndSoftCos.xyz; } }
+    property float3 CameraRayStepX
+    {
+        get {
+            return RayStepXAndSoftCos.xyz;
+        }
+    }
 
-    property float SoftKeyCosRadius { get { return RayStepXAndSoftCos.w; } }
+    property float SoftKeyCosRadius
+    {
+        get {
+            return RayStepXAndSoftCos.w;
+        }
+    }
 
-    property float3 CameraRayStepY { get { return RayStepYAndReset.xyz; } }
+    property float3 CameraRayStepY
+    {
+        get {
+            return RayStepYAndReset.xyz;
+        }
+    }
 
-    property uint Reset { get { return asuint(RayStepYAndReset.w); } }
+    property uint Reset
+    {
+        get {
+            return asuint(RayStepYAndReset.w);
+        }
+    }
 
-    property uint Width { get { return asuint(SizeAndJitterDelta.x); } }
+    property uint Width
+    {
+        get {
+            return asuint(SizeAndJitterDelta.x);
+        }
+    }
 
-    property uint Height { get { return asuint(SizeAndJitterDelta.y); } }
+    property uint Height
+    {
+        get {
+            return asuint(SizeAndJitterDelta.y);
+        }
+    }
 
-    property float2 JitterDelta { get { return SizeAndJitterDelta.zw; } }
+    property float2 JitterDelta
+    {
+        get {
+            return SizeAndJitterDelta.zw;
+        }
+    }
 
-    property float3 KeyLightDirection { get { return KeyLightDirectionAndPadding.xyz; } }
+    property float3 KeyLightDirection
+    {
+        get {
+            return KeyLightDirectionAndPadding.xyz;
+        }
+    }
 };
 
 ConstantBuffer<ShadowConstants> shadow;
@@ -163,7 +228,8 @@ float3 SampleConeDirection(float3 axis, float cosRadius, float u, float v)
     return normalize(axis * cosTheta + (tangent * cos(phi) + bitangent * sin(phi)) * sinTheta);
 }
 
-float TraceWaterFloorSunVis(float3 worldPos, float3 normal, float3 viewDir, float3 keyDir, float u, float v, float uRange)
+float TraceWaterFloorSunVis(float3 worldPos, float3 normal, float3 viewDir, float3 keyDir, float u, float v,
+                            float uRange)
 {
     if (keyDir.y <= 0.02)
     {
@@ -177,7 +243,8 @@ float TraceWaterFloorSunVis(float3 worldPos, float3 normal, float3 viewDir, floa
     float3 cavityPos;
     float3 cavityNormal;
     bool hitPier;
-    IntersectPoolBasin(worldPos, normal, viewDir, -0.05, refrDir, minXZ, maxXZ, tCavity, cavityPos, cavityNormal, hitPier);
+    IntersectPoolBasin(worldPos, normal, viewDir, -0.05, refrDir, minXZ, maxXZ, tCavity, cavityPos, cavityNormal,
+                       hitPier);
 
     float3 waterSunDir = SampleConeDirection(keyDir, shadow.SoftKeyCosRadius, frac(u + 0.29), frac(v + 0.73));
     if (dot(cavityNormal, waterSunDir) <= 0.0)
@@ -187,17 +254,23 @@ float TraceWaterFloorSunVis(float3 worldPos, float3 normal, float3 viewDir, floa
 
     float rippleR = 2.2 * sqrt(uRange);
     float ripplePhi = TwoPI * frac(u + v);
-    float3 jitteredCavityPos = cavityPos + float3(cos(ripplePhi) * rippleR, 0.0, sin(ripplePhi) * rippleR) * abs(cavityNormal.y);
+    float3 jitteredCavityPos =
+        cavityPos + float3(cos(ripplePhi) * rippleR, 0.0, sin(ripplePhi) * rippleR) * abs(cavityNormal.y);
     float3 entryPos = ComputePoolSunEntry(jitteredCavityPos, normal, waterSunDir);
-    if (entryPos.x <= minXZ.x || entryPos.x >= maxXZ.x || entryPos.z <= minXZ.y || entryPos.z >= maxXZ.y || IsOccludedByOuterPoolPier(jitteredCavityPos, entryPos))
+    if (entryPos.x <= minXZ.x || entryPos.x >= maxXZ.x || entryPos.z <= minXZ.y || entryPos.z >= maxXZ.y ||
+        IsOccludedByOuterPoolPier(jitteredCavityPos, entryPos))
     {
         return 0.0;
     }
 
-    return TraceVisibilityRay(shadow.Scene, float3(entryPos.x, WaterSurfaceY + 0.08, entryPos.z), waterSunDir, RayMaxDistance) ? 1.0 : 0.0;
+    return TraceVisibilityRay(shadow.Scene, float3(entryPos.x, WaterSurfaceY + 0.08, entryPos.z), waterSunDir,
+                              RayMaxDistance)
+               ? 1.0
+               : 0.0;
 }
 
-void ApplyNeighborhoodShockClamp(float meanVal, float devMargin, float clampedVal, float shockScale, float blendStrength, float maxShockHist, inout float prevVal, inout float histLen)
+void ApplyNeighborhoodShockClamp(float meanVal, float devMargin, float clampedVal, float shockScale,
+                                 float blendStrength, float maxShockHist, inout float prevVal, inout float histLen)
 {
     float dev = abs(prevVal - meanVal) - devMargin;
     if (dev > 0.0)
@@ -265,7 +338,9 @@ void TraceShadowCS(uint3 groupId: SV_GroupID, uint3 localId: SV_GroupThreadID)
             if (dot(normal, keyDir) > 0.0)
             {
                 float3 sunDir = SampleConeDirection(keyDir, shadow.SoftKeyCosRadius, u, v);
-                sunVis = TraceVisibilityRay(shadow.Scene, shadowOrigin + keyDir * (bias * 0.35), sunDir, RayMaxDistance) ? 1.0 : 0.0;
+                sunVis = TraceVisibilityRay(shadow.Scene, shadowOrigin + keyDir * (bias * 0.35), sunDir, RayMaxDistance)
+                             ? 1.0
+                             : 0.0;
             }
 
             float areaVis = 0.0;
@@ -286,7 +361,10 @@ void TraceShadowCS(uint3 groupId: SV_GroupID, uint3 localId: SV_GroupThreadID)
                 float3 dirToLight = toLight / max(dist, 1e-4);
                 if (dot(normal, dirToLight) > -0.15)
                 {
-                    areaVis = TraceVisibilityRay(shadow.Scene, shadowOrigin, dirToLight, dist - (belowCoffer ? 1.5 : 0.15)) ? 1.0 : 0.0;
+                    areaVis =
+                        TraceVisibilityRay(shadow.Scene, shadowOrigin, dirToLight, dist - (belowCoffer ? 1.5 : 0.15))
+                            ? 1.0
+                            : 0.0;
                 }
             }
 
@@ -304,7 +382,8 @@ void TraceShadowCS(uint3 groupId: SV_GroupID, uint3 localId: SV_GroupThreadID)
                     float3 L;
                     float dist;
                     float att = ComputeNightLightAttenuation(i, worldPos, L, dist);
-                    float s = att > 0.0 ? att * Luminance(NightLightFluxAndRadius[i].xyz) * saturate(dot(normal, L)) : 0.0;
+                    float s =
+                        att > 0.0 ? att * Luminance(NightLightFluxAndRadius[i].xyz) * saturate(dot(normal, L)) : 0.0;
                     if (s > 0.0)
                     {
                         totalScore += s;
@@ -365,7 +444,8 @@ void TraceShadowCS(uint3 groupId: SV_GroupID, uint3 localId: SV_GroupThreadID)
             float weightSum = 0.0;
             float weightSqSum = 0.0;
             float expectedPrevDepth;
-            float depthThreshold = ComputeTemporalDepthThreshold(worldPos, shadow.PreviousCameraPosition, normal, viewDir, movingDynamic, expectedPrevDepth);
+            float depthThreshold = ComputeTemporalDepthThreshold(worldPos, shadow.PreviousCameraPosition, normal,
+                                                                 viewDir, movingDynamic, expectedPrevDepth);
 
             for (int dy = 0; dy <= 1; dy++)
             {
@@ -375,9 +455,11 @@ void TraceShadowCS(uint3 groupId: SV_GroupID, uint3 localId: SV_GroupThreadID)
                     float rawPrevD = shadow.PreviousLinearDepth.Load(int3(p, 0));
                     float prevD = abs(rawPrevD);
                     bool prevDyn = rawPrevD < 0.0;
-                    if (prevD < SkyLinearDepthThreshold && prevDyn == movingDynamic && abs(prevD - expectedPrevDepth) < depthThreshold)
+                    if (prevD < SkyLinearDepthThreshold && prevDyn == movingDynamic &&
+                        abs(prevD - expectedPrevDepth) < depthThreshold)
                     {
-                        float bilinear = (dx == 0 ? 1.0 - fracCoord.x : fracCoord.x) * (dy == 0 ? 1.0 - fracCoord.y : fracCoord.y);
+                        float bilinear =
+                            (dx == 0 ? 1.0 - fracCoord.x : fracCoord.x) * (dy == 0 ? 1.0 - fracCoord.y : fracCoord.y);
                         sumHist += shadow.PreviousHistory.Load(int3(p, 0)) * bilinear;
                         sumHistLen += shadow.PreviousHistoryLength.Load(int3(p, 0)) * bilinear;
                         weightSum += bilinear;
@@ -392,7 +474,8 @@ void TraceShadowCS(uint3 groupId: SV_GroupID, uint3 localId: SV_GroupThreadID)
                 float2 prevHistLen = sumHistLen / weightSum;
                 float pixelSpeed = length(mvPixels);
                 float normWeightSq = weightSqSum / (weightSum * weightSum);
-                float subpixelBalance = lerp(1.0, lerp(0.55, 1.0, saturate((normWeightSq - 0.25) / 0.75)), saturate(pixelSpeed * 1.5));
+                float subpixelBalance =
+                    lerp(1.0, lerp(0.55, 1.0, saturate((normWeightSq - 0.25) / 0.75)), saturate(pixelSpeed * 1.5));
                 float maxHist = movingDynamic ? 6.0 : lerp(32.0, 10.0, saturate(pixelSpeed * 0.22)) * subpixelBalance;
                 geoHistoryLen = min(prevHistLen.x + 1.0, maxHist);
 
@@ -437,19 +520,22 @@ void TraceShadowCS(uint3 groupId: SV_GroupID, uint3 localId: SV_GroupThreadID)
                 lightHistoryLen = resetLight ? 1.0 : min(prevHistLen.y + 1.0, maxHist);
                 if (!resetLight && hasNeighborhood)
                 {
-                    ApplyNeighborhoodShockClamp(meanSig.x, devMargin.x, clampedPrev.x, 3.0, 0.72, 12.0, prevHist.r, lightHistoryLen);
+                    ApplyNeighborhoodShockClamp(meanSig.x, devMargin.x, clampedPrev.x, 3.0, 0.72, 12.0, prevHist.r,
+                                                lightHistoryLen);
                 }
 
                 float areaHistoryLen = isWater ? min(lightHistoryLen, 5.0) : geoHistoryLen;
                 if (hasNeighborhood && !(isWater && resetLight))
                 {
-                    ApplyNeighborhoodShockClamp(meanSig.y, devMargin.y, clampedPrev.y, 3.2, 0.78, 10.0, prevHist.g, areaHistoryLen);
+                    ApplyNeighborhoodShockClamp(meanSig.y, devMargin.y, clampedPrev.y, 3.2, 0.78, 10.0, prevHist.g,
+                                                areaHistoryLen);
                 }
 
                 float nightHistoryLen = lightHistoryLen;
                 if (!resetLight && hasNeighborhood)
                 {
-                    ApplyNeighborhoodShockClamp(meanSig.z, devMargin.z, clampedPrev.z, 3.0, 0.72, 12.0, prevHist.a, nightHistoryLen);
+                    ApplyNeighborhoodShockClamp(meanSig.z, devMargin.z, clampedPrev.z, 3.0, 0.72, 12.0, prevHist.a,
+                                                nightHistoryLen);
                 }
 
                 accumSignal.r = resetLight ? currentSignal.r : lerp(prevHist.r, currentSignal.r, 1.0 / lightHistoryLen);
@@ -465,7 +551,11 @@ void TraceShadowCS(uint3 groupId: SV_GroupID, uint3 localId: SV_GroupThreadID)
     shadow.CurrentHistoryLength.Store(pixel, float2(geoHistoryLen, lightHistoryLen));
 }
 
-void AccumulateShadowFilterTap(int2 sSp, float4 sND, float4 sVal, float cDepth, float3 cNormal, float cNdotR, bool isCenterWater, float geoHist, float lightHist, float geoDepthScale, float lightDepthScale, float wKernel, float wideGeo, float wideLight, inout float sumArea, inout float sumWeightArea, inout float sumAo, inout float sumWeightAo, inout float2 sumLight, inout float sumWeightLight)
+void AccumulateShadowFilterTap(int2 sSp, float4 sND, float4 sVal, float cDepth, float3 cNormal, float cNdotR,
+                               bool isCenterWater, float geoHist, float lightHist, float geoDepthScale,
+                               float lightDepthScale, float wKernel, float wideGeo, float wideLight,
+                               inout float sumArea, inout float sumWeightArea, inout float sumAo,
+                               inout float sumWeightAo, inout float2 sumLight, inout float sumWeightLight)
 {
     float sDepth = abs(sND.w);
     if (sDepth >= SkyLinearDepthThreshold || (sND.w < 0.0) != isCenterWater)
@@ -473,7 +563,8 @@ void AccumulateShadowFilterTap(int2 sSp, float4 sND, float4 sVal, float cDepth, 
         return;
     }
 
-    float geomDiff = ComputeLinearTangentDepthDiff(sSp, sDepth, cDepth, cNormal, cNdotR, shadow.CameraRayTopLeft, shadow.CameraRayStepX, shadow.CameraRayStepY);
+    float geomDiff = ComputeLinearTangentDepthDiff(sSp, sDepth, cDepth, cNormal, cNdotR, shadow.CameraRayTopLeft,
+                                                   shadow.CameraRayStepX, shadow.CameraRayStepY);
     float nd = saturate(dot(cNormal, sND.xyz));
     float nd2 = nd * nd;
     float nd4 = nd2 * nd2;
@@ -487,7 +578,8 @@ void AccumulateShadowFilterTap(int2 sSp, float4 sND, float4 sVal, float cDepth, 
         sumWeightAo += wGeo;
     }
 
-    float wLight = wKernel * exp(-geomDiff / lightDepthScale) * (lightHist < 6.0 ? (nd4 * nd2) : (nd16 * nd16)) * wideLight;
+    float wLight =
+        wKernel * exp(-geomDiff / lightDepthScale) * (lightHist < 6.0 ? (nd4 * nd2) : (nd16 * nd16)) * wideLight;
     if (wLight > 1e-4)
     {
         sumLight += sVal.ra * wLight;
@@ -587,7 +679,8 @@ void FilterShadowCS(uint3 groupId: SV_GroupID, uint3 localId: SV_GroupThreadID)
         bool isCenterWater = cND.w < 0.0;
         float3 cNormal = cND.xyz;
         int2 cSp = clamp(tileOrigin + c, int2(0, 0), maxPixel);
-        float3 cRayDir = EvaluatePixelRayDirection(float2(cSp), shadow.CameraRayTopLeft, shadow.CameraRayStepX, shadow.CameraRayStepY);
+        float3 cRayDir = EvaluatePixelRayDirection(float2(cSp), shadow.CameraRayTopLeft, shadow.CameraRayStepX,
+                                                   shadow.CameraRayStepY);
         float cNdotR = dot(cNormal, cRayDir);
 
         float baseScale = 1.4 + cDepth * 0.0096;
@@ -613,12 +706,16 @@ void FilterShadowCS(uint3 groupId: SV_GroupID, uint3 localId: SV_GroupThreadID)
                 int2 sLocal = c + int2(dx, dy) * 3;
                 int2 sSp = clamp(tileOrigin + sLocal, int2(0, 0), maxPixel);
                 float wKernel = Kernel[abs(dx)] * Kernel[abs(dy)];
-                AccumulateShadowFilterTap(sSp, sharedShadowNormalDepth[sLocal.y][sLocal.x], sharedShadowVal[sLocal.y][sLocal.x], cDepth, cNormal, cNdotR, isCenterWater, geoHist, lightHist, geoDepthScale, lightDepthScale, wKernel, wideGeo, wideLight, sumArea, sumWeightArea, sumAo, sumWeightAo, sumLight, sumWeightLight);
+                AccumulateShadowFilterTap(
+                    sSp, sharedShadowNormalDepth[sLocal.y][sLocal.x], sharedShadowVal[sLocal.y][sLocal.x], cDepth,
+                    cNormal, cNdotR, isCenterWater, geoHist, lightHist, geoDepthScale, lightDepthScale, wKernel,
+                    wideGeo, wideLight, sumArea, sumWeightArea, sumAo, sumWeightAo, sumLight, sumWeightLight);
             }
         }
 
         float2 outLight = sumLight / sumWeightLight;
-        sharedShadowInterm[inter.y][inter.x] = float4(outLight.x, sumArea / sumWeightArea, sumAo / sumWeightAo, outLight.y);
+        sharedShadowInterm[inter.y][inter.x] =
+            float4(outLight.x, sumArea / sumWeightArea, sumAo / sumWeightAo, outLight.y);
     }
 
     GroupMemoryBarrierWithGroupSync();
@@ -644,7 +741,8 @@ void FilterShadowCS(uint3 groupId: SV_GroupID, uint3 localId: SV_GroupThreadID)
     float lightHist = histLens.y;
     bool isCenterWater = cND.w < 0.0;
     float3 cNormal = cND.xyz;
-    float3 cRayDir = EvaluatePixelRayDirection(float2(pixel), shadow.CameraRayTopLeft, shadow.CameraRayStepX, shadow.CameraRayStepY);
+    float3 cRayDir =
+        EvaluatePixelRayDirection(float2(pixel), shadow.CameraRayTopLeft, shadow.CameraRayStepX, shadow.CameraRayStepY);
     float cNdotR = dot(cNormal, cRayDir);
 
     float baseScale = 1.4 + centerDepth * 0.0032;
@@ -670,10 +768,14 @@ void FilterShadowCS(uint3 groupId: SV_GroupID, uint3 localId: SV_GroupThreadID)
             int2 sTile = tileC + int2(dx, dy);
             int2 sSp = clamp(tileOrigin + sTile, int2(0, 0), maxPixel);
             float wKernel = Kernel[abs(dx)] * Kernel[abs(dy)];
-            AccumulateShadowFilterTap(sSp, sharedShadowNormalDepth[sTile.y][sTile.x], sharedShadowInterm[interC.y + dy][interC.x + dx], centerDepth, cNormal, cNdotR, isCenterWater, geoHist, lightHist, geoDepthScale, lightDepthScale, wKernel, 1.0, 1.0, sumArea, sumWeightArea, sumAo, sumWeightAo, sumLight, sumWeightLight);
+            AccumulateShadowFilterTap(sSp, sharedShadowNormalDepth[sTile.y][sTile.x],
+                                      sharedShadowInterm[interC.y + dy][interC.x + dx], centerDepth, cNormal, cNdotR,
+                                      isCenterWater, geoHist, lightHist, geoDepthScale, lightDepthScale, wKernel, 1.0,
+                                      1.0, sumArea, sumWeightArea, sumAo, sumWeightAo, sumLight, sumWeightLight);
         }
     }
 
     float2 outLight = sumLight / sumWeightLight;
-    shadow.FilterOutput.Store(pixel, saturate(float4(outLight.x, sumArea / sumWeightArea, sumAo / sumWeightAo, outLight.y)));
+    shadow.FilterOutput.Store(pixel,
+                              saturate(float4(outLight.x, sumArea / sumWeightArea, sumAo / sumWeightAo, outLight.y)));
 }

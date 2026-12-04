@@ -26,7 +26,8 @@ float3 EvaluateSkyAmbient(float3 direction, SceneEnvironment env)
         float duskWeight = sin(saturate((env.SunAtmosphereFactor - 0.02) / 0.83) * PI);
         float venusBand = exp(-pow((direction.y - 0.11) / 0.14, 2.0)) * (0.45 + 0.55 * antiSun);
         gradient += float3(0.24, 0.10, 0.28) * (venusBand * duskWeight * 0.45);
-        gradient += env.KeyLightIrradiance * (pow(saturate(dot(dirXZ, keyXZ)), 2.5) * exp(-abs(direction.y) * 5.5) * 0.11);
+        gradient +=
+            env.KeyLightIrradiance * (pow(saturate(dot(dirXZ, keyXZ)), 2.5) * exp(-abs(direction.y) * 5.5) * 0.11);
     }
 
     float3 rawDelta = direction - keyDir;
@@ -84,7 +85,8 @@ float DistributionGGXAniso(float NdotH, float TdotH, float BdotH, float ax, floa
     return a2 * w2 * w2 * InvPI;
 }
 
-float3 EvaluateStarLayer(float3 dir, float gridScale, float densityThreshold, float intensityScale, float elapsedSeconds, bool isLutBake)
+float3 EvaluateStarLayer(float3 dir, float gridScale, float densityThreshold, float intensityScale,
+                         float elapsedSeconds, bool isLutBake)
 {
     float3 absD = abs(dir);
     uint faceId = 0u;
@@ -134,17 +136,11 @@ float3 EvaluateStarLayer(float3 dir, float gridScale, float densityThreshold, fl
     return starColor * (falloff * (0.20 + 2.40 * mag) * twinkle * intensityScale);
 }
 
-void EvaluateOceanWaveField(float2 seaXZ, float elapsedSeconds, float footprint, out float2 slope, out float crestHeight, out float3 unresolvedSlopeCov)
+void EvaluateOceanWaveField(float2 seaXZ, float elapsedSeconds, float footprint, out float2 slope,
+                            out float crestHeight, out float3 unresolvedSlopeCov)
 {
-    static const float2 SwellDirs[6] =
-    {
-        float2(0.3420, 0.9397),
-        float2(-0.8192, 0.5736),
-        float2(0.8660, 0.5000),
-        float2(-0.4226, 0.9063),
-        float2(0.6428, 0.7660),
-        float2(-0.9397, 0.3420)
-    };
+    static const float2 SwellDirs[6] = { float2(0.3420, 0.9397),  float2(-0.8192, 0.5736), float2(0.8660, 0.5000),
+                                         float2(-0.4226, 0.9063), float2(0.6428, 0.7660),  float2(-0.9397, 0.3420) };
 
     static const float SwellK[6] = { 0.0024, 0.0050, 0.0105, 0.0220, 0.0460, 0.0960 };
     static const float SwellAmp[6] = { 0.046, 0.044, 0.041, 0.036, 0.030, 0.023 };
@@ -183,7 +179,9 @@ void EvaluateOceanWaveField(float2 seaXZ, float elapsedSeconds, float footprint,
     float chopFadeA = 1.0 / (1.0 + (chopKA * footprint) * (chopKA * footprint));
     if (chopFadeA > 0.01)
     {
-        slope += SampleRotatedNoiseGrad2D(seaXZ, float2(0.8660, 0.5000), chopKA, float2(elapsedSeconds * 0.26, -elapsedSeconds * 0.20)) * (0.040 * chopFadeA);
+        slope += SampleRotatedNoiseGrad2D(seaXZ, float2(0.8660, 0.5000), chopKA,
+                                          float2(elapsedSeconds * 0.26, -elapsedSeconds * 0.20)) *
+                 (0.040 * chopFadeA);
     }
 
     unresolvedSlopeCov.xy += (0.5 * 0.040 * 0.040) * (1.0 - chopFadeA * chopFadeA);
@@ -192,7 +190,9 @@ void EvaluateOceanWaveField(float2 seaXZ, float elapsedSeconds, float footprint,
     float chopFadeB = 1.0 / (1.0 + (chopKB * footprint) * (chopKB * footprint));
     if (chopFadeB > 0.01)
     {
-        slope += SampleRotatedNoiseGrad2D(seaXZ, float2(0.2588, 0.9659), chopKB, float2(-elapsedSeconds * 0.34, elapsedSeconds * 0.29) + float2(11.3, -7.7)) * (0.028 * chopFadeB);
+        slope += SampleRotatedNoiseGrad2D(seaXZ, float2(0.2588, 0.9659), chopKB,
+                                          float2(-elapsedSeconds * 0.34, elapsedSeconds * 0.29) + float2(11.3, -7.7)) *
+                 (0.028 * chopFadeB);
     }
 
     unresolvedSlopeCov.xy += (0.5 * 0.028 * 0.028) * (1.0 - chopFadeB * chopFadeB);
@@ -218,7 +218,8 @@ float3 EvaluateSky(float3 direction, SceneEnvironment env, float3 cameraForward,
         {
             float3 projForward = cameraForward - keyDir * rawCosPsi;
             float cosPsi = clamp(rawCosPsi, 0.45, 1.0);
-            float stretchFactor = rawCosPsi >= 0.45 ? 1.0 / (cosPsi * (1.0 + cosPsi)) : (1.0 / cosPsi - 1.0) / max(1.0 - rawCosPsi * rawCosPsi, 1e-4);
+            float stretchFactor = rawCosPsi >= 0.45 ? 1.0 / (cosPsi * (1.0 + cosPsi))
+                                                    : (1.0 / cosPsi - 1.0) / max(1.0 - rawCosPsi * rawCosPsi, 1e-4);
             tangentDelta += projForward * (dot(tangentDelta, projForward) * stretchFactor);
             tangentDelta *= pow(cosPsi, -0.65);
         }
@@ -243,14 +244,17 @@ float3 EvaluateSky(float3 direction, SceneEnvironment env, float3 cameraForward,
             float3 galDir = float3(dot(direction, galU), dot(direction, galV), galacticY);
             float band = exp(-galacticY * galacticY * 14.0);
             float neb = FbmNoise3D(galDir * float3(3.6, 3.6, 7.5) + float3(1.7, -2.3, 0.9)) / 0.875;
-            float rift = smoothstep(0.42, 0.72, FbmNoise3D(galDir * float3(7.4, 7.4, 14.0) + float3(-4.1, 3.3, 2.6)) / 0.875);
-            gradient += band * neb * (1.0 - 0.55 * rift) * float3(0.034, 0.048, 0.092) * (env.StarIntensity * horizonVis);
+            float rift =
+                smoothstep(0.42, 0.72, FbmNoise3D(galDir * float3(7.4, 7.4, 14.0) + float3(-4.1, 3.3, 2.6)) / 0.875);
+            gradient +=
+                band * neb * (1.0 - 0.55 * rift) * float3(0.034, 0.048, 0.092) * (env.StarIntensity * horizonVis);
         }
 
         float effectiveStarVis = starQuality * smoothstep(0.95, 2.6, rNorm);
         if (effectiveStarVis > 0.001)
         {
-            float3 stars = EvaluateStarLayer(direction, 138.0, 0.945, 1.35, env.ElapsedSeconds, isLutBake) + EvaluateStarLayer(direction, 275.0, 0.920, 0.65, env.ElapsedSeconds + 13.7, isLutBake);
+            float3 stars = EvaluateStarLayer(direction, 138.0, 0.945, 1.35, env.ElapsedSeconds, isLutBake) +
+                           EvaluateStarLayer(direction, 275.0, 0.920, 0.65, env.ElapsedSeconds + 13.7, isLutBake);
             gradient += stars * (env.StarIntensity * horizonVis * effectiveStarVis);
         }
     }
@@ -318,7 +322,8 @@ float3 EvaluateSky(float3 direction, SceneEnvironment env, float3 cameraForward,
         float cloudField = n1 * 0.68 + n2 * 0.32;
         float threshold = lerp(0.58, 0.30, env.CloudCoverage);
         float cumulus = smoothstep(threshold, threshold + 0.24, cloudField);
-        float cirrus = smoothstep(0.56, 0.84, FbmNoise2D(float2(cloudUV.x * 0.26 + env.ElapsedSeconds * 0.004, cloudUV.y * 0.95)) / 0.875);
+        float cirrus = smoothstep(
+            0.56, 0.84, FbmNoise2D(float2(cloudUV.x * 0.26 + env.ElapsedSeconds * 0.004, cloudUV.y * 0.95)) / 0.875);
         float horizFade = smoothstep(0.018, 0.085, direction.y);
         float cloudAlpha = saturate((cumulus * 0.86 + cirrus * 0.28) * horizFade * (env.IsLunarDisk ? 0.42 : 0.88));
 
@@ -333,19 +338,24 @@ float3 EvaluateSky(float3 direction, SceneEnvironment env, float3 cameraForward,
             float3 cloudLit;
             if (env.IsLunarDisk)
             {
-                cloudLit = lerp(float3(0.014, 0.022, 0.044), float3(0.062, 0.092, 0.155), cloudTop) + float3(0.11, 0.16, 0.28) * silver + float3(0.20, 0.30, 0.52) * nearDiskScatter;
+                cloudLit = lerp(float3(0.014, 0.022, 0.044), float3(0.062, 0.092, 0.155), cloudTop) +
+                           float3(0.11, 0.16, 0.28) * silver + float3(0.20, 0.30, 0.52) * nearDiskScatter;
             }
             else if (env.SunAtmosphereFactor > 0.7)
             {
                 float3 cloudBase = float3(1.12, 1.12, 1.10);
                 float3 cloudShadow = float3(0.16, 0.28, 0.52);
-                cloudLit = lerp(cloudShadow, cloudBase + env.KeyLightIrradiance * (0.05 + 0.12 * silver), cloudTop) + env.KeyLightIrradiance * (0.28 * nearDiskScatter);
+                cloudLit = lerp(cloudShadow, cloudBase + env.KeyLightIrradiance * (0.05 + 0.12 * silver), cloudTop) +
+                           env.KeyLightIrradiance * (0.28 * nearDiskScatter);
             }
             else
             {
-                float3 cloudBase = lerp(env.SkyHorizonColor * 0.75, float3(1.15, 1.12, 1.08), env.SunAtmosphereFactor * 0.72 + 0.24);
-                float3 cloudShadow = lerp(env.SkyZenithColor * 0.72 + float3(0.10, 0.15, 0.24), env.SkyHorizonColor * 0.52, 0.40);
-                cloudLit = lerp(cloudShadow, cloudBase + env.KeyLightIrradiance * (0.12 + 0.20 * silver), cloudTop) + env.KeyLightIrradiance * (0.36 * nearDiskScatter);
+                float3 cloudBase =
+                    lerp(env.SkyHorizonColor * 0.75, float3(1.15, 1.12, 1.08), env.SunAtmosphereFactor * 0.72 + 0.24);
+                float3 cloudShadow =
+                    lerp(env.SkyZenithColor * 0.72 + float3(0.10, 0.15, 0.24), env.SkyHorizonColor * 0.52, 0.40);
+                cloudLit = lerp(cloudShadow, cloudBase + env.KeyLightIrradiance * (0.12 + 0.20 * silver), cloudTop) +
+                           env.KeyLightIrradiance * (0.36 * nearDiskScatter);
             }
 
             gradient = lerp(gradient, cloudLit, cloudAlpha);
@@ -368,10 +378,14 @@ float3 EvaluateSky(float3 direction, SceneEnvironment env, float3 cameraForward,
         float nearMask = 1.0 - smoothstep(nearRidge - 0.0025, nearRidge + 0.0025, evalY);
         float midMask = 1.0 - smoothstep(farRidge - 0.0025, farRidge + 0.0025, evalY);
 
-        float3 dayRidge = lerp(lerp(float3(0.24, 0.36, 0.54), float3(0.16, 0.26, 0.42), midMask), float3(0.09, 0.17, 0.30), nearMask);
-        float3 duskRidge = lerp(lerp(float3(0.36, 0.21, 0.27), float3(0.25, 0.15, 0.23), midMask), float3(0.15, 0.085, 0.16), nearMask);
-        float3 nightRidge = lerp(lerp(float3(0.019, 0.030, 0.058), float3(0.014, 0.022, 0.044), midMask), float3(0.008, 0.013, 0.028), nearMask);
-        float3 ridgeAlbedo = env.IsLunarDisk ? nightRidge : lerp(duskRidge, dayRidge, saturate(env.SunAtmosphereFactor * 1.15));
+        float3 dayRidge =
+            lerp(lerp(float3(0.24, 0.36, 0.54), float3(0.16, 0.26, 0.42), midMask), float3(0.09, 0.17, 0.30), nearMask);
+        float3 duskRidge = lerp(lerp(float3(0.36, 0.21, 0.27), float3(0.25, 0.15, 0.23), midMask),
+                                float3(0.15, 0.085, 0.16), nearMask);
+        float3 nightRidge = lerp(lerp(float3(0.019, 0.030, 0.058), float3(0.014, 0.022, 0.044), midMask),
+                                 float3(0.008, 0.013, 0.028), nearMask);
+        float3 ridgeAlbedo =
+            env.IsLunarDisk ? nightRidge : lerp(duskRidge, dayRidge, saturate(env.SunAtmosphereFactor * 1.15));
 
         float mistBlend = lerp(lerp(0.66, 0.44, midMask), 0.22, nearMask);
         mistBlend = saturate(mistBlend + (1.0 - smoothstep(0.0, 0.022, evalY)) * 0.16);
@@ -379,7 +393,8 @@ float3 EvaluateSky(float3 direction, SceneEnvironment env, float3 cameraForward,
 
         if (direction.y > -0.001 && direction.y < ridgeHeight + 0.002)
         {
-            float ridgeMask = (1.0 - smoothstep(ridgeHeight - 0.0025, ridgeHeight + 0.0018, direction.y)) * smoothstep(-0.0008, 0.0006, direction.y);
+            float ridgeMask = (1.0 - smoothstep(ridgeHeight - 0.0025, ridgeHeight + 0.0018, direction.y)) *
+                              smoothstep(-0.0008, 0.0006, direction.y);
             gradient = lerp(gradient, ridgeColor, ridgeMask);
         }
     }
@@ -403,8 +418,10 @@ float3 EvaluateSky(float3 direction, SceneEnvironment env, float3 cameraForward,
         float3 horizT = normalize(float3(direction.x, 0.0, direction.z) + float3(1e-6, 0.0, 0.0));
         float2 u = horizT.xz;
         float2 b = float2(-u.y, u.x);
-        float varT = u.x * u.x * unresolvedSlopeCov.x + u.y * u.y * unresolvedSlopeCov.y + 2.0 * u.x * u.y * unresolvedSlopeCov.z;
-        float varB = b.x * b.x * unresolvedSlopeCov.x + b.y * b.y * unresolvedSlopeCov.y + 2.0 * b.x * b.y * unresolvedSlopeCov.z;
+        float varT = u.x * u.x * unresolvedSlopeCov.x + u.y * u.y * unresolvedSlopeCov.y +
+                     2.0 * u.x * u.y * unresolvedSlopeCov.z;
+        float varB = b.x * b.x * unresolvedSlopeCov.x + b.y * b.y * unresolvedSlopeCov.y +
+                     2.0 * b.x * b.y * unresolvedSlopeCov.z;
         float ax = clamp(sqrt(0.026 * 0.026 + 2.0 * max(varT, 0.0)) * 1.15, 0.026, 0.22);
         float az = clamp(sqrt(0.018 * 0.018 + 2.0 * max(varB, 0.0)) * 0.85, 0.018, 0.11);
         float unresolvedRough = sqrt(ax * az);
@@ -424,14 +441,18 @@ float3 EvaluateSky(float3 direction, SceneEnvironment env, float3 cameraForward,
             float2 wind = env.ElapsedSeconds * float2(0.0085, 0.0042);
             float2 cloudUV = reflDir.xz / (reflDir.y + 0.16);
             float cn = FbmNoise2D(cloudUV * 0.45 + wind) / 0.875;
-            float cAlpha = smoothstep(lerp(0.58, 0.32, env.CloudCoverage), 0.84, cn) * smoothstep(0.02, 0.14, reflDir.y) * (env.IsLunarDisk ? 0.24 : 0.42);
-            float3 cloudTint = env.IsLunarDisk ? float3(0.045, 0.068, 0.115) : lerp(env.SkyHorizonColor * 0.85, float3(0.96, 0.96, 0.94), saturate(env.SunAtmosphereFactor * 0.85));
+            float cAlpha = smoothstep(lerp(0.58, 0.32, env.CloudCoverage), 0.84, cn) *
+                           smoothstep(0.02, 0.14, reflDir.y) * (env.IsLunarDisk ? 0.24 : 0.42);
+            float3 cloudTint = env.IsLunarDisk ? float3(0.045, 0.068, 0.115)
+                                               : lerp(env.SkyHorizonColor * 0.85, float3(0.96, 0.96, 0.94),
+                                                      saturate(env.SunAtmosphereFactor * 0.85));
             seaRefl = lerp(seaRefl, cloudTint, cAlpha);
         }
 
         if (ridgeHeight > 0.001)
         {
-            float mountainRefl = (1.0 - smoothstep(ridgeHeight * 0.40, ridgeHeight + 0.012, reflDir.y)) * saturate(ridgeHeight / 0.010);
+            float mountainRefl =
+                (1.0 - smoothstep(ridgeHeight * 0.40, ridgeHeight + 0.012, reflDir.y)) * saturate(ridgeHeight / 0.010);
             seaRefl = lerp(seaRefl, ridgeColor * 0.90, mountainRefl * 0.88);
         }
 
@@ -455,7 +476,8 @@ float3 EvaluateSky(float3 direction, SceneEnvironment env, float3 cameraForward,
             float dSpec = DistributionGGXAniso(NdotH, dot(seaT, H), dot(seaB, H), ax, az);
             float visSpec = VisibilitySmithGGX(max(NdotV, 0.04), NdotL, unresolvedRough);
 
-            float shoreCalm = ridgeHeight > 0.002 ? smoothstep(0.0, max(ridgeHeight * 0.55, 0.008), rawDownY + 0.001) : 1.0;
+            float shoreCalm =
+                ridgeHeight > 0.002 ? smoothstep(0.0, max(ridgeHeight * 0.55, 0.008), rawDownY + 0.001) : 1.0;
             float glitterExtinction = exp(-seaDist * 0.00026) * lerp(0.28, 1.0, shoreCalm);
             float specTerm = dSpec * visSpec * NdotL * seaFresnel * glitterExtinction;
             float keyGain = env.IsLunarDisk ? 0.72 : 0.78;
@@ -465,7 +487,9 @@ float3 EvaluateSky(float3 direction, SceneEnvironment env, float3 cameraForward,
             float distFade = saturate(1.0 - exp(-seaDist * 0.00055));
             float backLit = pow(saturate(dot(float2(L.x, L.z), direction.xz) * 0.5 + 0.5), 2.2);
             float crestScatter = crestHeight * (1.0 - seaFresnel) * (0.28 + 0.72 * backLit) * (1.0 - distFade * 0.65);
-            float3 sssColor = env.IsLunarDisk ? float3(0.004, 0.015, 0.032) : lerp(float3(0.065, 0.075, 0.068), float3(0.018, 0.145, 0.165), saturate(env.SunAtmosphereFactor * 1.15));
+            float3 sssColor = env.IsLunarDisk ? float3(0.004, 0.015, 0.032)
+                                              : lerp(float3(0.065, 0.075, 0.068), float3(0.018, 0.145, 0.165),
+                                                     saturate(env.SunAtmosphereFactor * 1.15));
             waterBody += sssColor * (crestScatter * saturate(L.y * 2.5 + 0.25));
         }
 

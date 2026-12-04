@@ -65,7 +65,9 @@ float IntersectAxisSlab(float coord, float dir, float minBound, float maxBound)
     return 1e6;
 }
 
-void IntersectPoolBasin(float3 waterPos, float3 normal, float3 viewDir, float minDownY, out float3 refrDir, out float2 minXZ, out float2 maxXZ, out float tCavity, out float3 cavityPos, out float3 cavityNormal, out bool hitPier)
+void IntersectPoolBasin(float3 waterPos, float3 normal, float3 viewDir, float minDownY, out float3 refrDir,
+                        out float2 minXZ, out float2 maxXZ, out float tCavity, out float3 cavityPos,
+                        out float3 cavityNormal, out bool hitPier)
 {
     refrDir = refract(-viewDir, normal, 1.0 / 1.333);
     if (refrDir.y > minDownY)
@@ -208,17 +210,11 @@ float ComputePoolShoreCalm(float2 xz)
     return smoothstep(0.0, 14.0, max(wallDist, 0.0));
 }
 
-void SampleWaterWaveField(float2 xz, float elapsedSeconds, float pixelFootprint, bool computeHessian, out float2 grad, out float3 hessian, out float unresolvedVar)
+void SampleWaterWaveField(float2 xz, float elapsedSeconds, float pixelFootprint, bool computeHessian, out float2 grad,
+                          out float3 hessian, out float unresolvedVar)
 {
-    static const float2 WaveDirs[6] =
-    {
-        float2(0.9820, 0.1889),
-        float2(-0.1881, 0.9821),
-        float2(0.7584, 0.6518),
-        float2(-0.6588, 0.7523),
-        float2(0.3248, 0.9458),
-        float2(-0.9456, 0.3253)
-    };
+    static const float2 WaveDirs[6] = { float2(0.9820, 0.1889),  float2(-0.1881, 0.9821), float2(0.7584, 0.6518),
+                                        float2(-0.6588, 0.7523), float2(0.3248, 0.9458),  float2(-0.9456, 0.3253) };
 
     static const float WaveK[6] = { 0.058, 0.076, 0.098, 0.127, 0.164, 0.210 };
     static const float WaveAmp[6] = { 0.48, 0.37, 0.27, 0.195, 0.135, 0.092 };
@@ -328,7 +324,8 @@ void SampleWaterWaveField(float2 xz, float elapsedSeconds, float pixelFootprint,
     }
 }
 
-float3 EvaluateWaterNormal(float3 worldPos, float3 worldNormal, float elapsedSeconds, float pixelFootprint, inout float roughness)
+float3 EvaluateWaterNormal(float3 worldPos, float3 worldNormal, float elapsedSeconds, float pixelFootprint,
+                           inout float roughness)
 {
     float2 xz = worldPos.xz;
     float2 grad;
@@ -340,16 +337,21 @@ float3 EvaluateWaterNormal(float3 worldPos, float3 worldNormal, float elapsedSec
     float capFadeA = saturate(1.0 - pixelFootprint * 0.075) * capCalm;
     if (capFadeA > 0.01)
     {
-        grad += SampleRotatedNoiseGrad2D(xz, float2(0.8339, 0.5519), 0.062, float2(elapsedSeconds * 0.38, -elapsedSeconds * 0.29)) * (0.0110 * capFadeA);
+        grad += SampleRotatedNoiseGrad2D(xz, float2(0.8339, 0.5519), 0.062,
+                                         float2(elapsedSeconds * 0.38, -elapsedSeconds * 0.29)) *
+                (0.0110 * capFadeA);
     }
 
     float capFadeB = saturate(1.0 - pixelFootprint * 0.140) * capCalm;
     if (capFadeB > 0.01)
     {
-        grad += SampleRotatedNoiseGrad2D(xz, float2(0.1994, 0.9799), 0.118, float2(-elapsedSeconds * 0.52, elapsedSeconds * 0.44) + float2(13.7, -9.3)) * (0.0075 * capFadeB);
+        grad += SampleRotatedNoiseGrad2D(xz, float2(0.1994, 0.9799), 0.118,
+                                         float2(-elapsedSeconds * 0.52, elapsedSeconds * 0.44) + float2(13.7, -9.3)) *
+                (0.0075 * capFadeB);
     }
 
-    float lostCapVar = (0.00018 * (1.0 - capFadeA * capFadeA) + 0.00009 * (1.0 - capFadeB * capFadeB)) * (capCalm * capCalm);
+    float lostCapVar =
+        (0.00018 * (1.0 - capFadeA * capFadeA) + 0.00009 * (1.0 - capFadeB * capFadeB)) * (capCalm * capCalm);
     roughness = clamp(sqrt(roughness * roughness + (unresolvedVar + lostCapVar) * 2.4), MinimumRoughness, 0.26);
 
     return normalize(worldNormal - float3(grad.x, 0.0, grad.y));
@@ -363,7 +365,8 @@ float3 EvaluateUnderwaterCaustics(float2 surfaceXZ, float depthBelow, float elap
     SampleWaterWaveField(surfaceXZ, elapsedSeconds, 0.0, true, unusedGrad, hessian, unusedVar);
 
     float3 alpha = min(depthBelow * float3(1.50, 1.63, 1.78), float3(54.0));
-    float3 det = max((1.0 + alpha * hessian.x) * (1.0 + alpha * hessian.y) - (alpha * hessian.z) * (alpha * hessian.z), float3(0.34));
+    float3 det = max((1.0 + alpha * hessian.x) * (1.0 + alpha * hessian.y) - (alpha * hessian.z) * (alpha * hessian.z),
+                     float3(0.34));
     float3 raw = 1.0 / det;
     raw = select(raw > 1.65, 1.65 + (raw - 1.65) / (1.0 + (raw - 1.65) * 0.65), raw);
 
@@ -408,7 +411,8 @@ float3 EvaluatePoolBasinShading(SceneEnvironment env, float3 cavityPos, float3 c
             if (fullStoneDetail)
             {
                 float arc = atan2(relXZ.y, relXZ.x) * OuterPoolPierRadius;
-                basinAlbedo = EvaluateMarbleColor(float2(arc, cavityPos.y + 27.0) * (1.0 / 68.0), 0.75, float3(0.048, 0.052, 0.060));
+                basinAlbedo = EvaluateMarbleColor(float2(arc, cavityPos.y + 27.0) * (1.0 / 68.0), 0.75,
+                                                  float3(0.048, 0.052, 0.060));
             }
             else
             {
@@ -423,7 +427,8 @@ float3 EvaluatePoolBasinShading(SceneEnvironment env, float3 cavityPos, float3 c
             if (abs(cavityNormal.y) > 0.5)
             {
                 float rFoot = length(relXZ);
-                float goldRim = smoothstep(OuterPoolFootRadius - 2.0, OuterPoolFootRadius - 1.2, rFoot) * (1.0 - smoothstep(OuterPoolFootRadius - 0.6, OuterPoolFootRadius, rFoot));
+                float goldRim = smoothstep(OuterPoolFootRadius - 2.0, OuterPoolFootRadius - 1.2, rFoot) *
+                                (1.0 - smoothstep(OuterPoolFootRadius - 0.6, OuterPoolFootRadius, rFoot));
                 basinAlbedo = lerp(basinAlbedo, float3(0.46, 0.36, 0.17), goldRim);
             }
 
@@ -450,7 +455,8 @@ float3 EvaluatePoolBasinShading(SceneEnvironment env, float3 cavityPos, float3 c
             float veinWave = abs(sin((stoneUv.x * 0.85 + stoneUv.y * 0.62 + cloud * 1.55 + detail * 0.45) * PI));
             float vein = pow(saturate(1.0 - veinWave), 7.5);
 
-            float3 baseStone = lerp(float3(0.095, 0.148, 0.158), float3(0.148, 0.205, 0.214), cloud * 0.65 + detail * 0.35);
+            float3 baseStone =
+                lerp(float3(0.095, 0.148, 0.158), float3(0.148, 0.205, 0.214), cloud * 0.65 + detail * 0.35);
             basinAlbedo = lerp(baseStone, float3(0.215, 0.268, 0.262), vein * 0.32);
 
             float2 slabGrid = abs(frac(cavityPos.xz * (1.0 / 64.0)) - 0.5);
@@ -481,7 +487,8 @@ float3 EvaluatePoolBasinShading(SceneEnvironment env, float3 cavityPos, float3 c
             float grain = ValueNoise2D(wallUv * 3.2);
             float wetRim = lerp(0.74, 1.0, smoothstep(0.0, 3.2, depthBelow));
             basinAlbedo = float3(0.155, 0.198, 0.206) * lerp(0.88, 1.10, strata * 0.65 + grain * 0.35) * wetRim;
-            cavityAo = lerp(0.66, 1.0, smoothstep(0.0, 7.0, depthBelow)) * lerp(0.78, 1.0, smoothstep(0.0, 9.0, depthAboveFloor));
+            cavityAo = lerp(0.66, 1.0, smoothstep(0.0, 7.0, depthBelow)) *
+                       lerp(0.78, 1.0, smoothstep(0.0, 9.0, depthAboveFloor));
         }
         else
         {
@@ -511,8 +518,10 @@ float3 EvaluatePoolBasinShading(SceneEnvironment env, float3 cavityPos, float3 c
         float sz = zMid + (baseBay + float(k)) * 92.0;
         if (sz >= minXZ.y + 34.0 && sz <= maxXZ.y - 34.0)
         {
-            sconceRaw += EvaluateUnderwaterSconce(cavityPos, cavityNormal, float3(minXZ.x + 2.2, sconceY, sz), float2(1.0, 0.0));
-            sconceRaw += EvaluateUnderwaterSconce(cavityPos, cavityNormal, float3(maxXZ.x - 2.2, sconceY, sz), float2(-1.0, 0.0));
+            sconceRaw +=
+                EvaluateUnderwaterSconce(cavityPos, cavityNormal, float3(minXZ.x + 2.2, sconceY, sz), float2(1.0, 0.0));
+            sconceRaw += EvaluateUnderwaterSconce(cavityPos, cavityNormal, float3(maxXZ.x - 2.2, sconceY, sz),
+                                                  float2(-1.0, 0.0));
         }
     }
 
@@ -523,28 +532,34 @@ float3 EvaluatePoolBasinShading(SceneEnvironment env, float3 cavityPos, float3 c
         for (int j = -1; j <= 1; j += 2)
         {
             float sx = xMid + float(j) * 62.0;
-            sconceRaw += EvaluateUnderwaterSconce(cavityPos, cavityNormal, float3(sx, sconceY, minXZ.y + 2.2), float2(0.0, 1.0));
-            sconceRaw += EvaluateUnderwaterSconce(cavityPos, cavityNormal, float3(sx, sconceY, maxXZ.y - 2.2), float2(0.0, -1.0));
+            sconceRaw +=
+                EvaluateUnderwaterSconce(cavityPos, cavityNormal, float3(sx, sconceY, minXZ.y + 2.2), float2(0.0, 1.0));
+            sconceRaw += EvaluateUnderwaterSconce(cavityPos, cavityNormal, float3(sx, sconceY, maxXZ.y - 2.2),
+                                                  float2(0.0, -1.0));
         }
     }
 
     float sconcePower = 0.26 + 4.20 * env.NightLightIntensity;
     float3 sunDirect = env.KeyLightIrradiance * (sunVis * sunNdotL * InvPI * causticScale);
-    float3 skyFill = EvaluateSkyAmbient(float3(0.0, 1.0, 0.0), env) * (0.30 * saturate(cavityNormal.y * 0.5 + 0.5) * cavityAo);
+    float3 skyFill =
+        EvaluateSkyAmbient(float3(0.0, 1.0, 0.0), env) * (0.30 * saturate(cavityNormal.y * 0.5 + 0.5) * cavityAo);
     float3 deepAmbientGlow = float3(0.055, 0.165, 0.195) * ((0.12 + 0.24 * env.NightLightIntensity) * cavityAo);
 
-    float3 lightIrr = ambientIrr * (lerp(1.0, ao, 0.45) * 0.70 * cavityAo) + skyFill + sunDirect + extraIrr + sconceRaw * sconcePower + deepAmbientGlow;
+    float3 lightIrr = ambientIrr * (lerp(1.0, ao, 0.45) * 0.70 * cavityAo) + skyFill + sunDirect + extraIrr +
+                      sconceRaw * sconcePower + deepAmbientGlow;
     float waterPath = tCavity + depthBelow * 0.65;
     float3 transmittance = exp(-WaterAbsorption * waterPath);
     float scatterAmount = 1.0 - exp(-waterPath * 0.017);
     float sconceScatter = saturate((sconceRaw.r + sconceRaw.g) * (0.18 + 0.95 * env.NightLightIntensity));
     float forwardPhase = 1.0 + pow(saturate(dot(refrDir, -sunUnder)), 3.0) * 0.85 * sunVis;
-    float scatterDrive = saturate(env.KeyLightIrradiance.y * 0.048 * (0.30 + 0.70 * sunVis) * forwardPhase + sconceScatter * 0.28);
+    float scatterDrive =
+        saturate(env.KeyLightIrradiance.y * 0.048 * (0.30 + 0.70 * sunVis) * forwardPhase + sconceScatter * 0.28);
 
     return basinAlbedo * lightIrr * transmittance + float3(0.032, 0.132, 0.162) * (scatterAmount * scatterDrive);
 }
 
-float3 EvaluateWaterAnalyticalSubsurface(SceneEnvironment env, float3 waterPos, float3 viewDir, float sunVis, float3 ambientIrr)
+float3 EvaluateWaterAnalyticalSubsurface(SceneEnvironment env, float3 waterPos, float3 viewDir, float sunVis,
+                                         float3 ambientIrr)
 {
     float3 refrDir;
     float2 minXZ;
@@ -553,16 +568,20 @@ float3 EvaluateWaterAnalyticalSubsurface(SceneEnvironment env, float3 waterPos, 
     float3 cavityPos;
     float3 cavityNormal;
     bool hitPier;
-    IntersectPoolBasin(waterPos, float3(0.0, 1.0, 0.0), viewDir, -0.08, refrDir, minXZ, maxXZ, tCavity, cavityPos, cavityNormal, hitPier);
+    IntersectPoolBasin(waterPos, float3(0.0, 1.0, 0.0), viewDir, -0.08, refrDir, minXZ, maxXZ, tCavity, cavityPos,
+                       cavityNormal, hitPier);
 
     float effectiveSunVis = 0.0;
     if (sunVis > 0.001 && env.KeyLightDirection.y > 0.02 && dot(cavityNormal, env.KeyLightDirection) > 0.0)
     {
         float3 entryPos = ComputePoolSunEntry(cavityPos, float3(0.0, 1.0, 0.0), env.KeyLightDirection);
-        float rimMargin = min(min(entryPos.x - minXZ.x, maxXZ.x - entryPos.x), min(entryPos.z - minXZ.y, maxXZ.y - entryPos.z));
-        float basinVis = smoothstep(-0.5, 3.5, rimMargin) * (IsOccludedByOuterPoolPier(cavityPos, entryPos) ? 0.0 : 1.0);
+        float rimMargin =
+            min(min(entryPos.x - minXZ.x, maxXZ.x - entryPos.x), min(entryPos.z - minXZ.y, maxXZ.y - entryPos.z));
+        float basinVis =
+            smoothstep(-0.5, 3.5, rimMargin) * (IsOccludedByOuterPoolPier(cavityPos, entryPos) ? 0.0 : 1.0);
         effectiveSunVis = sunVis * basinVis;
     }
 
-    return EvaluatePoolBasinShading(env, cavityPos, cavityNormal, minXZ, maxXZ, tCavity, effectiveSunVis, 1.0, ambientIrr, 0.0, hitPier, false, refrDir);
+    return EvaluatePoolBasinShading(env, cavityPos, cavityNormal, minXZ, maxXZ, tCavity, effectiveSunVis, 1.0,
+                                    ambientIrr, 0.0, hitPier, false, refrDir);
 }

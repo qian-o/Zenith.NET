@@ -12,11 +12,26 @@ struct SkyConstants
 
     DescriptorHandle<SamplerState> LinearSampler;
 
-    property uint Width { get { return Config.x; } }
+    property uint Width
+    {
+        get {
+            return Config.x;
+        }
+    }
 
-    property uint Height { get { return Config.y; } }
+    property uint Height
+    {
+        get {
+            return Config.y;
+        }
+    }
 
-    property float ConeAngle { get { return asfloat(Config.z); } }
+    property float ConeAngle
+    {
+        get {
+            return asfloat(Config.z);
+        }
+    }
 };
 
 ConstantBuffer<SkyConstants> sky;

@@ -44,7 +44,8 @@ float BoxFilterLinePulse(float2 uv, float2 filterWidth, float halfWidth)
     return blended.x + blended.y - blended.x * blended.y;
 }
 
-void EvaluateProceduralPattern(SceneMaterial material, float3 objectPos, float3 objectNormal, float2 filterWidth, inout float3 albedo, inout float roughness)
+void EvaluateProceduralPattern(SceneMaterial material, float3 objectPos, float3 objectNormal, float2 filterWidth,
+                               inout float3 albedo, inout float roughness)
 {
     if (material.PatternType == PatternSolid)
     {
@@ -59,10 +60,12 @@ void EvaluateProceduralPattern(SceneMaterial material, float3 objectPos, float3 
     {
         int2 cell = int2(floor(uv));
         uint h = PCGHash(uint(cell.x) * 73856093u ^ uint(cell.y) * 19349663u);
-        float2 tileShift = float2(float(h & 0xFFu) * (1.0 / 255.0), float((h >> 8u) & 0xFFu) * (1.0 / 255.0)) * 5.3 + float2(1.3, 2.7);
+        float2 tileShift =
+            float2(float(h & 0xFFu) * (1.0 / 255.0), float((h >> 8u) & 0xFFu) * (1.0 / 255.0)) * 5.3 + float2(1.3, 2.7);
         float veinContrast = saturate(1.0 - max(fwMean * 3.2, fwMax * 1.25));
         float3 lightTile = EvaluateMarbleColor(uv * 0.42 + tileShift, veinContrast * 0.45, material.Albedo);
-        float3 darkTile = EvaluateMarbleColor(uv * 0.48 + tileShift + float2(2.8, -4.6), veinContrast * 0.42, float3(0.065, 0.070, 0.080));
+        float3 darkTile = EvaluateMarbleColor(uv * 0.48 + tileShift + float2(2.8, -4.6), veinContrast * 0.42,
+                                              float3(0.065, 0.070, 0.080));
         float3 brassSeam = float3(0.72, 0.55, 0.25);
 
         float2 w = clamp(filterWidth, 1e-4, 2.0);
@@ -91,12 +94,14 @@ void EvaluateProceduralPattern(SceneMaterial material, float3 objectPos, float3 
 
         float detailFade = saturate(1.0 - max(fwMean * 2.0, fwMax * 1.15));
         float tone = lerp(0.97, tileTone * subtleGrain * (1.0 - microPore * 0.06), detailFade);
-        float inset = max(smoothstep(0.39, 0.41, tile.x), smoothstep(0.39, 0.41, tile.y)) * (1.0 - smoothstep(0.445, 0.465, max(tile.x, tile.y))) * detailFade;
+        float inset = max(smoothstep(0.39, 0.41, tile.x), smoothstep(0.39, 0.41, tile.y)) *
+                      (1.0 - smoothstep(0.445, 0.465, max(tile.x, tile.y))) * detailFade;
         float grout = BoxFilterLinePulse(uv, filterWidth, 0.026);
         float baseTileRough = lerp(roughness, tileRoughness + microPore * 0.055, detailFade);
         float3 framedTile = lerp(material.Albedo * tone, material.Albedo * (tone * float3(1.045, 1.030, 0.995)), inset);
         albedo = lerp(framedTile, material.Albedo * 0.26, grout);
-        roughness = lerp(clamp(baseTileRough - 0.025 * inset, MinimumRoughness, 1.0), clamp(baseTileRough + 0.25, MinimumRoughness, 1.0), grout);
+        roughness = lerp(clamp(baseTileRough - 0.025 * inset, MinimumRoughness, 1.0),
+                         clamp(baseTileRough + 0.25, MinimumRoughness, 1.0), grout);
     }
     else if (material.PatternType == PatternStripes)
     {
@@ -108,7 +113,8 @@ void EvaluateProceduralPattern(SceneMaterial material, float3 objectPos, float3 
         rings = lerp(0.5, rings, detailScale);
         float poreDark = lerp(1.0, lerp(0.93, 1.03, pores), detailScale);
         albedo = material.Albedo * lerp(0.74, 1.14, rings) * poreDark;
-        roughness = clamp(roughness + ((1.0 - rings) * 0.065 + (1.0 - pores) * 0.035 * detailScale), MinimumRoughness, 1.0);
+        roughness =
+            clamp(roughness + ((1.0 - rings) * 0.065 + (1.0 - pores) * 0.035 * detailScale), MinimumRoughness, 1.0);
     }
     else if (material.PatternType == PatternMarble)
     {
@@ -135,9 +141,13 @@ void EvaluateProceduralPattern(SceneMaterial material, float3 objectPos, float3 
             float groove = pow(saturate(0.5 - 0.5 * ridge), 0.80);
             float fillet = smoothstep(0.86, 0.98, ridge);
             float2 radialDir = objectPos.xz / max(rXZ, 1e-4);
-            float grain = lerp(0.96, 1.04, ValueNoise2D(float2(radialDir.x * 11.0 - radialDir.y * 7.0, objectPos.y * 0.055 + radialDir.y * 5.0)));
-            albedo = material.Albedo * lerp(1.02 + fillet * 0.03, 0.90, groove * yFade * detailFade) * lerp(1.0, grain, detailFade);
-            roughness = clamp(roughness + (groove * 0.055 - fillet * 0.025) * yFade * detailFade, MinimumRoughness, 1.0);
+            float grain = lerp(
+                0.96, 1.04,
+                ValueNoise2D(float2(radialDir.x * 11.0 - radialDir.y * 7.0, objectPos.y * 0.055 + radialDir.y * 5.0)));
+            albedo = material.Albedo * lerp(1.02 + fillet * 0.03, 0.90, groove * yFade * detailFade) *
+                     lerp(1.0, grain, detailFade);
+            roughness =
+                clamp(roughness + (groove * 0.055 - fillet * 0.025) * yFade * detailFade, MinimumRoughness, 1.0);
         }
     }
 }
@@ -153,7 +163,8 @@ float2 ComputeMetalBrushUV(float3 objectPos, float3 objectNormal)
     return TriplanarCoords(objectPos, objectNormal, 18.0);
 }
 
-void EvaluateSolidMaterialDetail(uint materialId, float3 objectPos, float3 objectNormal, float detailFade, inout float3 albedo, inout float roughness)
+void EvaluateSolidMaterialDetail(uint materialId, float3 objectPos, float3 objectNormal, float detailFade,
+                                 inout float3 albedo, inout float roughness)
 {
     if (detailFade <= 0.005)
     {
@@ -170,7 +181,8 @@ void EvaluateSolidMaterialDetail(uint materialId, float3 objectPos, float3 objec
         albedo = lerp(albedo, albedo * tone, detailFade);
         roughness = clamp(roughness + (0.5 - strata * 0.65 - grain * 0.35) * 0.06 * detailFade, 0.30, 0.56);
     }
-    else if (materialId == SanctuaryPlasterMaterialId || materialId == CrimsonWallMaterialId || materialId == JadeWallMaterialId)
+    else if (materialId == SanctuaryPlasterMaterialId || materialId == CrimsonWallMaterialId ||
+             materialId == JadeWallMaterialId)
     {
         float2 uv = TriplanarCoords(objectPos, objectNormal, 64.0);
         float trowel = FbmNoise2D(uv * 0.95) / 0.875;
@@ -187,7 +199,8 @@ void EvaluateSolidMaterialDetail(uint materialId, float3 objectPos, float3 objec
         albedo *= lerp(1.0, lerp(0.962, 1.035, patina * 0.75 + brush * 0.25), detailFade);
         roughness = clamp(roughness + (0.5 - patina * 0.7 - brush * 0.3) * 0.044 * detailFade, MinimumRoughness, 0.45);
     }
-    else if (materialId == BrushedGoldMaterialId || materialId == PolishedCopperMaterialId || materialId == CobaltMetalMaterialId)
+    else if (materialId == BrushedGoldMaterialId || materialId == PolishedCopperMaterialId ||
+             materialId == CobaltMetalMaterialId)
     {
         float2 uv = ComputeMetalBrushUV(objectPos, objectNormal);
         float brush = ValueNoise2D(float2(uv.x * 18.0, uv.y * 1.6));
@@ -196,7 +209,8 @@ void EvaluateSolidMaterialDetail(uint materialId, float3 objectPos, float3 objec
     }
 }
 
-void EvaluateSecondaryMaterial(SceneMaterial material, float3 objectPos, float3 objectNormal, float coneWidth, inout float3 albedo, inout float roughness)
+void EvaluateSecondaryMaterial(SceneMaterial material, float3 objectPos, float3 objectNormal, float coneWidth,
+                               inout float3 albedo, inout float roughness)
 {
     if (material.PatternType == PatternSolid)
     {
@@ -221,12 +235,15 @@ void EvaluateSecondaryMaterial(SceneMaterial material, float3 objectPos, float3 
         {
             int2 cell = int2(floor(uv));
             uint h = PCGHash(uint(cell.x) * 73856093u ^ uint(cell.y) * 19349663u);
-            float2 tileShift = float2(float(h & 0xFFu) * (1.0 / 255.0), float((h >> 8u) & 0xFFu) * (1.0 / 255.0)) * 5.3 + float2(1.3, 2.7);
+            float2 tileShift =
+                float2(float(h & 0xFFu) * (1.0 / 255.0), float((h >> 8u) & 0xFFu) * (1.0 / 255.0)) * 5.3 +
+                float2(1.3, 2.7);
             float2 mUv = uv * 0.45 + tileShift;
             float warp = ValueNoise2D(mUv * 1.35);
             float wave = abs(sin((mUv.x * 1.15 + mUv.y * 0.68 + warp * 1.55) * PI));
             lightTile = ShadeMarbleVeins(wave, veinFade * 0.44, material.Albedo);
-            darkTile = ShadeMarbleVeins(abs(sin((mUv.x * 1.05 - mUv.y * 0.82 + warp * 1.45) * PI)), veinFade * 0.40, float3(0.068, 0.073, 0.083));
+            darkTile = ShadeMarbleVeins(abs(sin((mUv.x * 1.05 - mUv.y * 0.82 + warp * 1.45) * PI)), veinFade * 0.40,
+                                        float3(0.068, 0.073, 0.083));
         }
 
         float3 tileColor = lerp(lightTile, darkTile, alt);
@@ -264,7 +281,8 @@ void EvaluateSecondaryMaterial(SceneMaterial material, float3 objectPos, float3 
         float yFade = smoothstep(68.0, 84.0, objectPos.y) * (1.0 - smoothstep(512.0, 526.0, objectPos.y));
         if (yFade > 0.001 && rXZ > 5.0)
         {
-            float groove = saturate(0.5 - 0.5 * cos(atan2(objectPos.z, objectPos.x) * max(material.PatternScale, 12.0)));
+            float groove =
+                saturate(0.5 - 0.5 * cos(atan2(objectPos.z, objectPos.x) * max(material.PatternScale, 12.0)));
             albedo = material.Albedo * lerp(1.01, 0.92, groove * yFade * saturate(1.0 - fw * 0.4));
         }
     }
@@ -311,15 +329,19 @@ float3 EvaluateProceduralNormal(uint materialId, SceneMaterial material, float3 
         float2 uv = TriplanarCoords(objectPos, objectNormal, material.PatternScale);
         int2 cell = int2(floor(uv));
         uint slabHash = PCGHash(uint(cell.x) * 73856093u ^ uint(cell.y) * 19349663u);
-        float2 slabTilt = (float2(float(slabHash & 0xFFu), float((slabHash >> 8u) & 0xFFu)) * (1.0 / 255.0) - 0.5) * 0.012;
+        float2 slabTilt =
+            (float2(float(slabHash & 0xFFu), float((slabHash >> 8u) & 0xFFu)) * (1.0 / 255.0) - 0.5) * 0.012;
         float2 f = frac(uv) - 0.5;
         float2 d = abs(f);
         float2 plateau = 1.0 - smoothstep(0.456, 0.486, d);
         float bevelBandX = smoothstep(0.456, 0.472, d.x) * (1.0 - smoothstep(0.472, 0.488, d.x)) * plateau.y;
         float bevelBandY = smoothstep(0.456, 0.472, d.y) * (1.0 - smoothstep(0.472, 0.488, d.y)) * plateau.x;
         float2 grainGrad = QuinticNoiseValAndGrad2D(uv * 5.5).yz;
-        float2 bump = float2(sign(f.x) * bevelBandX * 0.14 + grainGrad.x * 0.0065 + slabTilt.x, sign(f.y) * bevelBandY * 0.14 + grainGrad.y * 0.0065 + slabTilt.y) * detailFade;
-        float bevelEnergy = (bevelBandX + bevelBandY) * 0.012 * saturate(pixelFootprint * 0.35) + (1.0 - detailFade * detailFade) * 0.0004;
+        float2 bump = float2(sign(f.x) * bevelBandX * 0.14 + grainGrad.x * 0.0065 + slabTilt.x,
+                             sign(f.y) * bevelBandY * 0.14 + grainGrad.y * 0.0065 + slabTilt.y) *
+                      detailFade;
+        float bevelEnergy = (bevelBandX + bevelBandY) * 0.012 * saturate(pixelFootprint * 0.35) +
+                            (1.0 - detailFade * detailFade) * 0.0004;
         roughness = clamp(sqrt(roughness * roughness + bevelEnergy), MinimumRoughness, 1.0);
 
         if (abs(worldNormal.y) >= 0.75)
@@ -348,8 +370,11 @@ float3 EvaluateProceduralNormal(uint materialId, SceneMaterial material, float3 
         float tileBevelY = smoothstep(0.468, 0.479, d.y) * (1.0 - smoothstep(0.479, 0.487, d.y));
         float inlayBevelX = smoothstep(0.483, 0.489, d.x) * (1.0 - smoothstep(0.489, 0.496, d.x));
         float inlayBevelY = smoothstep(0.483, 0.489, d.y) * (1.0 - smoothstep(0.489, 0.496, d.y));
-        float2 bump = float2(sign(f.x) * (tileBevelX * 0.068 - inlayBevelX * 0.032), sign(f.y) * (tileBevelY * 0.068 - inlayBevelY * 0.032)) * detailFade;
-        float bevelEnergy = (tileBevelX + tileBevelY + inlayBevelX + inlayBevelY) * 0.006 * saturate(pixelFootprint * 0.35);
+        float2 bump = float2(sign(f.x) * (tileBevelX * 0.068 - inlayBevelX * 0.032),
+                             sign(f.y) * (tileBevelY * 0.068 - inlayBevelY * 0.032)) *
+                      detailFade;
+        float bevelEnergy =
+            (tileBevelX + tileBevelY + inlayBevelX + inlayBevelY) * 0.006 * saturate(pixelFootprint * 0.35);
         roughness = clamp(sqrt(roughness * roughness + bevelEnergy), MinimumRoughness, 1.0);
 
         if (abs(worldNormal.y) >= 0.75)
@@ -377,7 +402,8 @@ float3 EvaluateProceduralNormal(uint materialId, SceneMaterial material, float3 
         return ApplyTangentNormalOffset(worldNormal, (g.yz * 0.018 + gVein.yz * 0.008) * detailFade);
     }
 
-    if (materialId == SanctuaryPlasterMaterialId || materialId == CrimsonWallMaterialId || materialId == JadeWallMaterialId)
+    if (materialId == SanctuaryPlasterMaterialId || materialId == CrimsonWallMaterialId ||
+        materialId == JadeWallMaterialId)
     {
         float2 uv = TriplanarCoords(objectPos, objectNormal, 56.0);
         float3 g = QuinticNoiseValAndGrad2D(uv * 1.6);
@@ -385,7 +411,8 @@ float3 EvaluateProceduralNormal(uint materialId, SceneMaterial material, float3 
         return ApplyTangentNormalOffset(worldNormal, g.yz * (0.024 * detailFade));
     }
 
-    if (materialId == DarkBronzeMaterialId || materialId == BrushedGoldMaterialId || materialId == PolishedCopperMaterialId || materialId == CobaltMetalMaterialId)
+    if (materialId == DarkBronzeMaterialId || materialId == BrushedGoldMaterialId ||
+        materialId == PolishedCopperMaterialId || materialId == CobaltMetalMaterialId)
     {
         float2 uv = ComputeMetalBrushUV(objectPos, objectNormal);
         float3 g = QuinticNoiseValAndGrad2D(float2(uv.x * 14.0, uv.y * 1.6));
@@ -400,10 +427,12 @@ float3 EvaluateProceduralNormal(uint materialId, SceneMaterial material, float3 
 
 bool IsEmeraldCrystalZone(float3 worldPos)
 {
-    return (worldPos.x > 350.0 && worldPos.z < -200.0) || (worldPos.x < -750.0 && abs(worldPos.z + 116.0) < 120.0) || (worldPos.x < -350.0 && worldPos.z > 300.0);
+    return (worldPos.x > 350.0 && worldPos.z < -200.0) || (worldPos.x < -750.0 && abs(worldPos.z + 116.0) < 120.0) ||
+           (worldPos.x < -350.0 && worldPos.z > 300.0);
 }
 
-float3 EvaluateMaterialEmission(uint materialId, SceneMaterial material, SceneEnvironment env, float3 worldPos, float pixelFootprint = 0.0, float3 viewDir = float3(0.0, 1.0, 0.0))
+float3 EvaluateMaterialEmission(uint materialId, SceneMaterial material, SceneEnvironment env, float3 worldPos,
+                                float pixelFootprint = 0.0, float3 viewDir = float3(0.0, 1.0, 0.0))
 {
     if (materialId == CeilingLightMaterialId)
     {
@@ -421,7 +450,8 @@ float3 EvaluateMaterialEmission(uint materialId, SceneMaterial material, SceneEn
     if (materialId == DarkBronzeMaterialId || materialId == BrushedGoldMaterialId)
     {
         float2 relXZ = abs(worldPos.xz - CeilingLightCenter.xz);
-        if (relXZ.x < CeilingLightHalfSize.x - 1.5 && relXZ.y < CeilingLightHalfSize.y - 1.5 && worldPos.y > CeilingLightShadowY + 0.2 && worldPos.y < CeilingLightCenter.y + 0.2)
+        if (relXZ.x < CeilingLightHalfSize.x - 1.5 && relXZ.y < CeilingLightHalfSize.y - 1.5 &&
+            worldPos.y > CeilingLightShadowY + 0.2 && worldPos.y < CeilingLightCenter.y + 0.2)
         {
             float ceilingFootprint = pixelFootprint / max(abs(viewDir.y), 0.04);
             float mullionResolve = saturate(SkylightMullionWidth / max(ceilingFootprint, SkylightMullionWidth));
