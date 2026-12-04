@@ -11,19 +11,19 @@ internal partial class GIProbePass
     {
         return graphicsApi switch
         {
-            GraphicsApi.DirectX12 => LoadShader(200097, 46056, "UpdateProbesCS", new()
+            GraphicsApi.DirectX12 => LoadShader(200013, 46056, "UpdateProbesCS", new()
             {
                 X = 32,
                 Y = 1,
                 Z = 1
             }),
-            GraphicsApi.Metal => LoadShader(231635, 66320, "UpdateProbesCS", new()
+            GraphicsApi.Metal => LoadShader(231551, 66320, "UpdateProbesCS", new()
             {
                 X = 32,
                 Y = 1,
                 Z = 1
             }),
-            GraphicsApi.Vulkan => LoadShader(270141, 110416, "UpdateProbesCS", new()
+            GraphicsApi.Vulkan => LoadShader(270118, 110488, "UpdateProbesCS", new()
             {
                 X = 32,
                 Y = 1,
