@@ -3,30 +3,21 @@ using Zenith.NET;
 
 namespace InkCanvas.Models;
 
-internal class CanvasWorkspace : DisposableObject
+internal class CanvasWorkspace(float viewportWidth, float viewportHeight) : DisposableObject
 {
     private const int BackgroundStyleCount = 6;
 
     private BrushSettings brush = BrushSettings.Default();
 
-    public CanvasWorkspace(float viewportWidth, float viewportHeight)
-    {
-        Document = new();
-        Viewport = new(viewportWidth, viewportHeight);
-        Selection = new();
-        StrokeBuilder = new();
-        Eraser = new();
-    }
+    public CanvasDocument Document { get; } = new();
 
-    public CanvasDocument Document { get; }
+    public CanvasViewport Viewport { get; } = new(viewportWidth, viewportHeight);
 
-    public CanvasViewport Viewport { get; }
+    public SelectionSession Selection { get; } = new();
 
-    public SelectionSession Selection { get; }
+    public StrokeBuilder StrokeBuilder { get; } = new();
 
-    public StrokeBuilder StrokeBuilder { get; }
-
-    public EraserSession Eraser { get; }
+    public EraserSession Eraser { get; } = new();
 
     public ToolKind ActiveTool { get; private set; } = ToolKind.Pen;
 

@@ -25,7 +25,7 @@ internal static class RenderHelper
     {
         if (strokeWidth > 0.0f)
         {
-            if (isArrow && path is not null && path.PointCount >= 2 && builder is not null)
+            if (isArrow && path?.PointCount >= 2 && builder is not null)
             {
                 DrawArrow(canvas, path.GetPoint(0), path.GetPoint(1), color, strokeWidth, fillPaint, strokePaint, builder);
 
@@ -38,7 +38,7 @@ internal static class RenderHelper
                 canvas.DrawPath(path, fillPaint);
             }
 
-            if (path is not null && path.PointCount is 1)
+            if (path?.PointCount is 1)
             {
                 fillPaint.Color = color;
                 canvas.DrawCircle(path.GetPoint(0), strokeWidth * 0.5f, fillPaint);
