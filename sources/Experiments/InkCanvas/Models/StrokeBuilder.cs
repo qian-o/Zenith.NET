@@ -7,13 +7,9 @@ internal class StrokeBuilder : DisposableObject
 {
     public const byte ShapeInteriorAlpha = 44;
 
-    private const int CapSubdivisions = 6;
     private const float InputStabilization = 0.62f;
 
-    private readonly List<StrokeSample> samples = [];
-    private readonly List<SKPoint> tangents = [];
-    private readonly List<SKPoint> leftEdge = [];
-    private readonly List<SKPoint> rightEdge = [];
+    private readonly List<SKPoint> points = [];
     private readonly SKPathBuilder pathBuilder = new();
     private readonly SKPaint geometryPaint = new()
     {
@@ -26,15 +22,14 @@ internal class StrokeBuilder : DisposableObject
     private ToolKind activeTool;
     private SKColor activeColor;
     private float baseWidth;
+    private int activeSizeIndex;
     private float activeZoom = 1.0f;
     private bool isShapeFilled;
     private bool isConstrained;
     private SKPoint startPoint;
     private SKPoint currentPoint;
     private SKPoint stabilizedPoint;
-    private float smoothedSpeed;
     private SKPath? previewPath;
-    private SKPath? previewInteriorPath;
     private bool isPreviewDirty;
 
     public bool IsActive { get; private set; }
@@ -43,33 +38,32 @@ internal class StrokeBuilder : DisposableObject
 
     public void Begin(ToolKind tool,
                       SKPoint startWorld,
-                      double timeSeconds,
                       SKColor color,
                       float width,
+                      int sizeIndex,
                       float zoom,
                       bool isShapeFilled)
     {
         ResetPreview();
-        samples.Clear();
+        points.Clear();
 
         activeTool = tool;
         activeColor = color;
         baseWidth = width;
+        activeSizeIndex = sizeIndex;
         activeZoom = MathF.Max(0.1f, zoom);
         this.isShapeFilled = isShapeFilled;
         isConstrained = false;
         startPoint = startWorld;
         currentPoint = startWorld;
         stabilizedPoint = startWorld;
-        smoothedSpeed = 0.0f;
         IsActive = true;
 
-        float initialHalfWidth = tool is ToolKind.Pen ? width * 0.44f : width * 0.5f;
-        samples.Add(new(startWorld, timeSeconds, initialHalfWidth));
+        points.Add(startWorld);
         isPreviewDirty = true;
     }
 
-    public void Update(SKPoint worldPoint, double timeSeconds, float zoom, bool constrain)
+    public void Update(SKPoint worldPoint, float zoom, bool constrain)
     {
         if (!IsActive)
         {
@@ -94,9 +88,9 @@ internal class StrokeBuilder : DisposableObject
 
         stabilizedPoint = new(stabilizedPoint.X + ((worldPoint.X - stabilizedPoint.X) * InputStabilization), stabilizedPoint.Y + ((worldPoint.Y - stabilizedPoint.Y) * InputStabilization));
 
-        StrokeSample previous = samples[^1];
-        float dx = stabilizedPoint.X - previous.Position.X;
-        float dy = stabilizedPoint.Y - previous.Position.Y;
+        SKPoint previous = points[^1];
+        float dx = stabilizedPoint.X - previous.X;
+        float dy = stabilizedPoint.Y - previous.Y;
         float distanceSquared = (dx * dx) + (dy * dy);
         float minDistance = MathF.Max(0.45f, 1.5f / activeZoom);
         if (distanceSquared < (minDistance * minDistance))
@@ -104,33 +98,16 @@ internal class StrokeBuilder : DisposableObject
             return;
         }
 
-        float distance = MathF.Sqrt(distanceSquared);
-        float deltaSeconds = (float)Math.Max(0.001, timeSeconds - previous.TimeSeconds);
-        float speed = (distance * activeZoom) / deltaSeconds;
-
-        smoothedSpeed = (smoothedSpeed * 0.68f) + (speed * 0.32f);
-
-        float halfWidth = baseWidth * 0.5f;
-        if (activeTool is ToolKind.Pen)
-        {
-            float normalizedSpeed = Math.Clamp((smoothedSpeed - 110.0f) / 1450.0f, 0.0f, 1.0f);
-            float targetFactor = 1.15f - (normalizedSpeed * 0.68f);
-            float ramp = Math.Clamp((samples.Count + 1) / 3.5f, 0.60f, 1.0f);
-            float targetHalfWidth = baseWidth * 0.5f * targetFactor * ramp;
-
-            halfWidth = (previous.HalfWidth * 0.58f) + (targetHalfWidth * 0.42f);
-        }
-
-        samples.Add(new(stabilizedPoint, timeSeconds, halfWidth));
+        points.Add(stabilizedPoint);
         currentPoint = stabilizedPoint;
         isPreviewDirty = true;
     }
 
-    public (SKPath? Outline, SKPath? Interior) GetPreviewGeometry()
+    public (SKPath? Path, float StrokeWidth, bool IsFilled, bool IsHighlighter, bool IsArrow) GetPreviewData()
     {
         if (!IsActive)
         {
-            return (null, null);
+            return (null, 0.0f, false, false, false);
         }
 
         if (isPreviewDirty)
@@ -138,7 +115,11 @@ internal class StrokeBuilder : DisposableObject
             RebuildPreview();
         }
 
-        return (previewPath, previewInteriorPath);
+        bool isHighlighter = activeTool is ToolKind.Highlighter;
+        bool canFill = activeTool is ToolKind.Rectangle or ToolKind.Ellipse;
+        bool isArrow = activeTool is ToolKind.Arrow;
+
+        return (previewPath, isHighlighter ? 0.0f : baseWidth, canFill && isShapeFilled, isHighlighter, isArrow);
     }
 
     public InkStroke? Complete()
@@ -158,31 +139,34 @@ internal class StrokeBuilder : DisposableObject
             float minDrag = 3.0f / activeZoom;
             if (((dx * dx) + (dy * dy)) < (minDrag * minDrag))
             {
-                samples.Clear();
+                points.Clear();
 
                 return null;
             }
         }
 
-        (SKPath outline, SKPath? interior) = BuildFinalGeometry();
+        SKPath path = BuildGeometry();
 
-        samples.Clear();
+        points.Clear();
 
-        if (outline.IsEmpty && (interior?.IsEmpty != false))
+        if (path.IsEmpty)
         {
-            interior?.Dispose();
-            outline.Dispose();
+            path.Dispose();
 
             return null;
         }
 
-        return new(outline, activeColor, interior, interior is null ? (byte)0 : ShapeInteriorAlpha);
+        bool isHighlighter = activeTool is ToolKind.Highlighter;
+        bool canFill = activeTool is ToolKind.Rectangle or ToolKind.Ellipse;
+        bool isArrow = activeTool is ToolKind.Arrow;
+
+        return new(path, activeColor, isHighlighter ? 0.0f : baseWidth, activeSizeIndex, canFill, canFill && isShapeFilled, isHighlighter, isArrow);
     }
 
     public void Cancel()
     {
         IsActive = false;
-        samples.Clear();
+        points.Clear();
         ResetPreview();
     }
 
@@ -197,282 +181,107 @@ internal class StrokeBuilder : DisposableObject
     {
         ResetPreview();
 
-        (SKPath outline, SKPath? interior) = BuildGeometry();
-        previewPath = outline;
-        previewInteriorPath = interior;
+        previewPath = BuildGeometry();
         isPreviewDirty = false;
     }
 
-    private (SKPath Outline, SKPath? Interior) BuildFinalGeometry()
-    {
-        (SKPath outline, SKPath? interior) = BuildGeometry();
-
-        if (activeTool is ToolKind.Pen && !outline.IsEmpty)
-        {
-            SKPath? simplified = outline.Simplify();
-            if (simplified?.IsEmpty == false)
-            {
-                outline.Dispose();
-                outline = simplified;
-            }
-            else
-            {
-                simplified?.Dispose();
-            }
-        }
-
-        return (outline, interior);
-    }
-
-    private (SKPath Outline, SKPath? Interior) BuildGeometry()
+    private SKPath BuildGeometry()
     {
         return activeTool switch
         {
-            ToolKind.Pen => (BuildVariableWidthRibbon(), null),
+            ToolKind.Pen => BuildFreehandCenterline(),
 
-            ToolKind.Marker or
-            ToolKind.Highlighter => (BuildUniformFreehand(), null),
+            ToolKind.Highlighter => BuildHighlighterOutline(),
 
-            ToolKind.Line => (BuildLine(), null),
-
-            ToolKind.Arrow => (BuildArrow(), null),
+            ToolKind.Line or
+            ToolKind.Arrow => BuildSegment(),
 
             ToolKind.Rectangle => BuildRectangle(),
 
             ToolKind.Ellipse => BuildEllipse(),
 
-            _ => (new(), null)
+            _ => new()
         };
     }
 
-    private SKPath BuildUniformFreehand()
+    private SKPath BuildFreehandCenterline()
     {
-        if (samples.Count is 0)
+        if (points.Count is 0)
         {
             return new();
         }
 
         pathBuilder.Reset();
+        pathBuilder.MoveTo(points[0]);
 
-        if (samples.Count is 1)
+        if (points.Count is 2)
         {
-            SKPoint center = samples[0].Position;
-            pathBuilder.AddCircle(center.X, center.Y, baseWidth * 0.5f);
-
-            return pathBuilder.Detach();
+            pathBuilder.LineTo(points[1]);
         }
-
-        pathBuilder.MoveTo(samples[0].Position);
-
-        if (samples.Count is 2)
+        else if (points.Count > 2)
         {
-            pathBuilder.LineTo(samples[1].Position);
-        }
-        else
-        {
-            for (int i = 1; i < samples.Count - 1; i++)
+            for (int i = 1; i < points.Count - 1; i++)
             {
-                SKPoint current = samples[i].Position;
-                SKPoint next = samples[i + 1].Position;
+                SKPoint current = points[i];
+                SKPoint next = points[i + 1];
                 SKPoint mid = new((current.X + next.X) * 0.5f, (current.Y + next.Y) * 0.5f);
 
                 pathBuilder.QuadTo(current, mid);
             }
 
-            pathBuilder.LineTo(samples[^1].Position);
+            pathBuilder.LineTo(points[^1]);
         }
 
-        using SKPath centerline = pathBuilder.Detach();
+        return pathBuilder.Detach();
+    }
+
+    private SKPath BuildHighlighterOutline()
+    {
+        if (points.Count is 0)
+        {
+            return new();
+        }
+
+        if (points.Count is 1)
+        {
+            pathBuilder.Reset();
+            pathBuilder.AddCircle(points[0].X, points[0].Y, baseWidth * 0.5f);
+
+            return pathBuilder.Detach();
+        }
+
+        using SKPath centerline = BuildFreehandCenterline();
 
         geometryPaint.StrokeWidth = baseWidth;
         geometryPaint.StrokeCap = SKStrokeCap.Round;
         geometryPaint.StrokeJoin = SKStrokeJoin.Round;
 
-        return geometryPaint.GetFillPath(centerline) ?? new();
+        return InkStroke.SimplifyPath(geometryPaint.GetFillPath(centerline) ?? new());
     }
 
-    private SKPath BuildVariableWidthRibbon()
+    private SKPath BuildSegment()
     {
-        int count = samples.Count;
-        if (count is 0)
+        SKPoint end = isConstrained ? SnapLineEndpoint(startPoint, currentPoint) : currentPoint;
+        float dx = end.X - startPoint.X;
+        float dy = end.Y - startPoint.Y;
+        if (activeTool is ToolKind.Arrow && ((dx * dx) + (dy * dy)) < 1.0f)
         {
             return new();
         }
-
-        pathBuilder.Reset();
-
-        if (count is 1)
-        {
-            SKPoint center = samples[0].Position;
-            pathBuilder.AddCircle(center.X, center.Y, baseWidth * 0.5f);
-
-            return pathBuilder.Detach();
-        }
-
-        tangents.Clear();
-        leftEdge.Clear();
-        rightEdge.Clear();
-
-        SKPoint lastDirection = new(1.0f, 0.0f);
-
-        for (int i = 0; i < count; i++)
-        {
-            SKPoint prev = i > 0 ? samples[i - 1].Position : samples[i].Position;
-            SKPoint next = i < count - 1 ? samples[i + 1].Position : samples[i].Position;
-            float dx = next.X - prev.X;
-            float dy = next.Y - prev.Y;
-            float length = MathF.Sqrt((dx * dx) + (dy * dy));
-            if (length > 0.0001f)
-            {
-                lastDirection = new(dx / length, dy / length);
-            }
-
-            tangents.Add(lastDirection);
-        }
-
-        for (int i = 0; i < count; i++)
-        {
-            SKPoint direction = tangents[i];
-
-            if (i > 0 && i < count - 1)
-            {
-                float sx = (tangents[i - 1].X * 0.25f) + (direction.X * 0.50f) + (tangents[i + 1].X * 0.25f);
-                float sy = (tangents[i - 1].Y * 0.25f) + (direction.Y * 0.50f) + (tangents[i + 1].Y * 0.25f);
-                float slen = MathF.Sqrt((sx * sx) + (sy * sy));
-                if (slen > 0.0001f)
-                {
-                    direction = new(sx / slen, sy / slen);
-                }
-            }
-
-            SKPoint normal = new(-direction.Y, direction.X);
-            float radius = samples[i].HalfWidth;
-            SKPoint point = samples[i].Position;
-
-            leftEdge.Add(new(point.X + (normal.X * radius), point.Y + (normal.Y * radius)));
-            rightEdge.Add(new(point.X - (normal.X * radius), point.Y - (normal.Y * radius)));
-        }
-
-        pathBuilder.MoveTo(leftEdge[0]);
-
-        for (int i = 1; i < count - 1; i++)
-        {
-            SKPoint current = leftEdge[i];
-            SKPoint next = leftEdge[i + 1];
-            pathBuilder.QuadTo(current, new((current.X + next.X) * 0.5f, (current.Y + next.Y) * 0.5f));
-        }
-
-        pathBuilder.LineTo(leftEdge[^1]);
-
-        SKPoint endCenter = samples[^1].Position;
-        SKPoint endLeft = leftEdge[^1];
-        float endRadius = MathF.Sqrt(((endLeft.X - endCenter.X) * (endLeft.X - endCenter.X)) + ((endLeft.Y - endCenter.Y) * (endLeft.Y - endCenter.Y)));
-        float endStartAngle = MathF.Atan2(endLeft.Y - endCenter.Y, endLeft.X - endCenter.X);
-
-        for (int step = 1; step < CapSubdivisions; step++)
-        {
-            float angle = endStartAngle - ((MathF.PI * step) / CapSubdivisions);
-            pathBuilder.LineTo(endCenter.X + (MathF.Cos(angle) * endRadius), endCenter.Y + (MathF.Sin(angle) * endRadius));
-        }
-
-        pathBuilder.LineTo(rightEdge[^1]);
-
-        for (int i = count - 2; i >= 1; i--)
-        {
-            SKPoint current = rightEdge[i];
-            SKPoint next = rightEdge[i - 1];
-            pathBuilder.QuadTo(current, new((current.X + next.X) * 0.5f, (current.Y + next.Y) * 0.5f));
-        }
-
-        pathBuilder.LineTo(rightEdge[0]);
-
-        SKPoint startCenter = samples[0].Position;
-        SKPoint startRight = rightEdge[0];
-        float startRadius = MathF.Sqrt(((startRight.X - startCenter.X) * (startRight.X - startCenter.X)) + ((startRight.Y - startCenter.Y) * (startRight.Y - startCenter.Y)));
-        float startCapAngle = MathF.Atan2(startRight.Y - startCenter.Y, startRight.X - startCenter.X);
-
-        for (int step = 1; step < CapSubdivisions; step++)
-        {
-            float angle = startCapAngle - ((MathF.PI * step) / CapSubdivisions);
-            pathBuilder.LineTo(startCenter.X + (MathF.Cos(angle) * startRadius), startCenter.Y + (MathF.Sin(angle) * startRadius));
-        }
-
-        pathBuilder.Close();
-
-        return pathBuilder.Detach();
-    }
-
-    private SKPath BuildLine()
-    {
-        SKPoint end = isConstrained ? SnapLineEndpoint(startPoint, currentPoint) : currentPoint;
 
         pathBuilder.Reset();
         pathBuilder.MoveTo(startPoint);
         pathBuilder.LineTo(end);
 
-        using SKPath centerline = pathBuilder.Detach();
-
-        geometryPaint.StrokeWidth = baseWidth;
-        geometryPaint.StrokeCap = SKStrokeCap.Round;
-        geometryPaint.StrokeJoin = SKStrokeJoin.Round;
-
-        return geometryPaint.GetFillPath(centerline) ?? new();
+        return pathBuilder.Detach();
     }
 
-    private SKPath BuildArrow()
-    {
-        SKPoint end = isConstrained ? SnapLineEndpoint(startPoint, currentPoint) : currentPoint;
-        float dx = end.X - startPoint.X;
-        float dy = end.Y - startPoint.Y;
-        float length = MathF.Sqrt((dx * dx) + (dy * dy));
-        if (length < 1.0f)
-        {
-            return new();
-        }
-
-        float ux = dx / length;
-        float uy = dy / length;
-        float nx = -uy;
-        float ny = ux;
-
-        float headLength = MathF.Min(length * 0.52f, MathF.Max(baseWidth * 3.8f, 14.0f));
-        float headHalfWidth = MathF.Max(baseWidth * 2.0f, 7.5f);
-        SKPoint shaftEnd = new(end.X - (ux * headLength * 0.72f), end.Y - (uy * headLength * 0.72f));
-
-        pathBuilder.Reset();
-        pathBuilder.MoveTo(startPoint);
-        pathBuilder.LineTo(shaftEnd);
-
-        using SKPath shaftCenter = pathBuilder.Detach();
-
-        geometryPaint.StrokeWidth = baseWidth;
-        geometryPaint.StrokeCap = SKStrokeCap.Round;
-        geometryPaint.StrokeJoin = SKStrokeJoin.Round;
-
-        using SKPath shaftOutline = geometryPaint.GetFillPath(shaftCenter) ?? new();
-
-        SKPoint baseCenter = new(end.X - (ux * headLength), end.Y - (uy * headLength));
-        SKPoint leftWing = new(baseCenter.X + (nx * headHalfWidth), baseCenter.Y + (ny * headHalfWidth));
-        SKPoint rightWing = new(baseCenter.X - (nx * headHalfWidth), baseCenter.Y - (ny * headHalfWidth));
-
-        pathBuilder.Reset();
-        pathBuilder.MoveTo(end);
-        pathBuilder.LineTo(leftWing);
-        pathBuilder.LineTo(shaftEnd);
-        pathBuilder.LineTo(rightWing);
-        pathBuilder.Close();
-
-        using SKPath arrowHead = pathBuilder.Detach();
-
-        return shaftOutline.Op(arrowHead, SKPathOp.Union) ?? new(arrowHead);
-    }
-
-    private (SKPath Outline, SKPath? Interior) BuildRectangle()
+    private SKPath BuildRectangle()
     {
         SKRect rect = BuildShapeRect(startPoint, currentPoint, isConstrained);
         if (rect.Width < 1.0f && rect.Height < 1.0f)
         {
-            return (new(), null);
+            return new();
         }
 
         float cornerRadius = MathF.Min(6.0f, MathF.Min(rect.Width, rect.Height) * 0.2f);
@@ -480,47 +289,27 @@ internal class StrokeBuilder : DisposableObject
         pathBuilder.Reset();
         pathBuilder.AddRoundRect(rect, cornerRadius, cornerRadius, SKPathDirection.Clockwise);
 
-        using SKPath shapePath = pathBuilder.Detach();
-
-        geometryPaint.StrokeWidth = baseWidth;
-        geometryPaint.StrokeCap = SKStrokeCap.Round;
-        geometryPaint.StrokeJoin = SKStrokeJoin.Round;
-
-        SKPath outline = geometryPaint.GetFillPath(shapePath) ?? new();
-        SKPath? interior = isShapeFilled ? new(shapePath) : null;
-
-        return (outline, interior);
+        return pathBuilder.Detach();
     }
 
-    private (SKPath Outline, SKPath? Interior) BuildEllipse()
+    private SKPath BuildEllipse()
     {
         SKRect rect = BuildShapeRect(startPoint, currentPoint, isConstrained);
         if (rect.Width < 1.0f && rect.Height < 1.0f)
         {
-            return (new(), null);
+            return new();
         }
 
         pathBuilder.Reset();
         pathBuilder.AddOval(rect, SKPathDirection.Clockwise);
 
-        using SKPath shapePath = pathBuilder.Detach();
-
-        geometryPaint.StrokeWidth = baseWidth;
-        geometryPaint.StrokeCap = SKStrokeCap.Round;
-        geometryPaint.StrokeJoin = SKStrokeJoin.Round;
-
-        SKPath outline = geometryPaint.GetFillPath(shapePath) ?? new();
-        SKPath? interior = isShapeFilled ? new(shapePath) : null;
-
-        return (outline, interior);
+        return pathBuilder.Detach();
     }
 
     private void ResetPreview()
     {
         previewPath?.Dispose();
         previewPath = null;
-        previewInteriorPath?.Dispose();
-        previewInteriorPath = null;
         isPreviewDirty = false;
     }
 
@@ -531,7 +320,7 @@ internal class StrokeBuilder : DisposableObject
 
     public static bool IsDrawingTool(ToolKind tool)
     {
-        return tool is ToolKind.Pen or ToolKind.Marker or ToolKind.Highlighter or ToolKind.Line or ToolKind.Arrow or ToolKind.Rectangle or ToolKind.Ellipse;
+        return tool is ToolKind.Pen or ToolKind.Highlighter or ToolKind.Line or ToolKind.Arrow or ToolKind.Rectangle or ToolKind.Ellipse;
     }
 
     private static SKPoint SnapLineEndpoint(SKPoint origin, SKPoint target)
@@ -566,14 +355,5 @@ internal class StrokeBuilder : DisposableObject
         float y2 = first.Y + dy;
 
         return new(MathF.Min(first.X, x2), MathF.Min(first.Y, y2), MathF.Max(first.X, x2), MathF.Max(first.Y, y2));
-    }
-
-    private readonly struct StrokeSample(SKPoint position, double timeSeconds, float halfWidth)
-    {
-        public readonly SKPoint Position = position;
-
-        public readonly double TimeSeconds = timeSeconds;
-
-        public readonly float HalfWidth = halfWidth;
     }
 }

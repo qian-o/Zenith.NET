@@ -18,6 +18,7 @@ internal class SelectionSession
     private SKPoint dragStartScreen;
     private SKPoint dragStartWorld;
     private SKRect transformStartBounds;
+    private SKRect transformStartCoreBounds;
     private SKMatrix selectionTransform = SKMatrix.Identity;
     private bool isMarqueeSelecting;
     private SKPoint marqueeStartWorld;
@@ -88,7 +89,7 @@ internal class SelectionSession
         {
             if (index >= 0 && index < strokes.Count)
             {
-                SKRect strokeBounds = strokes[index].Bounds;
+                SKRect strokeBounds = IsTransforming ? strokes[index].GetTransformedBounds(selectionTransform) : strokes[index].Bounds;
                 if (!strokeBounds.IsEmpty)
                 {
                     union = union.IsEmpty ? strokeBounds : SKRect.Union(union, strokeBounds);
@@ -96,22 +97,124 @@ internal class SelectionSession
             }
         }
 
-        if (!union.IsEmpty && IsTransforming)
-        {
-            union = selectionTransform.MapRect(union);
-        }
-
         bounds = union;
 
         return !union.IsEmpty;
     }
 
-    public void UpdateHover(CanvasDocument document,
-                            CanvasViewport viewport,
-                            SKPoint screenPoint,
-                            ToolKind activeTool,
-                            EraserMode eraserMode,
-                            float eraserRadius)
+    public bool HasFillableSelection(IReadOnlyList<InkStroke> strokes)
+    {
+        foreach (int index in selectedIndices)
+        {
+            if (index >= 0 && index < strokes.Count && strokes[index].CanFill)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public bool AreAllFillableFilled(IReadOnlyList<InkStroke> strokes)
+    {
+        bool foundFillable = false;
+
+        foreach (int index in selectedIndices)
+        {
+            if (index >= 0 && index < strokes.Count && strokes[index].CanFill)
+            {
+                foundFillable = true;
+
+                if (!strokes[index].IsFilled)
+                {
+                    return false;
+                }
+            }
+        }
+
+        return foundFillable;
+    }
+
+    public bool HasResizableSelection(IReadOnlyList<InkStroke> strokes)
+    {
+        foreach (int index in selectedIndices)
+        {
+            if (index >= 0 && index < strokes.Count && strokes[index].CanResize)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public int GetUniformSizeIndex(IReadOnlyList<InkStroke> strokes)
+    {
+        int uniform = -1;
+
+        foreach (int index in selectedIndices)
+        {
+            if (index >= 0 && index < strokes.Count && strokes[index].CanResize)
+            {
+                int sizeIndex = strokes[index].SizeIndex;
+
+                if (uniform < 0)
+                {
+                    uniform = sizeIndex;
+                }
+                else if (uniform != sizeIndex)
+                {
+                    return -1;
+                }
+            }
+        }
+
+        return uniform;
+    }
+
+    public int GetUniformColorIndex(IReadOnlyList<InkStroke> strokes, ReadOnlySpan<SKColor> palette)
+    {
+        int uniform = -1;
+
+        foreach (int index in selectedIndices)
+        {
+            if (index < 0 || index >= strokes.Count)
+            {
+                continue;
+            }
+
+            SKColor opaqueColor = strokes[index].Color.WithAlpha(255);
+            int matched = -1;
+
+            for (int i = 0; i < palette.Length; i++)
+            {
+                if (palette[i] == opaqueColor)
+                {
+                    matched = i;
+
+                    break;
+                }
+            }
+
+            if (matched < 0)
+            {
+                return -1;
+            }
+
+            if (uniform < 0)
+            {
+                uniform = matched;
+            }
+            else if (uniform != matched)
+            {
+                return -1;
+            }
+        }
+
+        return uniform;
+    }
+
+    public void UpdateHover(CanvasDocument document, CanvasViewport viewport, SKPoint screenPoint, ToolKind activeTool, EraserMode eraserMode)
     {
         ClearHover();
 
@@ -140,7 +243,8 @@ internal class SelectionSession
 
         if (activeTool is ToolKind.Eraser && eraserMode is EraserMode.Stroke)
         {
-            hoveredStrokeIndex = document.FindTopmostStrokeAt(worldPoint, eraserRadius);
+            float hitRadius = BrushSettings.StrokeEraserScreenRadius / MathF.Max(0.2f, viewport.Zoom);
+            hoveredStrokeIndex = document.FindTopmostStrokeAt(worldPoint, hitRadius);
         }
     }
 
@@ -156,6 +260,7 @@ internal class SelectionSession
                 dragStartScreen = screenPoint;
                 dragStartWorld = worldPoint;
                 transformStartBounds = selectionBounds;
+                transformStartCoreBounds = TryGetCoreBounds(document.Strokes, out SKRect coreBounds) ? coreBounds : selectionBounds;
                 selectionTransform = SKMatrix.Identity;
                 hoveredStrokeIndex = -1;
 
@@ -189,6 +294,7 @@ internal class SelectionSession
                     dragStartScreen = screenPoint;
                     dragStartWorld = worldPoint;
                     transformStartBounds = bounds;
+                    transformStartCoreBounds = TryGetCoreBounds(document.Strokes, out SKRect coreBounds) ? coreBounds : bounds;
                     selectionTransform = SKMatrix.Identity;
                 }
             }
@@ -266,7 +372,37 @@ internal class SelectionSession
             return;
         }
 
-        selectionTransform = ComputeScaleMatrix(activeHandle, transformStartBounds, worldPoint, lockAspect);
+        selectionTransform = ComputeScaleMatrix(activeHandle, transformStartBounds, transformStartCoreBounds, worldPoint, lockAspect);
+    }
+
+    private bool TryGetCoreBounds(IReadOnlyList<InkStroke> strokes, out SKRect bounds)
+    {
+        bool hasBounds = false;
+        SKRect union = SKRect.Empty;
+
+        foreach (int index in selectedIndices)
+        {
+            if (index < 0 || index >= strokes.Count || strokes[index].IsEmpty)
+            {
+                continue;
+            }
+
+            SKRect core = strokes[index].CoreBounds;
+
+            if (!hasBounds)
+            {
+                union = core;
+                hasBounds = true;
+            }
+            else
+            {
+                union = new(MathF.Min(union.Left, core.Left), MathF.Min(union.Top, core.Top), MathF.Max(union.Right, core.Right), MathF.Max(union.Bottom, core.Bottom));
+            }
+        }
+
+        bounds = union;
+
+        return hasBounds;
     }
 
     private void CommitTransform(CanvasDocument document)
@@ -339,31 +475,51 @@ internal class SelectionSession
         return SelectionHandle.None;
     }
 
-    private static SKMatrix ComputeScaleMatrix(SelectionHandle handle, SKRect startBounds, SKPoint currentWorld, bool lockAspect)
+    private static SKMatrix ComputeScaleMatrix(SelectionHandle handle, SKRect startOuterBounds, SKRect startCoreBounds, SKPoint currentWorld, bool lockAspect)
     {
-        float anchorX = handle is SelectionHandle.TopLeft or SelectionHandle.BottomLeft ? startBounds.Right : startBounds.Left;
-        float anchorY = handle is SelectionHandle.TopLeft or SelectionHandle.TopRight ? startBounds.Bottom : startBounds.Top;
+        bool dragLeft = handle is SelectionHandle.TopLeft or SelectionHandle.BottomLeft;
+        bool dragTop = handle is SelectionHandle.TopLeft or SelectionHandle.TopRight;
 
-        float originalWidth = MathF.Max(1.0f, startBounds.Width);
-        float originalHeight = MathF.Max(1.0f, startBounds.Height);
+        float anchorOuterX = dragLeft ? startOuterBounds.Right : startOuterBounds.Left;
+        float anchorOuterY = dragTop ? startOuterBounds.Bottom : startOuterBounds.Top;
+        float anchorCoreX = dragLeft ? startCoreBounds.Right : startCoreBounds.Left;
+        float anchorCoreY = dragTop ? startCoreBounds.Bottom : startCoreBounds.Top;
 
-        float rawWidth = handle is SelectionHandle.TopLeft or SelectionHandle.BottomLeft ? anchorX - currentWorld.X : currentWorld.X - anchorX;
-        float rawHeight = handle is SelectionHandle.TopLeft or SelectionHandle.TopRight ? anchorY - currentWorld.Y : currentWorld.Y - anchorY;
+        float marginX = MathF.Max(0.0f, startOuterBounds.Width - startCoreBounds.Width);
+        float marginY = MathF.Max(0.0f, startOuterBounds.Height - startCoreBounds.Height);
 
-        float minWidth = MathF.Max(4.0f, originalWidth * 0.08f);
-        float minHeight = MathF.Max(4.0f, originalHeight * 0.08f);
+        bool canScaleX = startCoreBounds.Width >= 0.5f;
+        bool canScaleY = startCoreBounds.Height >= 0.5f;
 
-        float scaleX = MathF.Max(rawWidth, minWidth) / originalWidth;
-        float scaleY = MathF.Max(rawHeight, minHeight) / originalHeight;
+        float scaleX = 1.0f;
+        if (canScaleX)
+        {
+            float rawOuterWidth = dragLeft ? anchorOuterX - currentWorld.X : currentWorld.X - anchorOuterX;
+            float minCoreWidth = MathF.Max(2.0f, startCoreBounds.Width * 0.08f);
+            float targetCoreWidth = MathF.Max(rawOuterWidth - marginX, minCoreWidth);
+            scaleX = targetCoreWidth / startCoreBounds.Width;
+        }
 
-        if (lockAspect)
+        float scaleY = 1.0f;
+        if (canScaleY)
+        {
+            float rawOuterHeight = dragTop ? anchorOuterY - currentWorld.Y : currentWorld.Y - anchorOuterY;
+            float minCoreHeight = MathF.Max(2.0f, startCoreBounds.Height * 0.08f);
+            float targetCoreHeight = MathF.Max(rawOuterHeight - marginY, minCoreHeight);
+            scaleY = targetCoreHeight / startCoreBounds.Height;
+        }
+
+        if (lockAspect && canScaleX && canScaleY)
         {
             float uniform = MathF.Max(scaleX, scaleY);
             scaleX = uniform;
             scaleY = uniform;
         }
 
-        return SKMatrix.CreateScaleTranslation(scaleX, scaleY, anchorX - (anchorX * scaleX), anchorY - (anchorY * scaleY));
+        float translateX = canScaleX ? anchorCoreX - (anchorCoreX * scaleX) : 0.0f;
+        float translateY = canScaleY ? anchorCoreY - (anchorCoreY * scaleY) : 0.0f;
+
+        return SKMatrix.CreateScaleTranslation(scaleX, scaleY, translateX, translateY);
     }
 
     private static float DistanceSquared(SKPoint first, SKPoint second)

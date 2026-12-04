@@ -17,6 +17,8 @@ internal class OverlayPass : DisposableObject
     private readonly SKPathBuilder iconBuilder = new();
     private readonly SKFont labelFont;
     private readonly SKFont smallFont;
+    private readonly float labelTextOffsetY;
+    private readonly float smallTextOffsetY;
 
     private int cachedFps = -1;
     private string fpsText = string.Empty;
@@ -56,6 +58,12 @@ internal class OverlayPass : DisposableObject
             Hinting = SKFontHinting.Slight
         };
 
+        labelFont.GetFontMetrics(out SKFontMetrics labelMetrics);
+        labelTextOffsetY = -((labelMetrics.Ascent + labelMetrics.Descent) * 0.5f);
+
+        smallFont.GetFontMetrics(out SKFontMetrics smallMetrics);
+        smallTextOffsetY = -((smallMetrics.Ascent + smallMetrics.Descent) * 0.5f);
+
         TelemetryStatsWidth = labelFont.MeasureText($"{App.Context.GraphicsApi} · 999 FPS");
     }
 
@@ -63,18 +71,18 @@ internal class OverlayPass : DisposableObject
 
     public void Draw(SKCanvas canvas, CanvasWorkspace workspace, OverlayHandler overlay, double framesPerSecond, in CanvasTheme theme)
     {
-        DrawTelemetryPill(canvas, workspace, overlay, framesPerSecond, in theme);
+        DrawTelemetryPill(canvas, overlay, framesPerSecond, in theme);
         DrawQuickActions(canvas, workspace, overlay, in theme);
         DrawPrimaryDock(canvas, workspace, overlay, in theme);
 
-        if (!overlay.StyleBarRect.IsEmpty && overlay.StyleBarAlpha > 0.02f)
+        if (!overlay.StyleBarRect.IsEmpty && overlay.StyleBarAlpha > 0.01f)
         {
             DrawStyleBar(canvas, workspace, overlay, in theme);
         }
 
         DrawZoomBar(canvas, workspace, overlay, in theme);
 
-        if (overlay.IsThemePopoverOpen)
+        if (!overlay.ThemePopoverRect.IsEmpty && overlay.ThemePopoverAlpha > 0.01f)
         {
             DrawThemePopover(canvas, workspace, overlay, in theme);
         }
@@ -106,26 +114,31 @@ internal class OverlayPass : DisposableObject
         float shadowScale = (elevated ? 1.18f : 1.0f) * alphaFactor;
 
         fillPaint.Color = ModulateAlpha(theme.Shadow, 0.16f * shadowScale);
-        canvas.DrawRoundRect(new SKRect(rect.Left - 3.0f, rect.Top + 1.0f, rect.Right + 3.0f, rect.Bottom + 7.5f), radius + 3.0f, radius + 3.0f, fillPaint);
+        canvas.DrawRoundRect(new(rect.Left - 3.0f, rect.Top + 1.0f, rect.Right + 3.0f, rect.Bottom + 7.5f), radius + 3.0f, radius + 3.0f, fillPaint);
 
         fillPaint.Color = ModulateAlpha(theme.Shadow, 0.28f * shadowScale);
-        canvas.DrawRoundRect(new SKRect(rect.Left - 1.5f, rect.Top + 1.5f, rect.Right + 1.5f, rect.Bottom + 5.0f), radius + 1.5f, radius + 1.5f, fillPaint);
+        canvas.DrawRoundRect(new(rect.Left - 1.5f, rect.Top + 1.5f, rect.Right + 1.5f, rect.Bottom + 5.0f), radius + 1.5f, radius + 1.5f, fillPaint);
 
         fillPaint.Color = ModulateAlpha(theme.Shadow, 0.42f * shadowScale);
-        canvas.DrawRoundRect(new SKRect(rect.Left - 0.5f, rect.Top + 1.0f, rect.Right + 0.5f, rect.Bottom + 2.5f), radius + 0.5f, radius + 0.5f, fillPaint);
+        canvas.DrawRoundRect(new(rect.Left - 0.5f, rect.Top + 1.0f, rect.Right + 0.5f, rect.Bottom + 2.5f), radius + 0.5f, radius + 0.5f, fillPaint);
 
         fillPaint.Color = ModulateAlpha(elevated ? theme.Elevated : theme.Surface, alphaFactor);
         canvas.DrawRoundRect(rect, radius, radius, fillPaint);
+
+        SKRect innerRect = SKRect.Inflate(rect, -1.0f, -1.0f);
+        float innerRadius = MathF.Max(0.0f, radius - 1.0f);
+        strokePaint.Color = ModulateAlpha(theme.SurfaceHighlight, alphaFactor);
+        strokePaint.StrokeWidth = 1.0f;
+        canvas.DrawRoundRect(innerRect, innerRadius, innerRadius, strokePaint);
 
         strokePaint.Color = ModulateAlpha(theme.Border, alphaFactor);
         strokePaint.StrokeWidth = 1.0f;
         canvas.DrawRoundRect(rect, radius, radius, strokePaint);
     }
 
-    private void DrawTelemetryPill(SKCanvas canvas, CanvasWorkspace workspace, OverlayHandler overlay, double framesPerSecond, in CanvasTheme theme)
+    private void DrawTelemetryPill(SKCanvas canvas, OverlayHandler overlay, double framesPerSecond, in CanvasTheme theme)
     {
         SKRect telemetryRect = overlay.TelemetryRect;
-        SKRect msaaChipRect = overlay.MsaaChipRect;
 
         DrawCapsule(canvas, telemetryRect, 11.0f, in theme);
 
@@ -140,28 +153,7 @@ internal class OverlayPass : DisposableObject
         }
 
         textPaint.Color = theme.TextSecondary;
-        canvas.DrawText(fpsText, telemetryRect.Left + 24.0f, telemetryRect.MidY + 4.0f, SKTextAlign.Left, labelFont, textPaint);
-
-        bool msaaEnabled = workspace.IsMsaaEnabled;
-        bool msaaHover = overlay.IsHovered(msaaChipRect);
-
-        if (msaaEnabled)
-        {
-            fillPaint.Color = theme.ActivePillSubtle;
-            canvas.DrawRoundRect(msaaChipRect, 6.0f, 6.0f, fillPaint);
-        }
-        else if (msaaHover)
-        {
-            fillPaint.Color = theme.Hover;
-            canvas.DrawRoundRect(msaaChipRect, 6.0f, 6.0f, fillPaint);
-        }
-
-        strokePaint.Color = msaaEnabled ? theme.Accent.WithAlpha(110) : theme.Border;
-        strokePaint.StrokeWidth = 1.0f;
-        canvas.DrawRoundRect(msaaChipRect, 6.0f, 6.0f, strokePaint);
-
-        textPaint.Color = msaaEnabled ? theme.Accent : theme.TextSecondary;
-        canvas.DrawText(msaaEnabled ? "MSAA 4x" : "MSAA", msaaChipRect.MidX, msaaChipRect.MidY + 3.5f, SKTextAlign.Center, smallFont, textPaint);
+        canvas.DrawText(fpsText, telemetryRect.Left + 24.0f, telemetryRect.MidY + labelTextOffsetY, SKTextAlign.Left, labelFont, textPaint);
     }
 
     private void DrawQuickActions(SKCanvas canvas, CanvasWorkspace workspace, OverlayHandler overlay, in CanvasTheme theme)
@@ -170,12 +162,12 @@ internal class OverlayPass : DisposableObject
 
         DrawCapsule(canvas, quickActionsRect, 12.0f, in theme);
 
-        DrawActionButton(canvas, overlay.UndoRect, ActionIcon.Undo, workspace.Document.CanUndo, isActive: false, isDanger: false, overlay.IsHovered(overlay.UndoRect), in theme);
-        DrawActionButton(canvas, overlay.RedoRect, ActionIcon.Redo, workspace.Document.CanRedo, isActive: false, isDanger: false, overlay.IsHovered(overlay.RedoRect), in theme);
+        DrawActionButton(canvas, overlay.UndoRect, ActionIcon.Undo, workspace.Document.CanUndo, isActive: false, isDanger: false, overlay.IsHovered(overlay.UndoRect), overlay.IsPressed(overlay.UndoRect), in theme);
+        DrawActionButton(canvas, overlay.RedoRect, ActionIcon.Redo, workspace.Document.CanRedo, isActive: false, isDanger: false, overlay.IsHovered(overlay.RedoRect), overlay.IsPressed(overlay.RedoRect), in theme);
         DrawVerticalDivider(canvas, overlay.RedoRect.Right + (OverlayHandler.GroupDividerWidth * 0.5f), quickActionsRect.Top + 11.0f, quickActionsRect.Bottom - 11.0f, in theme);
-        DrawActionButton(canvas, overlay.ThemeButtonRect, ActionIcon.Theme, isEnabled: true, isActive: overlay.IsThemePopoverOpen, isDanger: false, overlay.IsHovered(overlay.ThemeButtonRect), in theme);
-        DrawActionButton(canvas, overlay.ClearButtonRect, ActionIcon.Clear, workspace.Document.StrokeCount > 0, isActive: false, isDanger: true, overlay.IsHovered(overlay.ClearButtonRect), in theme);
-        DrawActionButton(canvas, overlay.ExportButtonRect, ActionIcon.Export, isEnabled: true, isActive: false, isDanger: false, overlay.IsHovered(overlay.ExportButtonRect), in theme);
+        DrawActionButton(canvas, overlay.ThemeButtonRect, ActionIcon.Theme, isEnabled: true, isActive: overlay.IsThemePopoverOpen, isDanger: false, overlay.IsHovered(overlay.ThemeButtonRect), overlay.IsPressed(overlay.ThemeButtonRect), in theme);
+        DrawActionButton(canvas, overlay.ClearButtonRect, ActionIcon.Clear, workspace.Document.StrokeCount > 0, isActive: false, isDanger: true, overlay.IsHovered(overlay.ClearButtonRect), overlay.IsPressed(overlay.ClearButtonRect), in theme);
+        DrawActionButton(canvas, overlay.ExportButtonRect, ActionIcon.Export, isEnabled: true, isActive: false, isDanger: false, overlay.IsHovered(overlay.ExportButtonRect), overlay.IsPressed(overlay.ExportButtonRect), in theme);
     }
 
     private void DrawPrimaryDock(SKCanvas canvas, CanvasWorkspace workspace, OverlayHandler overlay, in CanvasTheme theme)
@@ -199,7 +191,7 @@ internal class OverlayPass : DisposableObject
                 canvas.DrawRoundRect(slot, 9.0f, 9.0f, fillPaint);
             }
 
-            if (i is 1 or 5)
+            if (OverlayHandler.HasDockDividerAfter(i))
             {
                 DrawVerticalDivider(canvas, slot.Right + (OverlayHandler.GroupDividerWidth * 0.5f), dockRect.Top + 11.0f, dockRect.Bottom - 11.0f, in theme);
             }
@@ -229,41 +221,74 @@ internal class OverlayPass : DisposableObject
         SKRect styleBarRect = overlay.StyleBarRect;
         float alpha = overlay.StyleBarAlpha;
 
+        canvas.Save();
+        canvas.Translate(0.0f, (1.0f - alpha) * 5.0f);
+
         DrawCapsule(canvas, styleBarRect, 12.0f, in theme, elevated: false, alpha);
 
-        ToolKind tool = workspace.ActiveTool;
+        ToolKind tool = overlay.StyleBarTool;
         if (tool is ToolKind.Eraser)
         {
-            DrawActionButton(canvas, overlay.PartialModeRect, ActionIcon.PartialErase, isEnabled: true, workspace.Brush.EraserMode is EraserMode.Partial, isDanger: false, overlay.IsHovered(overlay.PartialModeRect), in theme, alpha);
-            DrawActionButton(canvas, overlay.StrokeModeRect, ActionIcon.StrokeErase, isEnabled: true, workspace.Brush.EraserMode is EraserMode.Stroke, isDanger: false, overlay.IsHovered(overlay.StrokeModeRect), in theme, alpha);
-            DrawVerticalDivider(canvas, overlay.StrokeModeRect.Right + (OverlayHandler.GroupDividerWidth * 0.5f), styleBarRect.Top + 10.0f, styleBarRect.Bottom - 10.0f, in theme, alpha);
-            DrawSizePresetDots(canvas, overlay, workspace.Brush.GetSizeIndex(tool), EraserDotRadii, isEraser: true, theme.TextPrimary, in theme, alpha);
+            DrawActionButton(canvas, overlay.PartialModeRect, ActionIcon.PartialErase, isEnabled: true, workspace.Brush.EraserMode is EraserMode.Partial, isDanger: false, overlay.IsHovered(overlay.PartialModeRect), overlay.IsPressed(overlay.PartialModeRect), in theme, alpha);
+            DrawActionButton(canvas, overlay.StrokeModeRect, ActionIcon.StrokeErase, isEnabled: true, workspace.Brush.EraserMode is EraserMode.Stroke, isDanger: false, overlay.IsHovered(overlay.StrokeModeRect), overlay.IsPressed(overlay.StrokeModeRect), in theme, alpha);
+
+            if (overlay.ShowSizePresets)
+            {
+                DrawVerticalDivider(canvas, overlay.StrokeModeRect.Right + (OverlayHandler.GroupDividerWidth * 0.5f), styleBarRect.Top + 10.0f, styleBarRect.Bottom - 10.0f, in theme, alpha);
+                DrawSizePresetDots(canvas, overlay, workspace.Brush.GetSizeIndex(tool), EraserDotRadii, isEraser: true, theme.TextPrimary, in theme, alpha);
+            }
         }
         else if (tool is ToolKind.Select)
         {
-            DrawSwatches(canvas, overlay, selectedIndex: -1, in theme, alpha);
-            DrawVerticalDivider(canvas, overlay.SwatchRects[^1].Right + (OverlayHandler.GroupDividerWidth * 0.5f), styleBarRect.Top + 10.0f, styleBarRect.Bottom - 10.0f, in theme, alpha);
-            DrawActionButton(canvas, overlay.SelectDuplicateRect, ActionIcon.Duplicate, isEnabled: true, isActive: false, isDanger: false, overlay.IsHovered(overlay.SelectDuplicateRect), in theme, alpha);
-            DrawActionButton(canvas, overlay.SelectDeleteRect, ActionIcon.Trash, isEnabled: true, isActive: false, isDanger: true, overlay.IsHovered(overlay.SelectDeleteRect), in theme, alpha);
+            int selectedColor = workspace.Selection.GetUniformColorIndex(workspace.Document.Strokes, BrushSettings.Palette);
+            DrawSwatches(canvas, overlay, selectedColor, in theme, alpha);
+
+            float lastRight = overlay.SwatchRects[^1].Right;
+
+            if (overlay.ShowSizePresets)
+            {
+                int selectedSize = workspace.Selection.GetUniformSizeIndex(workspace.Document.Strokes);
+                SKColor dotColor = selectedColor >= 0 ? BrushSettings.GetInkColor(selectedColor) : theme.TextPrimary;
+
+                DrawVerticalDivider(canvas, lastRight + (OverlayHandler.GroupDividerWidth * 0.5f), styleBarRect.Top + 10.0f, styleBarRect.Bottom - 10.0f, in theme, alpha);
+                DrawSizePresetDots(canvas, overlay, selectedSize, BrushDotRadii, isEraser: false, dotColor, in theme, alpha);
+                lastRight = overlay.SizePresetRects[^1].Right;
+            }
+
+            if (!overlay.ShapeFillRect.IsEmpty)
+            {
+                bool isFilled = workspace.Selection.AreAllFillableFilled(workspace.Document.Strokes);
+
+                DrawVerticalDivider(canvas, lastRight + (OverlayHandler.GroupDividerWidth * 0.5f), styleBarRect.Top + 10.0f, styleBarRect.Bottom - 10.0f, in theme, alpha);
+                DrawShapeFillButton(canvas, overlay.ShapeFillRect, isFilled, overlay.IsHovered(overlay.ShapeFillRect), overlay.IsPressed(overlay.ShapeFillRect), in theme, alpha);
+                lastRight = overlay.ShapeFillRect.Right;
+            }
+
+            DrawVerticalDivider(canvas, lastRight + (OverlayHandler.GroupDividerWidth * 0.5f), styleBarRect.Top + 10.0f, styleBarRect.Bottom - 10.0f, in theme, alpha);
+            DrawActionButton(canvas, overlay.SelectDuplicateRect, ActionIcon.Duplicate, isEnabled: true, isActive: false, isDanger: false, overlay.IsHovered(overlay.SelectDuplicateRect), overlay.IsPressed(overlay.SelectDuplicateRect), in theme, alpha);
+            DrawActionButton(canvas, overlay.SelectDeleteRect, ActionIcon.Trash, isEnabled: true, isActive: false, isDanger: true, overlay.IsHovered(overlay.SelectDeleteRect), overlay.IsPressed(overlay.SelectDeleteRect), in theme, alpha);
         }
         else
         {
             DrawSwatches(canvas, overlay, workspace.Brush.ColorIndex, in theme, alpha);
             DrawVerticalDivider(canvas, overlay.SwatchRects[^1].Right + (OverlayHandler.GroupDividerWidth * 0.5f), styleBarRect.Top + 10.0f, styleBarRect.Bottom - 10.0f, in theme, alpha);
 
-            SKColor currentInk = ThemeHelper.GetInkColor(workspace.Brush.ColorIndex);
+            SKColor currentInk = BrushSettings.GetInkColor(workspace.Brush.ColorIndex);
             DrawSizePresetDots(canvas, overlay, workspace.Brush.GetSizeIndex(tool), BrushDotRadii, isEraser: false, currentInk, in theme, alpha);
 
             if (!overlay.ShapeFillRect.IsEmpty)
             {
                 DrawVerticalDivider(canvas, overlay.SizePresetRects[^1].Right + (OverlayHandler.GroupDividerWidth * 0.5f), styleBarRect.Top + 10.0f, styleBarRect.Bottom - 10.0f, in theme, alpha);
-                DrawShapeFillButton(canvas, overlay.ShapeFillRect, workspace.Brush.IsShapeFilled, overlay.IsHovered(overlay.ShapeFillRect), in theme, alpha);
+                DrawShapeFillButton(canvas, overlay.ShapeFillRect, workspace.Brush.IsShapeFilled, overlay.IsHovered(overlay.ShapeFillRect), overlay.IsPressed(overlay.ShapeFillRect), in theme, alpha);
             }
         }
+
+        canvas.Restore();
     }
 
     private void DrawSwatches(SKCanvas canvas, OverlayHandler overlay, int selectedIndex, in CanvasTheme theme, float alphaFactor)
     {
+        ReadOnlySpan<SKColor> palette = BrushSettings.Palette;
         ReadOnlySpan<SKRect> swatchRects = overlay.SwatchRects;
 
         for (int i = 0; i < swatchRects.Length; i++)
@@ -271,13 +296,17 @@ internal class OverlayPass : DisposableObject
             SKRect rect = swatchRects[i];
             float baseRadius = rect.Width * 0.5f;
             bool isSelected = i == selectedIndex;
-            bool isHover = overlay.IsHovered(SKRect.Inflate(rect, 3.0f, 3.0f));
-            float radius = isHover ? baseRadius + 1.2f : baseRadius;
+            bool isHover = !isSelected && overlay.IsHovered(SKRect.Inflate(rect, 3.0f, 3.0f));
+            float radius = isHover ? baseRadius + 1.0f : baseRadius;
 
-            fillPaint.Color = ModulateAlpha(ThemeHelper.InkColors[i], alphaFactor);
+            fillPaint.Color = ModulateAlpha(palette[i], alphaFactor);
             canvas.DrawCircle(rect.MidX, rect.MidY, radius, fillPaint);
 
-            strokePaint.Color = ModulateAlpha(theme.IsLight ? new(15, 23, 42, 42) : new(255, 255, 255, 48), alphaFactor);
+            bool lowContrast = (i is 0 && theme.IsLight) || (i is 1 && !theme.IsLight);
+            byte borderAlpha = lowContrast ? (byte)96 : (byte)46;
+            SKColor borderColor = theme.IsLight ? new(15, 23, 42, borderAlpha) : new(255, 255, 255, borderAlpha);
+
+            strokePaint.Color = ModulateAlpha(borderColor, alphaFactor);
             strokePaint.StrokeWidth = 1.0f;
             canvas.DrawCircle(rect.MidX, rect.MidY, radius, strokePaint);
 
@@ -285,7 +314,7 @@ internal class OverlayPass : DisposableObject
             {
                 strokePaint.Color = ModulateAlpha(theme.ActivePill, alphaFactor);
                 strokePaint.StrokeWidth = 2.0f;
-                canvas.DrawCircle(rect.MidX, rect.MidY, baseRadius + 3.0f, strokePaint);
+                canvas.DrawCircle(rect.MidX, rect.MidY, baseRadius + 3.2f, strokePaint);
             }
         }
     }
@@ -306,68 +335,76 @@ internal class OverlayPass : DisposableObject
             SKRect slot = sizePresetRects[i];
             bool isSelected = i == activeIndex;
             bool isHover = overlay.IsHovered(slot);
+            SKRect buttonRect = overlay.IsPressed(slot) ? SKRect.Inflate(slot, -0.8f, -0.8f) : slot;
 
             if (isSelected)
             {
                 fillPaint.Color = ModulateAlpha(theme.ActivePillSubtle, alphaFactor);
-                canvas.DrawRoundRect(slot, 7.0f, 7.0f, fillPaint);
+                canvas.DrawRoundRect(buttonRect, 7.0f, 7.0f, fillPaint);
 
                 strokePaint.Color = ModulateAlpha(theme.Accent.WithAlpha(110), alphaFactor);
                 strokePaint.StrokeWidth = 1.0f;
-                canvas.DrawRoundRect(slot, 7.0f, 7.0f, strokePaint);
+                canvas.DrawRoundRect(buttonRect, 7.0f, 7.0f, strokePaint);
             }
             else if (isHover)
             {
                 fillPaint.Color = ModulateAlpha(theme.Hover, alphaFactor);
-                canvas.DrawRoundRect(slot, 7.0f, 7.0f, fillPaint);
+                canvas.DrawRoundRect(buttonRect, 7.0f, 7.0f, fillPaint);
             }
 
             if (isEraser)
             {
                 strokePaint.Color = ModulateAlpha(isSelected ? theme.Accent : theme.TextSecondary, alphaFactor);
                 strokePaint.StrokeWidth = 1.5f;
-                canvas.DrawCircle(slot.MidX, slot.MidY, radii[i], strokePaint);
+                canvas.DrawCircle(buttonRect.MidX, buttonRect.MidY, radii[i], strokePaint);
             }
             else
             {
                 fillPaint.Color = ModulateAlpha(isSelected ? inkColor : theme.TextSecondary, alphaFactor);
-                canvas.DrawCircle(slot.MidX, slot.MidY, radii[i], fillPaint);
+                canvas.DrawCircle(buttonRect.MidX, buttonRect.MidY, radii[i], fillPaint);
 
                 if (isSelected)
                 {
                     strokePaint.Color = ModulateAlpha(theme.Border, alphaFactor);
                     strokePaint.StrokeWidth = 1.0f;
-                    canvas.DrawCircle(slot.MidX, slot.MidY, radii[i], strokePaint);
+                    canvas.DrawCircle(buttonRect.MidX, buttonRect.MidY, radii[i], strokePaint);
                 }
             }
         }
     }
 
-    private void DrawShapeFillButton(SKCanvas canvas, SKRect rect, bool isFilled, bool isHover, in CanvasTheme theme, float alphaFactor)
+    private void DrawShapeFillButton(SKCanvas canvas,
+                                     SKRect rect,
+                                     bool isFilled,
+                                     bool isHover,
+                                     bool isPressed,
+                                     in CanvasTheme theme,
+                                     float alphaFactor)
     {
+        SKRect buttonRect = isPressed ? SKRect.Inflate(rect, -0.8f, -0.8f) : rect;
+
         if (isFilled)
         {
             fillPaint.Color = ModulateAlpha(theme.ActivePillSubtle, alphaFactor);
-            canvas.DrawRoundRect(rect, 7.0f, 7.0f, fillPaint);
+            canvas.DrawRoundRect(buttonRect, 7.0f, 7.0f, fillPaint);
 
             strokePaint.Color = ModulateAlpha(theme.Accent.WithAlpha(110), alphaFactor);
             strokePaint.StrokeWidth = 1.0f;
-            canvas.DrawRoundRect(rect, 7.0f, 7.0f, strokePaint);
+            canvas.DrawRoundRect(buttonRect, 7.0f, 7.0f, strokePaint);
         }
         else if (isHover)
         {
             fillPaint.Color = ModulateAlpha(theme.Hover, alphaFactor);
-            canvas.DrawRoundRect(rect, 7.0f, 7.0f, fillPaint);
+            canvas.DrawRoundRect(buttonRect, 7.0f, 7.0f, fillPaint);
         }
 
         SKColor iconColor = ModulateAlpha(isFilled ? theme.Accent : theme.TextPrimary, alphaFactor);
-        IconHelper.DrawActionIcon(canvas, ActionIcon.ShapeFill, SKRect.Inflate(rect, -6.0f, -6.0f), iconColor, strokePaint, fillPaint, iconBuilder, isFilled);
+        IconHelper.DrawActionIcon(canvas, ActionIcon.ShapeFill, SKRect.Inflate(buttonRect, -6.0f, -6.0f), iconColor, strokePaint, fillPaint, iconBuilder, isFilled);
     }
 
     private void DrawZoomBar(SKCanvas canvas, CanvasWorkspace workspace, OverlayHandler overlay, in CanvasTheme theme)
     {
         SKRect zoomBarRect = overlay.ZoomBarRect;
-        SKRect zoomFitRect = overlay.ZoomFitRect;
 
         DrawCapsule(canvas, zoomBarRect, 11.0f, in theme);
 
@@ -378,31 +415,33 @@ internal class OverlayPass : DisposableObject
             zoomText = $"{zoomPercent}%";
         }
 
-        DrawSmallTextButton(canvas, overlay.ZoomOutRect, "-", overlay.IsHovered(overlay.ZoomOutRect), in theme);
-        DrawSmallTextButton(canvas, overlay.ZoomResetRect, zoomText, overlay.IsHovered(overlay.ZoomResetRect), in theme);
-        DrawSmallTextButton(canvas, overlay.ZoomInRect, "+", overlay.IsHovered(overlay.ZoomInRect), in theme);
+        DrawActionButton(canvas, overlay.ZoomOutRect, ActionIcon.ZoomOut, workspace.Viewport.CanZoomOut, isActive: false, isDanger: false, overlay.IsHovered(overlay.ZoomOutRect), overlay.IsPressed(overlay.ZoomOutRect), in theme);
+        DrawSmallTextButton(canvas, overlay.ZoomResetRect, zoomText, overlay.IsHovered(overlay.ZoomResetRect), overlay.IsPressed(overlay.ZoomResetRect), in theme);
+        DrawActionButton(canvas, overlay.ZoomInRect, ActionIcon.ZoomIn, workspace.Viewport.CanZoomIn, isActive: false, isDanger: false, overlay.IsHovered(overlay.ZoomInRect), overlay.IsPressed(overlay.ZoomInRect), in theme);
 
         DrawVerticalDivider(canvas, overlay.ZoomInRect.Right + 6.0f, zoomBarRect.Top + 9.0f, zoomBarRect.Bottom - 9.0f, in theme);
 
-        if (overlay.IsHovered(zoomFitRect))
-        {
-            fillPaint.Color = theme.Hover;
-            canvas.DrawRoundRect(zoomFitRect, 7.0f, 7.0f, fillPaint);
-        }
-
-        IconHelper.DrawActionIcon(canvas, ActionIcon.Fit, SKRect.Inflate(zoomFitRect, -8.5f, -4.5f), theme.TextPrimary, strokePaint, fillPaint, iconBuilder);
+        DrawActionButton(canvas, overlay.ZoomFitRect, ActionIcon.Fit, isEnabled: true, isActive: false, isDanger: false, overlay.IsHovered(overlay.ZoomFitRect), overlay.IsPressed(overlay.ZoomFitRect), in theme);
     }
 
     private void DrawThemePopover(SKCanvas canvas, CanvasWorkspace workspace, OverlayHandler overlay, in CanvasTheme theme)
     {
         SKRect themePopoverRect = overlay.ThemePopoverRect;
+        float alpha = overlay.ThemePopoverAlpha;
         ReadOnlySpan<BackgroundStyle> styles = OverlayHandler.Styles;
         ReadOnlySpan<SKRect> cardRects = overlay.BackgroundCardRects;
 
-        DrawCapsule(canvas, themePopoverRect, 13.0f, in theme, elevated: true);
+        canvas.Save();
+        canvas.Translate(0.0f, -(1.0f - alpha) * 4.0f);
 
-        textPaint.Color = theme.TextSecondary;
-        canvas.DrawText("Canvas Theme", themePopoverRect.Left + 12.0f, themePopoverRect.Top + 23.0f, SKTextAlign.Left, labelFont, textPaint);
+        DrawCapsule(canvas, themePopoverRect, 13.0f, in theme, elevated: true, alpha);
+
+        float headerMidY = themePopoverRect.Top + 18.0f;
+        textPaint.Color = ModulateAlpha(theme.TextSecondary, alpha);
+        canvas.DrawText("Canvas Theme", themePopoverRect.Left + 12.0f, headerMidY + labelTextOffsetY, SKTextAlign.Left, labelFont, textPaint);
+
+        textPaint.Color = ModulateAlpha(theme.TextSecondary, 0.7f * alpha);
+        canvas.DrawText("B", themePopoverRect.Right - 12.0f, headerMidY + smallTextOffsetY, SKTextAlign.Right, smallFont, textPaint);
 
         for (int i = 0; i < styles.Length; i++)
         {
@@ -417,27 +456,45 @@ internal class OverlayPass : DisposableObject
 
             if (isSelected)
             {
-                fillPaint.Color = theme.ActivePillSubtle;
+                fillPaint.Color = ModulateAlpha(theme.ActivePillSubtle, alpha);
                 canvas.DrawRoundRect(card, 9.0f, 9.0f, fillPaint);
             }
             else if (isHover)
             {
-                fillPaint.Color = theme.Hover;
+                fillPaint.Color = ModulateAlpha(theme.Hover, alpha);
                 canvas.DrawRoundRect(card, 9.0f, 9.0f, fillPaint);
             }
 
-            fillPaint.Color = surface;
+            fillPaint.Color = ModulateAlpha(surface, alpha);
             canvas.DrawRoundRect(previewRect, 6.0f, 6.0f, fillPaint);
 
-            DrawMiniPaperPreview(canvas, previewRect, style, minorLine, accentLine);
+            DrawMiniPaperPreview(canvas, previewRect, style, ModulateAlpha(minorLine, alpha), ModulateAlpha(accentLine, alpha));
 
-            strokePaint.Color = isSelected ? theme.ActivePill : theme.Border;
+            strokePaint.Color = ModulateAlpha(isSelected ? theme.ActivePill : theme.Border, alpha);
             strokePaint.StrokeWidth = isSelected ? 1.8f : 1.0f;
             canvas.DrawRoundRect(previewRect, 6.0f, 6.0f, strokePaint);
 
-            textPaint.Color = isSelected ? theme.Accent : theme.TextSecondary;
-            canvas.DrawText(ThemeHelper.GetBackgroundName(style), card.MidX, card.Bottom - 6.0f, SKTextAlign.Center, smallFont, textPaint);
+            if (isSelected)
+            {
+                float badgeX = previewRect.Right - 9.5f;
+                float badgeY = previewRect.Top + 9.5f;
+
+                fillPaint.Color = ModulateAlpha(theme.ActivePill, alpha);
+                canvas.DrawCircle(badgeX, badgeY, 6.5f, fillPaint);
+
+                strokePaint.Color = ModulateAlpha(theme.OnActivePill, alpha);
+                strokePaint.StrokeWidth = 1.45f;
+                strokePaint.StrokeCap = SKStrokeCap.Round;
+                strokePaint.StrokeJoin = SKStrokeJoin.Round;
+                canvas.DrawLine(badgeX - 2.6f, badgeY + 0.1f, badgeX - 0.7f, badgeY + 2.1f, strokePaint);
+                canvas.DrawLine(badgeX - 0.7f, badgeY + 2.1f, badgeX + 2.8f, badgeY - 2.0f, strokePaint);
+            }
+
+            textPaint.Color = ModulateAlpha(isSelected ? theme.Accent : theme.TextSecondary, alpha);
+            canvas.DrawText(ThemeHelper.GetBackgroundName(style), card.MidX, card.Bottom - 10.0f + smallTextOffsetY, SKTextAlign.Center, smallFont, textPaint);
         }
+
+        canvas.Restore();
     }
 
     private void DrawMiniPaperPreview(SKCanvas canvas, SKRect preview, BackgroundStyle style, SKColor minorLine, SKColor accentLine)
@@ -496,20 +553,33 @@ internal class OverlayPass : DisposableObject
                                   bool isActive,
                                   bool isDanger,
                                   bool isHover,
+                                  bool isPressed,
                                   in CanvasTheme theme,
                                   float alphaFactor = 1.0f)
     {
         bool showHover = isEnabled && isHover;
+        SKRect buttonRect = isEnabled && isPressed ? SKRect.Inflate(rect, -0.8f, -0.8f) : rect;
+        float cornerRadius = MathF.Min(8.0f, buttonRect.Height * 0.28f);
 
         if (isActive)
         {
             fillPaint.Color = ModulateAlpha(theme.ActivePill, alphaFactor);
-            canvas.DrawRoundRect(rect, 8.0f, 8.0f, fillPaint);
+            canvas.DrawRoundRect(buttonRect, cornerRadius, cornerRadius, fillPaint);
         }
         else if (showHover)
         {
-            fillPaint.Color = ModulateAlpha(isDanger ? theme.Danger.WithAlpha(36) : theme.Hover, alphaFactor);
-            canvas.DrawRoundRect(rect, 8.0f, 8.0f, fillPaint);
+            SKColor hoverFill;
+            if (isDanger)
+            {
+                hoverFill = theme.Danger.WithAlpha(isPressed ? (byte)52 : (byte)36);
+            }
+            else
+            {
+                hoverFill = theme.Hover.WithAlpha(isPressed ? (byte)Math.Min(255, theme.Hover.Alpha * 2) : theme.Hover.Alpha);
+            }
+
+            fillPaint.Color = ModulateAlpha(hoverFill, alphaFactor);
+            canvas.DrawRoundRect(buttonRect, cornerRadius, cornerRadius, fillPaint);
         }
 
         SKColor iconColor;
@@ -530,19 +600,24 @@ internal class OverlayPass : DisposableObject
             iconColor = theme.TextPrimary;
         }
 
-        IconHelper.DrawActionIcon(canvas, icon, SKRect.Inflate(rect, -7.5f, -7.5f), ModulateAlpha(iconColor, alphaFactor), strokePaint, fillPaint, iconBuilder);
+        float iconHalf = MathF.Min(buttonRect.Width, buttonRect.Height) * 0.29f;
+        SKRect iconBounds = new(buttonRect.MidX - iconHalf, buttonRect.MidY - iconHalf, buttonRect.MidX + iconHalf, buttonRect.MidY + iconHalf);
+
+        IconHelper.DrawActionIcon(canvas, icon, iconBounds, ModulateAlpha(iconColor, alphaFactor), strokePaint, fillPaint, iconBuilder);
     }
 
-    private void DrawSmallTextButton(SKCanvas canvas, SKRect rect, string text, bool isHover, in CanvasTheme theme)
+    private void DrawSmallTextButton(SKCanvas canvas, SKRect rect, string text, bool isHover, bool isPressed, in CanvasTheme theme)
     {
+        SKRect buttonRect = isPressed ? SKRect.Inflate(rect, -0.8f, -0.8f) : rect;
+
         if (isHover)
         {
-            fillPaint.Color = theme.Hover;
-            canvas.DrawRoundRect(rect, 7.0f, 7.0f, fillPaint);
+            fillPaint.Color = isPressed ? theme.Hover.WithAlpha((byte)Math.Min(255, theme.Hover.Alpha * 2)) : theme.Hover;
+            canvas.DrawRoundRect(buttonRect, 7.0f, 7.0f, fillPaint);
         }
 
         textPaint.Color = theme.TextPrimary;
-        canvas.DrawText(text, rect.MidX, rect.MidY + 4.0f, SKTextAlign.Center, labelFont, textPaint);
+        canvas.DrawText(text, buttonRect.MidX, buttonRect.MidY + labelTextOffsetY, SKTextAlign.Center, labelFont, textPaint);
     }
 
     private void DrawVerticalDivider(SKCanvas canvas, float centerX, float top, float bottom, in CanvasTheme theme, float alphaFactor = 1.0f)
@@ -564,26 +639,24 @@ internal class OverlayPass : DisposableObject
         DrawCapsule(canvas, pill, 7.0f, in theme, elevated: true);
 
         textPaint.Color = theme.TextPrimary;
-        canvas.DrawText(text, pill.MidX, pill.MidY + 3.5f, SKTextAlign.Center, smallFont, textPaint);
+        canvas.DrawText(text, pill.MidX, pill.MidY + smallTextOffsetY, SKTextAlign.Center, smallFont, textPaint);
     }
 
     private void DrawToast(SKCanvas canvas, string message, float alphaFactor, in CanvasTheme theme)
     {
-        const float Top = OverlayHandler.Margin + 50.0f;
-        byte alpha = (byte)Math.Clamp(MathF.Round(alphaFactor * 255.0f), 0.0f, 255.0f);
-        float width = labelFont.MeasureText(message) + 30.0f;
+        const float PillHeight = 34.0f;
+        float top = OverlayHandler.Margin - ((1.0f - alphaFactor) * 5.0f);
+        float width = 28.0f + labelFont.MeasureText(message) + 16.0f;
         float left = (App.LogicalWidth - width) * 0.5f;
-        SKRect rect = new(left, Top, left + width, Top + 34.0f);
+        SKRect rect = new(left, top, left + width, top + PillHeight);
 
-        fillPaint.Color = theme.Elevated.WithAlpha((byte)(theme.Elevated.Alpha * alpha / 255));
-        canvas.DrawRoundRect(rect, 17.0f, 17.0f, fillPaint);
+        DrawCapsule(canvas, rect, 17.0f, in theme, elevated: true, alphaFactor);
 
-        strokePaint.Color = theme.Accent.WithAlpha((byte)(140 * alpha / 255));
-        strokePaint.StrokeWidth = 1.0f;
-        canvas.DrawRoundRect(rect, 17.0f, 17.0f, strokePaint);
+        fillPaint.Color = ModulateAlpha(theme.Accent, alphaFactor);
+        canvas.DrawCircle(rect.Left + 15.0f, rect.MidY, 3.0f, fillPaint);
 
-        textPaint.Color = theme.TextPrimary.WithAlpha(alpha);
-        canvas.DrawText(message, rect.MidX, rect.MidY + 4.0f, SKTextAlign.Center, labelFont, textPaint);
+        textPaint.Color = ModulateAlpha(theme.TextPrimary, alphaFactor);
+        canvas.DrawText(message, rect.Left + 26.0f, rect.MidY + labelTextOffsetY, SKTextAlign.Left, labelFont, textPaint);
     }
 
     private static SKColor ModulateAlpha(SKColor color, float factor)

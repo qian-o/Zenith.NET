@@ -18,14 +18,11 @@ internal class EraserSession : DisposableObject
 
     public bool IsActive { get; private set; }
 
-    public bool IsRightButton { get; private set; }
-
-    public bool Begin(CanvasDocument document, SKPoint worldPoint, float radius, EraserMode mode, bool isRightButton)
+    public bool Begin(CanvasDocument document, SKPoint worldPoint, float radius, EraserMode mode)
     {
         document.BeginEdit();
 
         IsActive = true;
-        IsRightButton = isRightButton;
         hasErasedAny = false;
 
         pathBuilder.Reset();
@@ -55,7 +52,6 @@ internal class EraserSession : DisposableObject
         }
 
         IsActive = false;
-        IsRightButton = false;
         pathBuilder.Reset();
 
         document.EndEdit(hasErasedAny);

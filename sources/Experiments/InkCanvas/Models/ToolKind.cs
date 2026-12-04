@@ -4,11 +4,7 @@ internal enum ToolKind
 {
     Select,
 
-    Hand,
-
     Pen,
-
-    Marker,
 
     Highlighter,
 

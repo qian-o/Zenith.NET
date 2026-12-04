@@ -15,8 +15,8 @@ internal class InputHandler : DisposableObject
     private readonly HashSet<Key> pressedKeys = [];
 
     private PointerGesture activeGesture;
+    private MouseButton activeButton;
     private StandardCursor appliedCursor = StandardCursor.Default;
-    private double elapsedSeconds;
     private SKPoint pointerScreen;
     private bool hasPointer;
     private SKPoint panLastScreen;
@@ -68,11 +68,6 @@ internal class InputHandler : DisposableObject
         }
     }
 
-    public void Update(double deltaSeconds)
-    {
-        elapsedSeconds += deltaSeconds;
-    }
-
     protected override void Destroy()
     {
         if (keyboard is not null)
@@ -103,30 +98,31 @@ internal class InputHandler : DisposableObject
 
         if (button is MouseButton.Left && overlay.TryPointerDown(workspace, screen, App.LogicalWidth, App.LogicalHeight))
         {
-            activeGesture = PointerGesture.UiCapture;
+            activeGesture = PointerGesture.UICapture;
+            activeButton = button;
+            overlay.SetPointerPressed(true);
             SyncCursor(screen);
 
             return;
         }
 
-        if (button is MouseButton.Middle || (button is MouseButton.Left && (IsSpaceHeld || workspace.ActiveTool is ToolKind.Hand)))
+        if (overlay.IsThemePopoverOpen)
+        {
+            overlay.ClosePopovers();
+        }
+
+        if (overlay.IsPointOverUI(screen))
+        {
+            return;
+        }
+
+        if (button is MouseButton.Right or MouseButton.Middle || (button is MouseButton.Left && IsSpaceHeld))
         {
             activeGesture = PointerGesture.Pan;
+            activeButton = button;
             panLastScreen = screen;
             workspace.Selection.ClearHover();
             SyncCursor(screen);
-
-            return;
-        }
-
-        if (button is MouseButton.Right)
-        {
-            if (!overlay.IsPointOverUI(screen))
-            {
-                activeGesture = PointerGesture.Erase;
-                workspace.BeginErase(workspace.Viewport.ScreenToWorld(screen), isRightButton: true);
-                SyncCursor(screen);
-            }
 
             return;
         }
@@ -141,7 +137,8 @@ internal class InputHandler : DisposableObject
         if (workspace.ActiveTool is ToolKind.Eraser)
         {
             activeGesture = PointerGesture.Erase;
-            workspace.BeginErase(world, isRightButton: false);
+            activeButton = button;
+            workspace.BeginErase(world);
             SyncCursor(screen);
 
             return;
@@ -150,6 +147,7 @@ internal class InputHandler : DisposableObject
         if (workspace.ActiveTool is ToolKind.Select)
         {
             activeGesture = PointerGesture.Select;
+            activeButton = button;
             workspace.Selection.BeginPointer(workspace.Document, workspace.Viewport, screen, world, IsShiftHeld);
             SyncCursor(screen);
 
@@ -159,7 +157,8 @@ internal class InputHandler : DisposableObject
         if (StrokeBuilder.IsDrawingTool(workspace.ActiveTool))
         {
             activeGesture = PointerGesture.Draw;
-            workspace.BeginStroke(world, elapsedSeconds);
+            activeButton = button;
+            workspace.BeginStroke(world);
         }
     }
 
@@ -173,7 +172,7 @@ internal class InputHandler : DisposableObject
 
         switch (activeGesture)
         {
-            case PointerGesture.UiCapture:
+            case PointerGesture.UICapture:
                 SyncCursor(screen);
                 break;
 
@@ -193,7 +192,7 @@ internal class InputHandler : DisposableObject
                 break;
 
             case PointerGesture.Draw:
-                workspace.StrokeBuilder.Update(workspace.Viewport.ScreenToWorld(screen), elapsedSeconds, workspace.Viewport.Zoom, IsShiftHeld);
+                workspace.StrokeBuilder.Update(workspace.Viewport.ScreenToWorld(screen), workspace.Viewport.Zoom, IsShiftHeld);
                 break;
 
             default:
@@ -205,85 +204,47 @@ internal class InputHandler : DisposableObject
 
     private void OnMouseUp(IMouse sender, MouseButton button)
     {
-        switch (activeGesture)
+        if (activeGesture is PointerGesture.None || button != activeButton)
         {
-            case PointerGesture.UiCapture:
-                if (button is MouseButton.Left)
-                {
-                    activeGesture = PointerGesture.None;
-                    RefreshHoverAndCursor();
-                }
-                break;
+            return;
+        }
 
-            case PointerGesture.Pan:
-                if (button is MouseButton.Middle or MouseButton.Left)
-                {
-                    activeGesture = PointerGesture.None;
-                    RefreshHoverAndCursor();
-                }
-                break;
+        PointerGesture completed = activeGesture;
+        activeGesture = PointerGesture.None;
+        overlay.SetPointerPressed(false);
 
+        switch (completed)
+        {
             case PointerGesture.Erase:
-                if ((workspace.Eraser.IsRightButton && button is MouseButton.Right) || (!workspace.Eraser.IsRightButton && button is MouseButton.Left))
-                {
-                    activeGesture = PointerGesture.None;
-                    workspace.FinishErase();
-                    RefreshHoverAndCursor();
-                }
+                workspace.FinishErase();
                 break;
 
             case PointerGesture.Select:
-                if (button is MouseButton.Left)
-                {
-                    activeGesture = PointerGesture.None;
-                    workspace.Selection.EndPointer(workspace.Document);
-                    RefreshHoverAndCursor();
-                }
+                workspace.Selection.EndPointer(workspace.Document);
                 break;
 
             case PointerGesture.Draw:
-                if (button is MouseButton.Left)
-                {
-                    activeGesture = PointerGesture.None;
-                    workspace.CompleteStroke();
-                    RefreshHoverAndCursor();
-                }
+                workspace.CompleteStroke();
                 break;
         }
+
+        RefreshHoverAndCursor();
     }
 
     private void OnMouseScroll(IMouse sender, ScrollWheel wheel)
     {
-        SKPoint pivot = hasPointer ? pointerScreen : new(App.LogicalWidth * 0.5f, App.LogicalHeight * 0.5f);
-
-        if (overlay.IsPointOverStyleBar(pivot) && MathF.Abs(wheel.Y) > 0.001f)
+        if (MathF.Abs(wheel.Y) <= 0.001f)
         {
-            workspace.StepSizeIndex(wheel.Y > 0.0f ? 1 : -1);
-
             return;
         }
 
+        SKPoint pivot = hasPointer ? pointerScreen : new(App.LogicalWidth * 0.5f, App.LogicalHeight * 0.5f);
         if (overlay.IsPointOverUI(pivot))
         {
             return;
         }
 
-        if (IsShiftHeld && MathF.Abs(wheel.Y) > 0.001f)
-        {
-            workspace.Viewport.PanBy(new(wheel.Y * 48.0f, 0.0f));
-
-            return;
-        }
-
-        if (MathF.Abs(wheel.X) > 0.001f)
-        {
-            workspace.Viewport.PanBy(new(wheel.X * 42.0f, 0.0f));
-        }
-
-        if (MathF.Abs(wheel.Y) > 0.001f)
-        {
-            workspace.Viewport.ZoomAt(pivot, MathF.Pow(1.13f, wheel.Y));
-        }
+        workspace.Viewport.ZoomAt(pivot, MathF.Pow(1.13f, wheel.Y));
     }
 
     private void OnKeyDown(IKeyboard sender, Key key, int scanCode)
@@ -308,18 +269,12 @@ internal class InputHandler : DisposableObject
                 SelectTool(ToolKind.Select);
                 break;
 
-            case Key.H:
-                SelectTool(ToolKind.Hand);
-                break;
-
             case Key.P:
                 SelectTool(ToolKind.Pen);
                 break;
 
+            case Key.H:
             case Key.M:
-                SelectTool(ToolKind.Marker);
-                break;
-
             case Key.I:
                 SelectTool(ToolKind.Highlighter);
                 break;
@@ -348,6 +303,10 @@ internal class InputHandler : DisposableObject
                 workspace.CycleBackground();
                 break;
 
+            case Key.F:
+                workspace.FitViewport();
+                break;
+
             case Key.LeftBracket:
                 workspace.StepSizeIndex(-1);
                 break;
@@ -366,15 +325,23 @@ internal class InputHandler : DisposableObject
                 else if (IsShiftHeld)
                 {
                     CancelActiveGesture();
-                    workspace.ClearCanvas();
+                    overlay.ClearCanvas(workspace);
                     RefreshHoverAndCursor();
                 }
                 break;
 
             case Key.Escape:
-                CancelActiveGesture();
-                workspace.Selection.Clear();
-                RefreshHoverAndCursor();
+                if (overlay.IsThemePopoverOpen)
+                {
+                    overlay.ClosePopovers();
+                    RefreshHoverAndCursor();
+                }
+                else
+                {
+                    CancelActiveGesture();
+                    workspace.Selection.Clear();
+                    RefreshHoverAndCursor();
+                }
                 break;
         }
     }
@@ -452,6 +419,7 @@ internal class InputHandler : DisposableObject
     private void CancelActiveGesture()
     {
         activeGesture = PointerGesture.None;
+        overlay.SetPointerPressed(false);
         workspace.CancelActiveInteractions();
     }
 
@@ -476,7 +444,7 @@ internal class InputHandler : DisposableObject
         SelectionSession selection = workspace.Selection;
         StandardCursor desired;
 
-        if (activeGesture is PointerGesture.UiCapture or PointerGesture.Pan || overlay.IsPointOverInteractiveControl(screenPoint))
+        if (activeGesture is PointerGesture.UICapture or PointerGesture.Pan || overlay.IsPointOverInteractiveControl(screenPoint))
         {
             desired = StandardCursor.Hand;
         }
@@ -484,7 +452,7 @@ internal class InputHandler : DisposableObject
         {
             desired = StandardCursor.Default;
         }
-        else if (IsSpaceHeld || workspace.ActiveTool is ToolKind.Hand)
+        else if (IsSpaceHeld)
         {
             desired = StandardCursor.Hand;
         }
@@ -525,7 +493,7 @@ internal class InputHandler : DisposableObject
     {
         None,
 
-        UiCapture,
+        UICapture,
 
         Pan,
 

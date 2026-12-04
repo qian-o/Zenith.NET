@@ -33,7 +33,7 @@ internal class Renderer : DisposableObject
 
     public void Render(SwapChain swapChain, InputHandler input, OverlayHandler overlay, double framesPerSecond)
     {
-        EnsureTexture(workspace.IsMsaaEnabled);
+        EnsureTexture();
 
         currentInput = input;
         currentOverlay = overlay;
@@ -77,29 +77,25 @@ internal class Renderer : DisposableObject
         canvasPass?.Dispose();
     }
 
-    private void EnsureTexture(bool isMsaaEnabled)
+    private void EnsureTexture()
     {
-        if (texture is not null
-            && texture.Desc.Format == App.ColorFormat
-            && texture.Desc.Width == App.PhysicalWidth
-            && texture.Desc.Height == App.PhysicalHeight
-            && texture.Desc.IsMultisamplingEnabled == isMsaaEnabled)
+        if (texture is not null && texture.Desc.Format == App.ColorFormat && texture.Desc.Width == App.PhysicalWidth && texture.Desc.Height == App.PhysicalHeight)
         {
             return;
         }
 
         DestroyTexture();
-        CreateTexture(isMsaaEnabled);
+        CreateTexture();
     }
 
-    private void CreateTexture(bool isMsaaEnabled)
+    private void CreateTexture()
     {
         texture = App.Context.CreateSkiaTexture(new()
         {
             Format = App.ColorFormat,
             Width = App.PhysicalWidth,
             Height = App.PhysicalHeight,
-            IsMultisamplingEnabled = isMsaaEnabled
+            IsMultisamplingEnabled = true
         });
     }
 

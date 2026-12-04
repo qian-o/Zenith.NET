@@ -1,5 +1,4 @@
 ﻿using InkCanvas.Models;
-using InkCanvas.Passes;
 using SkiaSharp;
 
 namespace InkCanvas.Helpers;
@@ -31,12 +30,17 @@ internal static class ExportHelper
         canvas.Scale(viewport.Zoom, viewport.Zoom);
 
         IReadOnlyList<InkStroke> strokes = document.Strokes;
-        for (int i = 0; i < strokes.Count; i++)
+        for (int layer = 0; layer < 2; layer++)
         {
-            InkStroke stroke = strokes[i];
-            if (!stroke.Bounds.IsEmpty && stroke.Bounds.IntersectsWith(visibleWorldBounds))
+            bool drawHighlighters = layer is 0;
+
+            for (int i = 0; i < strokes.Count; i++)
             {
-                CanvasPass.DrawStroke(canvas, stroke, fillPaint);
+                InkStroke stroke = strokes[i];
+                if (stroke.IsHighlighter == drawHighlighters && !stroke.Bounds.IsEmpty && stroke.Bounds.IntersectsWith(visibleWorldBounds))
+                {
+                    RenderHelper.DrawStroke(canvas, stroke, fillPaint, strokePaint);
+                }
             }
         }
 

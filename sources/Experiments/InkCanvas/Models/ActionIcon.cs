@@ -14,6 +14,10 @@ internal enum ActionIcon
 
     Trash,
 
+    ZoomOut,
+
+    ZoomIn,
+
     Fit,
 
     Duplicate,

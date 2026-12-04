@@ -11,9 +11,11 @@ internal class CanvasPass : DisposableObject
     private readonly SKPaint fillPaint = new() { IsAntialias = true };
     private readonly SKPaint strokePaint = new() { IsAntialias = true, Style = SKPaintStyle.Stroke };
     private readonly SKPathEffect selectionDash = SKPathEffect.CreateDash([6.0f, 5.0f], 0.0f);
+    private readonly SKPathBuilder geometryBuilder = new();
     private readonly SKPaint selectionDashPaint;
 
-    private SKPicture? cachedPicture;
+    private SKPicture? cachedHighlighterPicture;
+    private SKPicture? cachedInkPicture;
     private SKRect cachedBounds;
     private uint cachedVersion = uint.MaxValue;
 
@@ -46,10 +48,10 @@ internal class CanvasPass : DisposableObject
 
     protected override void Destroy()
     {
-        cachedPicture?.Dispose();
-        cachedPicture = null;
+        DisposeCache();
 
         selectionDashPaint?.Dispose();
+        geometryBuilder?.Dispose();
         selectionDash?.Dispose();
         strokePaint?.Dispose();
         fillPaint?.Dispose();
@@ -61,6 +63,18 @@ internal class CanvasPass : DisposableObject
         SelectionSession selection = workspace.Selection;
         SKRect visibleWorldBounds = workspace.Viewport.GetVisibleWorldBounds();
 
+        bool hasPreview = workspace.StrokeBuilder.IsActive;
+        SKPath? previewPath = null;
+        float previewWidth = 0.0f;
+        bool previewFilled = false;
+        bool previewHighlighter = false;
+        bool previewArrow = false;
+
+        if (hasPreview)
+        {
+            (previewPath, previewWidth, previewFilled, previewHighlighter, previewArrow) = workspace.StrokeBuilder.GetPreviewData();
+        }
+
         canvas.Save();
         canvas.Translate(workspace.Viewport.Pan.X, workspace.Viewport.Pan.Y);
         canvas.Scale(workspace.Viewport.Zoom, workspace.Viewport.Zoom);
@@ -71,63 +85,52 @@ internal class CanvasPass : DisposableObject
         }
         else
         {
-            DrawCachedDocument(canvas, document, visibleWorldBounds);
+            EnsureCache(document);
+
+            bool drawCached = document.StrokeCount > 0 && !cachedBounds.IsEmpty && cachedBounds.IntersectsWith(visibleWorldBounds);
+
+            if (drawCached && cachedHighlighterPicture is not null)
+            {
+                canvas.DrawPicture(cachedHighlighterPicture);
+            }
+
+            if (hasPreview && previewHighlighter)
+            {
+                RenderHelper.DrawGeometry(canvas, previewPath, null, workspace.StrokeBuilder.ActiveColor, previewWidth, previewFilled, previewArrow, fillPaint, strokePaint, geometryBuilder);
+            }
+
+            if (drawCached && cachedInkPicture is not null)
+            {
+                canvas.DrawPicture(cachedInkPicture);
+            }
         }
 
         int hoveredIndex = selection.HoveredStrokeIndex;
-        if (hoveredIndex >= 0 && hoveredIndex < document.StrokeCount && !selection.IsTransforming && !workspace.StrokeBuilder.IsActive)
+        if (hoveredIndex >= 0 && hoveredIndex < document.StrokeCount && !selection.IsTransforming && !hasPreview)
         {
             bool isStrokeEraser = workspace.ActiveTool is ToolKind.Eraser && workspace.Brush.EraserMode is EraserMode.Stroke;
             SKColor highlightColor = isStrokeEraser ? theme.Danger.WithAlpha(185) : theme.Accent.WithAlpha(165);
             float highlightWidth = 2.4f / MathF.Max(0.2f, workspace.Viewport.Zoom);
 
-            DrawStrokeHighlight(canvas, document.Strokes[hoveredIndex], highlightColor, highlightWidth, strokePaint);
+            RenderHelper.DrawStrokeHighlight(canvas, document.Strokes[hoveredIndex], highlightColor, highlightWidth, strokePaint, geometryBuilder);
         }
 
-        if (workspace.StrokeBuilder.IsActive)
+        if (hasPreview && !previewHighlighter)
         {
-            (SKPath? previewOutline, SKPath? previewInterior) = workspace.StrokeBuilder.GetPreviewGeometry();
-
-            if (previewInterior?.IsEmpty == false)
-            {
-                fillPaint.Color = workspace.StrokeBuilder.ActiveColor.WithAlpha(StrokeBuilder.ShapeInteriorAlpha);
-                canvas.DrawPath(previewInterior, fillPaint);
-            }
-
-            if (previewOutline?.IsEmpty == false)
-            {
-                fillPaint.Color = workspace.StrokeBuilder.ActiveColor;
-                canvas.DrawPath(previewOutline, fillPaint);
-            }
+            RenderHelper.DrawGeometry(canvas, previewPath, null, workspace.StrokeBuilder.ActiveColor, previewWidth, previewFilled, previewArrow, fillPaint, strokePaint, geometryBuilder);
         }
 
         canvas.Restore();
     }
 
-    private void DrawCachedDocument(SKCanvas canvas, CanvasDocument document, SKRect visibleWorldBounds)
+    private void EnsureCache(CanvasDocument document)
     {
-        if (document.StrokeCount is 0)
+        if (cachedVersion == document.Version)
         {
             return;
         }
 
-        if (cachedVersion != document.Version)
-        {
-            RebuildCache(document);
-        }
-
-        if (cachedPicture is null || cachedBounds.IsEmpty || !cachedBounds.IntersectsWith(visibleWorldBounds))
-        {
-            return;
-        }
-
-        canvas.DrawPicture(cachedPicture);
-    }
-
-    private void RebuildCache(CanvasDocument document)
-    {
-        cachedPicture?.Dispose();
-        cachedPicture = null;
+        DisposeCache();
 
         if (!document.TryGetBounds(out SKRect union))
         {
@@ -139,34 +142,115 @@ internal class CanvasPass : DisposableObject
 
         cachedBounds = union;
 
-        using SKPictureRecorder recorder = new();
-        SKCanvas recordedCanvas = recorder.BeginRecording(SKRect.Inflate(union, 4.0f, 4.0f));
-
+        SKRect recordRect = SKRect.Inflate(union, 4.0f, 4.0f);
         IReadOnlyList<InkStroke> strokes = document.Strokes;
+        bool hasHighlighters = false;
+        bool hasInk = false;
+
         for (int i = 0; i < strokes.Count; i++)
         {
-            DrawStroke(recordedCanvas, strokes[i], fillPaint);
+            if (strokes[i].IsHighlighter)
+            {
+                hasHighlighters = true;
+            }
+            else
+            {
+                hasInk = true;
+            }
         }
 
-        cachedPicture = recorder.EndRecording();
+        if (hasHighlighters)
+        {
+            using SKPictureRecorder recorder = new();
+            SKCanvas recordedCanvas = recorder.BeginRecording(recordRect);
+
+            for (int i = 0; i < strokes.Count; i++)
+            {
+                if (strokes[i].IsHighlighter)
+                {
+                    RenderHelper.DrawGeometry(recordedCanvas, strokes[i].Path, strokes[i].AuxPath, strokes[i].Color, strokes[i].StrokeWidth, strokes[i].IsFilled, strokes[i].IsArrow, fillPaint, strokePaint, geometryBuilder);
+                }
+            }
+
+            cachedHighlighterPicture = recorder.EndRecording();
+        }
+
+        if (hasInk)
+        {
+            using SKPictureRecorder recorder = new();
+            SKCanvas recordedCanvas = recorder.BeginRecording(recordRect);
+
+            for (int i = 0; i < strokes.Count; i++)
+            {
+                if (!strokes[i].IsHighlighter)
+                {
+                    RenderHelper.DrawGeometry(recordedCanvas, strokes[i].Path, strokes[i].AuxPath, strokes[i].Color, strokes[i].StrokeWidth, strokes[i].IsFilled, strokes[i].IsArrow, fillPaint, strokePaint, geometryBuilder);
+                }
+            }
+
+            cachedInkPicture = recorder.EndRecording();
+        }
+
         cachedVersion = document.Version;
+    }
+
+    private void DisposeCache()
+    {
+        cachedInkPicture?.Dispose();
+        cachedInkPicture = null;
+        cachedHighlighterPicture?.Dispose();
+        cachedHighlighterPicture = null;
     }
 
     private void DrawTransformedSelection(SKCanvas canvas, CanvasDocument document, IReadOnlySet<int> selectedIndices, SKMatrix transform)
     {
         IReadOnlyList<InkStroke> strokes = document.Strokes;
-        for (int i = 0; i < strokes.Count; i++)
+        for (int layer = 0; layer < 2; layer++)
         {
-            if (selectedIndices.Contains(i))
+            bool drawHighlighters = layer is 0;
+
+            for (int i = 0; i < strokes.Count; i++)
             {
-                canvas.Save();
-                canvas.Concat(in transform);
-                DrawStroke(canvas, strokes[i], fillPaint);
-                canvas.Restore();
-            }
-            else
-            {
-                DrawStroke(canvas, strokes[i], fillPaint);
+                InkStroke stroke = strokes[i];
+                if (stroke.IsHighlighter != drawHighlighters)
+                {
+                    continue;
+                }
+
+                if (!selectedIndices.Contains(i))
+                {
+                    RenderHelper.DrawGeometry(canvas, stroke.Path, stroke.AuxPath, stroke.Color, stroke.StrokeWidth, stroke.IsFilled, stroke.IsArrow, fillPaint, strokePaint, geometryBuilder);
+
+                    continue;
+                }
+
+                if (stroke.StrokeWidth <= 0.0f)
+                {
+                    canvas.Save();
+                    canvas.Concat(in transform);
+                    RenderHelper.DrawGeometry(canvas, stroke.Path, stroke.AuxPath, stroke.Color, stroke.StrokeWidth, stroke.IsFilled, stroke.IsArrow, fillPaint, strokePaint, geometryBuilder);
+                    canvas.Restore();
+
+                    continue;
+                }
+
+                if (stroke.IsArrow)
+                {
+                    SKPoint start = transform.MapPoint(stroke.Path.GetPoint(0));
+                    SKPoint end = transform.MapPoint(stroke.Path.GetPoint(1));
+
+                    RenderHelper.DrawArrow(canvas, start, end, stroke.Color, stroke.StrokeWidth, fillPaint, strokePaint, geometryBuilder);
+
+                    continue;
+                }
+
+                geometryBuilder.Reset();
+                geometryBuilder.FillType = stroke.Path.FillType;
+                geometryBuilder.AddPath(stroke.Path, in transform, SKPathAddMode.Append);
+
+                using SKPath transformedPath = geometryBuilder.Detach();
+
+                RenderHelper.DrawGeometry(canvas, transformedPath, null, stroke.Color, stroke.StrokeWidth, stroke.IsFilled, isArrow: false, fillPaint, strokePaint, geometryBuilder);
             }
         }
     }
@@ -181,6 +265,10 @@ internal class CanvasPass : DisposableObject
 
             fillPaint.Color = theme.AccentFill;
             canvas.DrawRoundRect(screenRect, 4.0f, 4.0f, fillPaint);
+
+            strokePaint.Color = theme.IsLight ? new(255, 255, 255, 175) : new(15, 23, 42, 175);
+            strokePaint.StrokeWidth = 3.0f;
+            canvas.DrawRoundRect(screenRect, 4.0f, 4.0f, strokePaint);
 
             strokePaint.Color = theme.Accent;
             strokePaint.StrokeWidth = 1.5f;
@@ -208,15 +296,19 @@ internal class CanvasPass : DisposableObject
 
     private void DrawSelectionHandle(SKCanvas canvas, float x, float y, bool isHighlighted, in CanvasTheme theme)
     {
-        float half = isHighlighted ? 4.5f : 3.6f;
+        float half = isHighlighted ? 4.8f : 4.0f;
         SKRect handle = new(x - half, y - half, x + half, y + half);
 
+        strokePaint.Color = theme.IsLight ? new(255, 255, 255, 190) : new(15, 23, 42, 190);
+        strokePaint.StrokeWidth = 3.2f;
+        canvas.DrawRoundRect(handle, 2.2f, 2.2f, strokePaint);
+
         fillPaint.Color = isHighlighted ? theme.ActivePill : theme.OnActivePill;
-        canvas.DrawRoundRect(handle, 2.0f, 2.0f, fillPaint);
+        canvas.DrawRoundRect(handle, 2.2f, 2.2f, fillPaint);
 
         strokePaint.Color = theme.ActivePill;
         strokePaint.StrokeWidth = 1.5f;
-        canvas.DrawRoundRect(handle, 2.0f, 2.0f, strokePaint);
+        canvas.DrawRoundRect(handle, 2.2f, 2.2f, strokePaint);
     }
 
     private void DrawCanvasCursor(SKCanvas canvas, CanvasWorkspace workspace, InputHandler input, OverlayHandler overlay, in CanvasTheme theme)
@@ -229,10 +321,11 @@ internal class CanvasPass : DisposableObject
         SKPoint pointer = input.PointerScreen;
         float zoom = workspace.Viewport.Zoom;
 
-        if (workspace.Eraser.IsRightButton || (!input.IsSpaceHeld && workspace.ActiveTool is ToolKind.Eraser))
+        if (!input.IsSpaceHeld && workspace.ActiveTool is ToolKind.Eraser)
         {
-            float radius = MathF.Max(5.0f, workspace.Brush.EraserRadius * zoom);
-            SKColor ringColor = workspace.Brush.EraserMode is EraserMode.Stroke ? theme.Danger : theme.Accent;
+            bool isStrokeMode = workspace.Brush.EraserMode is EraserMode.Stroke;
+            float radius = isStrokeMode ? BrushSettings.StrokeEraserScreenRadius : MathF.Max(5.0f, workspace.Brush.EraserRadius * zoom);
+            SKColor ringColor = isStrokeMode ? theme.Danger : theme.Accent;
 
             fillPaint.Color = ringColor.WithAlpha(20);
             canvas.DrawCircle(pointer, radius, fillPaint);
@@ -245,10 +338,17 @@ internal class CanvasPass : DisposableObject
             strokePaint.StrokeWidth = 1.35f;
             canvas.DrawCircle(pointer, radius, strokePaint);
 
+            if (isStrokeMode)
+            {
+                const float CrossHalf = 3.2f;
+                canvas.DrawLine(pointer.X - CrossHalf, pointer.Y - CrossHalf, pointer.X + CrossHalf, pointer.Y + CrossHalf, strokePaint);
+                canvas.DrawLine(pointer.X + CrossHalf, pointer.Y - CrossHalf, pointer.X - CrossHalf, pointer.Y + CrossHalf, strokePaint);
+            }
+
             return;
         }
 
-        if (input.IsSpaceHeld || workspace.ActiveTool is ToolKind.Hand or ToolKind.Select)
+        if (input.IsSpaceHeld || workspace.ActiveTool is ToolKind.Select)
         {
             return;
         }
@@ -268,50 +368,28 @@ internal class CanvasPass : DisposableObject
             return;
         }
 
-        if (workspace.ActiveTool is ToolKind.Pen or ToolKind.Marker or ToolKind.Highlighter)
+        if (workspace.ActiveTool is ToolKind.Pen or ToolKind.Highlighter)
         {
             float radius = MathF.Max(2.5f, workspace.Brush.GetStrokeWidth(workspace.ActiveTool) * 0.5f * zoom);
-            SKColor inkColor = ThemeHelper.GetInkColor(workspace.Brush.ColorIndex);
+            SKColor inkColor = BrushSettings.GetInkColor(workspace.Brush.ColorIndex);
+            SKColor haloColor = theme.IsLight ? new(255, 255, 255, 180) : new(0, 0, 0, 130);
 
-            strokePaint.Color = theme.IsLight ? new(255, 255, 255, 180) : new(0, 0, 0, 130);
+            strokePaint.Color = haloColor;
             strokePaint.StrokeWidth = 2.2f;
             canvas.DrawCircle(pointer, radius, strokePaint);
 
             strokePaint.Color = inkColor.WithAlpha(220);
             strokePaint.StrokeWidth = 1.15f;
             canvas.DrawCircle(pointer, radius, strokePaint);
-        }
-    }
 
-    public static void DrawStroke(SKCanvas canvas, InkStroke stroke, SKPaint fillPaint)
-    {
-        if (stroke.InteriorPath?.IsEmpty == false && stroke.InteriorAlpha > 0)
-        {
-            fillPaint.Color = stroke.Color.WithAlpha(stroke.InteriorAlpha);
-            canvas.DrawPath(stroke.InteriorPath, fillPaint);
-        }
+            if (radius > 9.0f)
+            {
+                fillPaint.Color = haloColor;
+                canvas.DrawCircle(pointer, 2.1f, fillPaint);
 
-        if (!stroke.Path.IsEmpty)
-        {
-            fillPaint.Color = stroke.Color;
-            canvas.DrawPath(stroke.Path, fillPaint);
-        }
-    }
-
-    private static void DrawStrokeHighlight(SKCanvas canvas, InkStroke stroke, SKColor highlightColor, float strokeWidth, SKPaint strokePaint)
-    {
-        strokePaint.Color = highlightColor;
-        strokePaint.StrokeWidth = strokeWidth;
-        strokePaint.StrokeCap = SKStrokeCap.Round;
-        strokePaint.StrokeJoin = SKStrokeJoin.Round;
-
-        if (!stroke.Path.IsEmpty)
-        {
-            canvas.DrawPath(stroke.Path, strokePaint);
-        }
-        else if (stroke.InteriorPath?.IsEmpty == false)
-        {
-            canvas.DrawPath(stroke.InteriorPath, strokePaint);
+                fillPaint.Color = inkColor.WithAlpha(220);
+                canvas.DrawCircle(pointer, 1.25f, fillPaint);
+            }
         }
     }
 }

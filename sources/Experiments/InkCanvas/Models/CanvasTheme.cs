@@ -8,6 +8,8 @@ internal readonly struct CanvasTheme
 
     public SKColor Elevated { get; init; }
 
+    public SKColor SurfaceHighlight { get; init; }
+
     public SKColor Border { get; init; }
 
     public SKColor Divider { get; init; }

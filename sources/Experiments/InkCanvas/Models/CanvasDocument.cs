@@ -173,6 +173,82 @@ internal class CanvasDocument : DisposableObject
         return true;
     }
 
+    public bool ResizeStrokes(IReadOnlySet<int> selectedIndices, int sizeIndex)
+    {
+        if (selectedIndices.Count is 0)
+        {
+            return false;
+        }
+
+        bool anyResizable = false;
+        foreach (int index in selectedIndices)
+        {
+            if (index >= 0 && index < strokes.Count && strokes[index].CanResize && strokes[index].SizeIndex != sizeIndex)
+            {
+                anyResizable = true;
+
+                break;
+            }
+        }
+
+        if (!anyResizable)
+        {
+            return false;
+        }
+
+        BeginEdit();
+
+        foreach (int index in selectedIndices)
+        {
+            if (index >= 0 && index < strokes.Count && strokes[index].CreateResized(sizeIndex) is InkStroke resized)
+            {
+                ReplaceStroke(index, resized);
+            }
+        }
+
+        EndEdit(changed: true);
+
+        return true;
+    }
+
+    public bool SetStrokesFilled(IReadOnlySet<int> selectedIndices, bool isFilled)
+    {
+        if (selectedIndices.Count is 0)
+        {
+            return false;
+        }
+
+        bool anyChange = false;
+        foreach (int index in selectedIndices)
+        {
+            if (index >= 0 && index < strokes.Count && strokes[index].CanFill && strokes[index].IsFilled != isFilled)
+            {
+                anyChange = true;
+
+                break;
+            }
+        }
+
+        if (!anyChange)
+        {
+            return false;
+        }
+
+        BeginEdit();
+
+        foreach (int index in selectedIndices)
+        {
+            if (index >= 0 && index < strokes.Count && strokes[index].CreateFillUpdated(isFilled) is InkStroke updated)
+            {
+                ReplaceStroke(index, updated);
+            }
+        }
+
+        EndEdit(changed: true);
+
+        return true;
+    }
+
     public List<int> DuplicateStrokes(IReadOnlySet<int> selectedIndices, SKPoint offset)
     {
         List<int> duplicatedIndices = [];
@@ -281,6 +357,8 @@ internal class CanvasDocument : DisposableObject
 
     protected override void Destroy()
     {
+        history?.Dispose();
+
         if (strokes is not null)
         {
             foreach (InkStroke stroke in strokes)
@@ -289,8 +367,6 @@ internal class CanvasDocument : DisposableObject
             }
             strokes.Clear();
         }
-
-        history?.Dispose();
     }
 
     private void ReplaceStroke(int index, InkStroke stroke)

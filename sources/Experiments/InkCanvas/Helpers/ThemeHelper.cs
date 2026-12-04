@@ -5,22 +5,11 @@ namespace InkCanvas.Helpers;
 
 internal static class ThemeHelper
 {
-    public static readonly SKColor[] InkColors =
-    [
-        new(248, 250, 252),
-        new(30, 41, 59),
-        new(239, 68, 68),
-        new(245, 158, 11),
-        new(16, 185, 129),
-        new(14, 165, 233),
-        new(59, 130, 246),
-        new(139, 92, 246)
-    ];
-
     private static readonly CanvasTheme DarkTheme = new()
     {
         Surface = new(27, 31, 42, 238),
         Elevated = new(34, 39, 52, 248),
+        SurfaceHighlight = new(255, 255, 255, 14),
         Border = new(255, 255, 255, 28),
         Divider = new(255, 255, 255, 20),
         Hover = new(255, 255, 255, 18),
@@ -42,6 +31,7 @@ internal static class ThemeHelper
     {
         Surface = new(255, 255, 255, 244),
         Elevated = new(255, 255, 255, 252),
+        SurfaceHighlight = new(255, 255, 255, 185),
         Border = new(15, 23, 42, 24),
         Divider = new(15, 23, 42, 18),
         Hover = new(15, 23, 42, 12),
@@ -59,14 +49,9 @@ internal static class ThemeHelper
         IsLight = true
     };
 
-    public static SKColor GetInkColor(int index)
-    {
-        return InkColors[Math.Clamp(index, 0, InkColors.Length - 1)];
-    }
-
     public static ref readonly CanvasTheme GetTheme(BackgroundStyle style)
     {
-        if (style is BackgroundStyle.LightGrid or BackgroundStyle.WarmPaper)
+        if (BrushSettings.IsLightBackground(style))
         {
             return ref LightTheme;
         }

@@ -136,7 +136,6 @@ internal static class App
         }
 
         workspace.Viewport.SetViewportSize(LogicalWidth, LogicalHeight);
-        inputHandler.Update(deltaSeconds);
         workspace.Update(deltaSeconds);
         overlay.Update(workspace, LogicalWidth, LogicalHeight, deltaSeconds);
     }

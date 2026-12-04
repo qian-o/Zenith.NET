@@ -55,7 +55,7 @@ internal static class BackgroundHelper
         switch (style)
         {
             case BackgroundStyle.DarkDots:
-                DrawDots(canvas, pan, zoom, worldStep, firstCol, lastCol, firstRow, lastRow, minorLine, majorLine, fillPaint);
+                DrawDots(canvas, pan, zoom, worldStep, firstCol, lastCol, firstRow, lastRow, minorLine, majorLine, accentLine, fillPaint);
                 break;
 
             case BackgroundStyle.WarmPaper:
@@ -136,6 +136,7 @@ internal static class BackgroundHelper
                                  int lastRow,
                                  SKColor minorDot,
                                  SKColor majorDot,
+                                 SKColor originDot,
                                  SKPaint fillPaint)
     {
         for (int row = firstRow; row <= lastRow; row++)
@@ -146,10 +147,19 @@ internal static class BackgroundHelper
             for (int col = firstCol; col <= lastCol; col++)
             {
                 float screenX = (col * worldStep * zoom) + pan.X;
+                bool isOrigin = row is 0 && col is 0;
                 bool isMajor = isMajorRow && ((col % MajorInterval) is 0);
 
-                fillPaint.Color = isMajor ? majorDot : minorDot;
-                canvas.DrawCircle(screenX, screenY, isMajor ? 1.75f : 1.15f, fillPaint);
+                if (isOrigin)
+                {
+                    fillPaint.Color = originDot;
+                    canvas.DrawCircle(screenX, screenY, 2.15f, fillPaint);
+                }
+                else
+                {
+                    fillPaint.Color = isMajor ? majorDot : minorDot;
+                    canvas.DrawCircle(screenX, screenY, isMajor ? 1.75f : 1.15f, fillPaint);
+                }
             }
         }
     }

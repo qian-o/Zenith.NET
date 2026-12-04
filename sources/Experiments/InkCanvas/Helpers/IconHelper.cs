@@ -43,32 +43,6 @@ internal static class IconHelper
                 }
                 break;
 
-            case ToolKind.Hand:
-                {
-                    builder.Reset();
-                    builder.MoveTo(cx - (r * 0.56f), cy + (r * 0.08f));
-                    builder.LineTo(cx - (r * 0.56f), cy - (r * 0.10f));
-                    builder.QuadTo(cx - (r * 0.56f), cy - (r * 0.28f), cx - (r * 0.40f), cy - (r * 0.28f));
-                    builder.LineTo(cx - (r * 0.34f), cy - (r * 0.14f));
-                    builder.LineTo(cx - (r * 0.34f), cy - (r * 0.60f));
-                    builder.QuadTo(cx - (r * 0.34f), cy - (r * 0.78f), cx - (r * 0.16f), cy - (r * 0.78f));
-                    builder.QuadTo(cx - (r * 0.04f), cy - (r * 0.78f), cx - (r * 0.04f), cy - (r * 0.60f));
-                    builder.LineTo(cx - (r * 0.04f), cy - (r * 0.68f));
-                    builder.QuadTo(cx - (r * 0.04f), cy - (r * 0.84f), cx + (r * 0.12f), cy - (r * 0.84f));
-                    builder.QuadTo(cx + (r * 0.26f), cy - (r * 0.84f), cx + (r * 0.26f), cy - (r * 0.66f));
-                    builder.LineTo(cx + (r * 0.26f), cy - (r * 0.54f));
-                    builder.QuadTo(cx + (r * 0.26f), cy - (r * 0.70f), cx + (r * 0.42f), cy - (r * 0.70f));
-                    builder.QuadTo(cx + (r * 0.56f), cy - (r * 0.70f), cx + (r * 0.56f), cy - (r * 0.52f));
-                    builder.LineTo(cx + (r * 0.56f), cy + (r * 0.24f));
-                    builder.QuadTo(cx + (r * 0.56f), cy + (r * 0.78f), cx, cy + (r * 0.78f));
-                    builder.QuadTo(cx - (r * 0.56f), cy + (r * 0.78f), cx - (r * 0.56f), cy + (r * 0.08f));
-                    builder.Close();
-
-                    using SKPath handPath = builder.Detach();
-                    canvas.DrawPath(handPath, strokePaint);
-                }
-                break;
-
             case ToolKind.Pen:
                 {
                     builder.Reset();
@@ -90,22 +64,6 @@ internal static class IconHelper
                 }
                 break;
 
-            case ToolKind.Marker:
-                {
-                    builder.Reset();
-                    builder.MoveTo(cx - (r * 0.72f), cy + (r * 0.72f));
-                    builder.LineTo(cx - (r * 0.52f), cy + (r * 0.14f));
-                    builder.LineTo(cx + (r * 0.34f), cy - (r * 0.72f));
-                    builder.LineTo(cx + (r * 0.72f), cy - (r * 0.34f));
-                    builder.LineTo(cx - (r * 0.14f), cy + (r * 0.52f));
-                    builder.Close();
-
-                    using SKPath markerPath = builder.Detach();
-                    canvas.DrawPath(markerPath, strokePaint);
-                    canvas.DrawLine(cx + (r * 0.08f), cy - (r * 0.46f), cx + (r * 0.46f), cy - (r * 0.08f), strokePaint);
-                }
-                break;
-
             case ToolKind.Highlighter:
                 {
                     builder.Reset();
@@ -118,8 +76,8 @@ internal static class IconHelper
                     using SKPath bodyPath = builder.Detach();
                     canvas.DrawPath(bodyPath, strokePaint);
 
-                    fillPaint.Color = color.WithAlpha((byte)(color.Alpha * 0.35f));
-                    canvas.DrawRoundRect(new SKRect(cx - (r * 0.78f), cy + (r * 0.60f), cx + (r * 0.68f), cy + (r * 0.88f)), 1.5f, 1.5f, fillPaint);
+                    fillPaint.Color = color.WithAlpha((byte)MathF.Round(color.Alpha * 0.35f));
+                    canvas.DrawRoundRect(new(cx - (r * 0.78f), cy + (r * 0.60f), cx + (r * 0.68f), cy + (r * 0.88f)), 1.5f, 1.5f, fillPaint);
 
                     strokePaint.StrokeWidth = 1.5f;
                     canvas.DrawLine(cx - (r * 0.74f), cy + (r * 0.74f), cx + (r * 0.64f), cy + (r * 0.74f), strokePaint);
@@ -167,7 +125,7 @@ internal static class IconHelper
                     builder.Close();
 
                     using SKPath tipFill = builder.Detach();
-                    fillPaint.Color = color.WithAlpha((byte)(color.Alpha * 0.26f));
+                    fillPaint.Color = color.WithAlpha((byte)MathF.Round(color.Alpha * 0.26f));
                     canvas.DrawPath(tipFill, fillPaint);
 
                     builder.Reset();
@@ -282,6 +240,16 @@ internal static class IconHelper
                 break;
 
             case ActionIcon.Clear:
+                {
+                    SKRect page = new(cx - (r * 0.64f), cy - (r * 0.70f), cx + (r * 0.64f), cy + (r * 0.70f));
+                    canvas.DrawRoundRect(page, 2.5f, 2.5f, strokePaint);
+
+                    float cross = r * 0.28f;
+                    canvas.DrawLine(cx - cross, cy - cross, cx + cross, cy + cross, strokePaint);
+                    canvas.DrawLine(cx + cross, cy - cross, cx - cross, cy + cross, strokePaint);
+                }
+                break;
+
             case ActionIcon.Trash:
                 {
                     canvas.DrawLine(cx - (r * 0.68f), cy - (r * 0.44f), cx + (r * 0.68f), cy - (r * 0.44f), strokePaint);
@@ -291,6 +259,21 @@ internal static class IconHelper
                     canvas.DrawLine(cx + (r * 0.40f), cy + (r * 0.70f), cx + (r * 0.50f), cy - (r * 0.44f), strokePaint);
                     canvas.DrawLine(cx - (r * 0.16f), cy - (r * 0.12f), cx - (r * 0.14f), cy + (r * 0.42f), strokePaint);
                     canvas.DrawLine(cx + (r * 0.16f), cy - (r * 0.12f), cx + (r * 0.14f), cy + (r * 0.42f), strokePaint);
+                }
+                break;
+
+            case ActionIcon.ZoomOut:
+                {
+                    float half = r * 0.56f;
+                    canvas.DrawLine(cx - half, cy, cx + half, cy, strokePaint);
+                }
+                break;
+
+            case ActionIcon.ZoomIn:
+                {
+                    float half = r * 0.56f;
+                    canvas.DrawLine(cx - half, cy, cx + half, cy, strokePaint);
+                    canvas.DrawLine(cx, cy - half, cx, cy + half, strokePaint);
                 }
                 break;
 
@@ -354,7 +337,7 @@ internal static class IconHelper
 
                     if (isFilled)
                     {
-                        fillPaint.Color = color.WithAlpha((byte)(color.Alpha * 0.35f));
+                        fillPaint.Color = color.WithAlpha((byte)MathF.Round(color.Alpha * 0.35f));
                         canvas.DrawRoundRect(box, 3.0f, 3.0f, fillPaint);
                     }
 

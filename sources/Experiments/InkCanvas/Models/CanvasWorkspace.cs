@@ -1,11 +1,12 @@
-﻿using InkCanvas.Helpers;
-using SkiaSharp;
+﻿using SkiaSharp;
 using Zenith.NET;
 
 namespace InkCanvas.Models;
 
 internal class CanvasWorkspace : DisposableObject
 {
+    private const int BackgroundStyleCount = 6;
+
     private BrushSettings brush = BrushSettings.Default();
 
     public CanvasWorkspace(float viewportWidth, float viewportHeight)
@@ -31,7 +32,7 @@ internal class CanvasWorkspace : DisposableObject
 
     public ref readonly BrushSettings Brush => ref brush;
 
-    public bool IsMsaaEnabled { get; private set; } = true;
+    public float EffectiveEraserWorldRadius => brush.EraserMode is EraserMode.Stroke ? BrushSettings.StrokeEraserScreenRadius / MathF.Max(0.2f, Viewport.Zoom) : brush.EraserRadius;
 
     public void Update(double deltaSeconds)
     {
@@ -57,39 +58,67 @@ internal class CanvasWorkspace : DisposableObject
 
     public void SelectColor(int colorIndex)
     {
-        int clamped = Math.Clamp(colorIndex, 0, ThemeHelper.InkColors.Length - 1);
+        int clamped = Math.Clamp(colorIndex, 0, BrushSettings.PaletteCount - 1);
         brush.ColorIndex = clamped;
 
         if (ActiveTool is ToolKind.Select && Selection.HasSelection)
         {
-            Document.RecolorStrokes(Selection.SelectedIndices, ThemeHelper.GetInkColor(clamped));
+            Document.RecolorStrokes(Selection.SelectedIndices, BrushSettings.GetInkColor(clamped));
         }
     }
 
     public void SelectSizeIndex(int sizeIndex)
     {
-        brush.SetSizeIndex(ActiveTool, sizeIndex);
+        int clamped = Math.Clamp(sizeIndex, 0, BrushSettings.SizePresetCount - 1);
+
+        if (ActiveTool is ToolKind.Select && Selection.HasSelection)
+        {
+            brush.StrokeSizeIndex = clamped;
+            Document.ResizeStrokes(Selection.SelectedIndices, clamped);
+
+            return;
+        }
+
+        brush.SetSizeIndex(ActiveTool, clamped);
     }
 
     public void StepSizeIndex(int delta)
     {
+        if (ActiveTool is ToolKind.Select && Selection.HasSelection)
+        {
+            int nextIndex = Math.Clamp(brush.StrokeSizeIndex + delta, 0, BrushSettings.SizePresetCount - 1);
+            brush.StrokeSizeIndex = nextIndex;
+            Document.ResizeStrokes(Selection.SelectedIndices, nextIndex);
+
+            return;
+        }
+
+        if (ActiveTool is ToolKind.Eraser && brush.EraserMode is EraserMode.Stroke)
+        {
+            return;
+        }
+
         ToolKind targetTool = StrokeBuilder.IsDrawingTool(ActiveTool) || ActiveTool is ToolKind.Eraser ? ActiveTool : ToolKind.Pen;
         brush.StepSizeIndex(targetTool, delta);
     }
 
     public void ToggleShapeFilled()
     {
+        if (ActiveTool is ToolKind.Select && Selection.HasSelection)
+        {
+            bool nextFilled = !Selection.AreAllFillableFilled(Document.Strokes);
+            brush.IsShapeFilled = nextFilled;
+            Document.SetStrokesFilled(Selection.SelectedIndices, nextFilled);
+
+            return;
+        }
+
         brush.IsShapeFilled = !brush.IsShapeFilled;
     }
 
     public void SetEraserMode(EraserMode mode)
     {
         brush.EraserMode = mode;
-    }
-
-    public void ToggleMsaa()
-    {
-        IsMsaaEnabled = !IsMsaaEnabled;
     }
 
     public void SetBackground(BackgroundStyle style)
@@ -99,8 +128,8 @@ internal class CanvasWorkspace : DisposableObject
             return;
         }
 
-        (_, _, _, _, bool previousLight) = ThemeHelper.GetBackgroundColors(Document.Background);
-        (_, _, _, _, bool nextLight) = ThemeHelper.GetBackgroundColors(style);
+        bool previousLight = BrushSettings.IsLightBackground(Document.Background);
+        bool nextLight = BrushSettings.IsLightBackground(style);
 
         Document.Background = style;
 
@@ -116,7 +145,7 @@ internal class CanvasWorkspace : DisposableObject
 
     public void CycleBackground()
     {
-        int next = ((int)Document.Background + 1) % 6;
+        int next = ((int)Document.Background + 1) % BackgroundStyleCount;
         SetBackground((BackgroundStyle)next);
     }
 
@@ -140,14 +169,18 @@ internal class CanvasWorkspace : DisposableObject
         }
     }
 
-    public void ClearCanvas()
+    public bool ClearCanvas()
     {
         CancelActiveInteractions();
 
         if (Document.Clear())
         {
             Selection.Clear();
+
+            return true;
         }
+
+        return false;
     }
 
     public void DuplicateSelection()
@@ -207,13 +240,14 @@ internal class CanvasWorkspace : DisposableObject
         }
     }
 
-    public void BeginStroke(SKPoint worldPoint, double timeSeconds)
+    public void BeginStroke(SKPoint worldPoint)
     {
-        SKColor baseColor = ThemeHelper.GetInkColor(brush.ColorIndex);
+        SKColor baseColor = BrushSettings.GetInkColor(brush.ColorIndex);
         SKColor inkColor = BrushSettings.ResolveInkColor(ActiveTool, baseColor);
+        int sizeIndex = brush.GetSizeIndex(ActiveTool);
         float width = brush.GetStrokeWidth(ActiveTool);
 
-        StrokeBuilder.Begin(ActiveTool, worldPoint, timeSeconds, inkColor, width, Viewport.Zoom, brush.IsShapeFilled);
+        StrokeBuilder.Begin(ActiveTool, worldPoint, inkColor, width, sizeIndex, Viewport.Zoom, brush.IsShapeFilled);
     }
 
     public void CompleteStroke()
@@ -225,11 +259,11 @@ internal class CanvasWorkspace : DisposableObject
         }
     }
 
-    public void BeginErase(SKPoint worldPoint, bool isRightButton)
+    public void BeginErase(SKPoint worldPoint)
     {
         Selection.ClearHover();
 
-        if (Eraser.Begin(Document, worldPoint, brush.EraserRadius, brush.EraserMode, isRightButton))
+        if (Eraser.Begin(Document, worldPoint, EffectiveEraserWorldRadius, brush.EraserMode))
         {
             Selection.Clear();
         }
@@ -237,7 +271,7 @@ internal class CanvasWorkspace : DisposableObject
 
     public void ContinueErase(SKPoint worldPoint)
     {
-        if (Eraser.Continue(Document, worldPoint, brush.EraserRadius, brush.EraserMode))
+        if (Eraser.Continue(Document, worldPoint, EffectiveEraserWorldRadius, brush.EraserMode))
         {
             Selection.Clear();
         }
@@ -248,16 +282,16 @@ internal class CanvasWorkspace : DisposableObject
         Eraser.End(Document);
     }
 
-    public void UpdateHover(SKPoint screenPoint, bool isPointerOverUi)
+    public void UpdateHover(SKPoint screenPoint, bool isPointerOverUI)
     {
-        if (isPointerOverUi)
+        if (isPointerOverUI)
         {
             Selection.ClearHover();
 
             return;
         }
 
-        Selection.UpdateHover(Document, Viewport, screenPoint, ActiveTool, brush.EraserMode, brush.EraserRadius);
+        Selection.UpdateHover(Document, Viewport, screenPoint, ActiveTool, brush.EraserMode);
     }
 
     public void CancelActiveInteractions()
