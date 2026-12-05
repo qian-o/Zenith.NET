@@ -12,13 +12,17 @@ internal class OverlayPass : DisposableObject
     private static readonly float[] EraserDotRadii = [3.0f, 4.6f, 6.2f, 8.0f];
 
     private readonly SKPaint fillPaint = new() { IsAntialias = true };
-    private readonly SKPaint strokePaint = new() { IsAntialias = true, Style = SKPaintStyle.Stroke };
     private readonly SKPaint textPaint = new() { IsAntialias = true };
     private readonly SKPathBuilder iconBuilder = new();
     private readonly SKFont labelFont;
     private readonly SKFont smallFont;
     private readonly float labelTextOffsetY;
     private readonly float smallTextOffsetY;
+    private readonly SKPaint strokePaint = new()
+    {
+        IsAntialias = true,
+        Style = SKPaintStyle.Stroke
+    };
 
     private int cachedFps = -1;
     private string fpsText = string.Empty;
@@ -101,9 +105,9 @@ internal class OverlayPass : DisposableObject
     {
         smallFont?.Dispose();
         labelFont?.Dispose();
+        strokePaint?.Dispose();
         iconBuilder?.Dispose();
         textPaint?.Dispose();
-        strokePaint?.Dispose();
         fillPaint?.Dispose();
     }
 
@@ -632,7 +636,7 @@ internal class OverlayPass : DisposableObject
         float pillWidth = textWidth + 18.0f;
 
         float left = Math.Clamp(anchor.MidX - (pillWidth * 0.5f), OverlayHandler.Margin, App.LogicalWidth - OverlayHandler.Margin - pillWidth);
-        float top = anchor.Top > (App.LogicalHeight * 0.5f) ? anchor.Top - PillHeight - 10.0f : anchor.Bottom + 10.0f;
+        float top = anchor.Top > App.LogicalHeight * 0.5f ? anchor.Top - PillHeight - 10.0f : anchor.Bottom + 10.0f;
         SKRect pill = new(left, top, left + pillWidth, top + PillHeight);
 
         DrawCapsule(canvas, pill, 7.0f, in theme, elevated: true);

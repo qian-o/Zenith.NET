@@ -76,6 +76,7 @@ internal class Renderer : DisposableObject
 
         uint renderWidth = upscalingPass?.RenderWidth ?? App.PhysicalWidth;
         uint renderHeight = upscalingPass?.RenderHeight ?? App.PhysicalHeight;
+
         FrameContext frame = FrameContext.Create(camera,
                                                  SceneEnvironment.Create(Preset, (float)elapsedSeconds, IsPaused),
                                                  previousViewProjection,

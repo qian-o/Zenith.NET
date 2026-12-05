@@ -92,7 +92,7 @@ internal class StrokeBuilder : DisposableObject
         float dy = stabilizedPoint.Y - previous.Y;
         float distanceSquared = (dx * dx) + (dy * dy);
         float minDistance = MathF.Max(0.45f, 1.5f / activeZoom);
-        if (distanceSquared < (minDistance * minDistance))
+        if (distanceSquared < minDistance * minDistance)
         {
             return;
         }
@@ -136,7 +136,7 @@ internal class StrokeBuilder : DisposableObject
             float dx = currentPoint.X - startPoint.X;
             float dy = currentPoint.Y - startPoint.Y;
             float minDrag = 3.0f / activeZoom;
-            if (((dx * dx) + (dy * dy)) < (minDrag * minDrag))
+            if ((dx * dx) + (dy * dy) < minDrag * minDrag)
             {
                 points.Clear();
 
@@ -263,7 +263,7 @@ internal class StrokeBuilder : DisposableObject
         SKPoint end = isConstrained ? SnapLineEndpoint(startPoint, currentPoint) : currentPoint;
         float dx = end.X - startPoint.X;
         float dy = end.Y - startPoint.Y;
-        if (activeTool is ToolKind.Arrow && ((dx * dx) + (dy * dy)) < 1.0f)
+        if (activeTool is ToolKind.Arrow && (dx * dx) + (dy * dy) < 1.0f)
         {
             return new();
         }

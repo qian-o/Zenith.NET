@@ -32,12 +32,12 @@ internal static class BackgroundHelper
         (_, SKColor minorLine, SKColor majorLine, SKColor accentLine, _) = ThemeHelper.GetBackgroundColors(style);
 
         float worldStep = BaseSpacing;
-        while ((worldStep * zoom) < 16.0f)
+        while (worldStep * zoom < 16.0f)
         {
             worldStep *= 2.0f;
         }
 
-        while ((worldStep * zoom) > 96.0f)
+        while (worldStep * zoom > 96.0f)
         {
             worldStep *= 0.5f;
         }
@@ -148,7 +148,7 @@ internal static class BackgroundHelper
             {
                 float screenX = (col * worldStep * zoom) + pan.X;
                 bool isOrigin = row is 0 && col is 0;
-                bool isMajor = isMajorRow && ((col % MajorInterval) is 0);
+                bool isMajor = isMajorRow && (col % MajorInterval) is 0;
 
                 if (isOrigin)
                 {

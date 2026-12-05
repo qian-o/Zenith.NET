@@ -14,7 +14,11 @@ internal static class ExportHelper
         SKCanvas canvas = surface.Canvas;
 
         using SKPaint fillPaint = new() { IsAntialias = true };
-        using SKPaint strokePaint = new() { IsAntialias = true, Style = SKPaintStyle.Stroke };
+        using SKPaint strokePaint = new()
+        {
+            IsAntialias = true,
+            Style = SKPaintStyle.Stroke
+        };
 
         BackgroundHelper.ClearSurface(canvas, document.Background);
 

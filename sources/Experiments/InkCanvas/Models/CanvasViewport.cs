@@ -21,9 +21,9 @@ internal class CanvasViewport
 
     public float Zoom { get; private set; } = 1.0f;
 
-    public bool CanZoomOut => targetZoom > (MinZoom + 0.001f);
+    public bool CanZoomOut => targetZoom > MinZoom + 0.001f;
 
-    public bool CanZoomIn => targetZoom < (MaxZoom - 0.001f);
+    public bool CanZoomIn => targetZoom < MaxZoom - 0.001f;
 
     public void SetViewportSize(float width, float height)
     {

@@ -34,9 +34,7 @@ internal struct BrushSettings
         return tool switch
         {
             ToolKind.Highlighter => HighlighterSizeIndex,
-
             ToolKind.Eraser => EraserSizeIndex,
-
             _ => StrokeSizeIndex
         };
     }
@@ -93,9 +91,7 @@ internal struct BrushSettings
         return tool switch
         {
             ToolKind.Highlighter => HighlighterWidths[clamped],
-
             ToolKind.Eraser => EraserRadii[clamped],
-
             _ => StrokeWidths[clamped]
         };
     }

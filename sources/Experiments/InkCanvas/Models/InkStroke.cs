@@ -55,7 +55,7 @@ internal class InkStroke : DisposableObject
 
     public SKRect Bounds { get; }
 
-    public bool IsEmpty => Path.IsEmpty && (AuxPath?.IsEmpty is not false);
+    public bool IsEmpty => Path.IsEmpty && AuxPath?.IsEmpty is not false;
 
     public bool CanResize => StrokeWidth > 0.0f;
 
@@ -111,17 +111,12 @@ internal class InkStroke : DisposableObject
             return false;
         }
 
-        if (PrimaryIndex.IntersectsCircle(worldPoint, IndexHalfWidth + tolerance) || (GetPrimaryFillPath()?.Contains(worldPoint.X, worldPoint.Y) is true))
+        if (PrimaryIndex.IntersectsCircle(worldPoint, IndexHalfWidth + tolerance) || GetPrimaryFillPath()?.Contains(worldPoint.X, worldPoint.Y) is true)
         {
             return true;
         }
 
-        if (AuxPath?.IsEmpty is false && (AuxPath.Contains(worldPoint.X, worldPoint.Y) || AuxIndex.IntersectsCircle(worldPoint, tolerance)))
-        {
-            return true;
-        }
-
-        return false;
+        return AuxPath?.IsEmpty is false && (AuxPath.Contains(worldPoint.X, worldPoint.Y) || AuxIndex.IntersectsCircle(worldPoint, tolerance));
     }
 
     public bool IntersectsRect(SKRect worldRect)
@@ -153,17 +148,12 @@ internal class InkStroke : DisposableObject
         }
 
         SKPoint probe = sweepPoints[0];
-        if (PrimaryIndex.IntersectsSweep(sweepPoints, sweepBounds, IndexHalfWidth + radius) || (GetPrimaryFillPath()?.Contains(probe.X, probe.Y) is true))
+        if (PrimaryIndex.IntersectsSweep(sweepPoints, sweepBounds, IndexHalfWidth + radius) || GetPrimaryFillPath()?.Contains(probe.X, probe.Y) is true)
         {
             return true;
         }
 
-        if (AuxPath?.IsEmpty is false && (AuxPath.Contains(probe.X, probe.Y) || AuxIndex.IntersectsSweep(sweepPoints, sweepBounds, radius)))
-        {
-            return true;
-        }
-
-        return false;
+        return AuxPath?.IsEmpty is false && (AuxPath.Contains(probe.X, probe.Y) || AuxIndex.IntersectsSweep(sweepPoints, sweepBounds, radius));
     }
 
     public InkStroke CreateTranslated(SKPoint delta)
@@ -254,7 +244,7 @@ internal class InkStroke : DisposableObject
             finalInterior = new(interior);
         }
 
-        if (finalPath.IsEmpty && (finalInterior?.IsEmpty is not false))
+        if (finalPath.IsEmpty && finalInterior?.IsEmpty is not false)
         {
             finalInterior?.Dispose();
             finalPath.Dispose();
@@ -580,7 +570,7 @@ internal class InkStroke : DisposableObject
         }
 
         SKPathBuilder[] builders = new SKPathBuilder[componentCount];
-        islands = new(componentCount);
+        islands = [with(componentCount)];
 
         try
         {

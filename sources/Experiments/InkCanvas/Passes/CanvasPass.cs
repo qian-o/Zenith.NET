@@ -9,10 +9,14 @@ namespace InkCanvas.Passes;
 internal class CanvasPass : DisposableObject
 {
     private readonly SKPaint fillPaint = new() { IsAntialias = true };
-    private readonly SKPaint strokePaint = new() { IsAntialias = true, Style = SKPaintStyle.Stroke };
     private readonly SKPathEffect selectionDash = SKPathEffect.CreateDash([6.0f, 5.0f], 0.0f);
     private readonly SKPathBuilder geometryBuilder = new();
     private readonly SKPaint selectionDashPaint;
+    private readonly SKPaint strokePaint = new()
+    {
+        IsAntialias = true,
+        Style = SKPaintStyle.Stroke
+    };
 
     private SKPicture? cachedHighlighterPicture;
     private SKPicture? cachedInkPicture;
@@ -51,9 +55,9 @@ internal class CanvasPass : DisposableObject
         DisposeCache();
 
         selectionDashPaint?.Dispose();
+        strokePaint?.Dispose();
         geometryBuilder?.Dispose();
         selectionDash?.Dispose();
-        strokePaint?.Dispose();
         fillPaint?.Dispose();
     }
 

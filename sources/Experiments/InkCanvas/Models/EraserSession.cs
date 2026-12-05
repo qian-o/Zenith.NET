@@ -56,7 +56,7 @@ internal class EraserSession : DisposableObject
         float dx = worldPoint.X - reference.X;
         float dy = worldPoint.Y - reference.Y;
         float minStep = MathF.Max(0.35f, radius * 0.06f);
-        if (((dx * dx) + (dy * dy)) < (minStep * minStep))
+        if ((dx * dx) + (dy * dy) < minStep * minStep)
         {
             return;
         }

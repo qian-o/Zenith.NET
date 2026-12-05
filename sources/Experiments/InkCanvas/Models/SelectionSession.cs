@@ -352,7 +352,7 @@ internal class SelectionSession
         {
             float dxScreen = screenPoint.X - dragStartScreen.X;
             float dyScreen = screenPoint.Y - dragStartScreen.Y;
-            if (((dxScreen * dxScreen) + (dyScreen * dyScreen)) < (DragDeadzonePixels * DragDeadzonePixels))
+            if ((dxScreen * dxScreen) + (dyScreen * dyScreen) < DragDeadzonePixels * DragDeadzonePixels)
             {
                 return;
             }

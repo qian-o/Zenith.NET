@@ -1373,7 +1373,7 @@ internal static class CornellBoxGeometry
                 int last = stops.Length - 1;
                 for (int i = 0; i <= bevelSegments; i++)
                 {
-                    float offset = innerHalf + (radius * MathF.Tan((bevelSegments - i) * (MathF.PI * 0.25f) / bevelSegments));
+                    float offset = innerHalf + (radius * MathF.Tan((bevelSegments - i) * MathF.PI * 0.25f / bevelSegments));
                     stops[i] = -offset;
                     stops[last - i] = offset;
                 }
@@ -1419,7 +1419,7 @@ internal static class CornellBoxGeometry
                         indices.Add(bottom + 1);
                     }
 
-                    if (i < (rings - 1))
+                    if (i < rings - 1)
                     {
                         indices.Add(top);
                         indices.Add(bottom + 1);

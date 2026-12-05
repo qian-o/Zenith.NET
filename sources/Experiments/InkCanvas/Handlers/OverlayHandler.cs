@@ -243,16 +243,7 @@ internal class OverlayHandler(float telemetryStatsWidth)
 
     public bool IsPointOverUI(SKPoint position)
     {
-        if (TelemetryRect.Contains(position.X, position.Y)
-            || QuickActionsRect.Contains(position.X, position.Y)
-            || DockRect.Contains(position.X, position.Y)
-            || (IsStyleBarVisible && !StyleBarRect.IsEmpty && StyleBarRect.Contains(position.X, position.Y))
-            || ZoomBarRect.Contains(position.X, position.Y))
-        {
-            return true;
-        }
-
-        return IsThemePopoverOpen && ThemePopoverRect.Contains(position.X, position.Y);
+        return TelemetryRect.Contains(position.X, position.Y) || IsPointOverInteractiveControl(position);
     }
 
     public bool IsPointOverInteractiveControl(SKPoint position)
@@ -850,21 +841,13 @@ internal class OverlayHandler(float telemetryStatsWidth)
         return tool switch
         {
             ToolKind.Select => "Select & Edit  V",
-
             ToolKind.Pen => "Ink Pen  P",
-
             ToolKind.Highlighter => "Highlighter  H",
-
             ToolKind.Eraser => "Eraser  E",
-
             ToolKind.Line => "Line  L (Shift: 45°)",
-
             ToolKind.Arrow => "Arrow  A (Shift: 45°)",
-
             ToolKind.Rectangle => "Rectangle  R (Shift: Square)",
-
             ToolKind.Ellipse => "Ellipse  O (Shift: Circle)",
-
             _ => string.Empty
         };
     }
