@@ -27,7 +27,20 @@ internal class OverlayPass : DisposableObject
 
     public OverlayPass()
     {
-        string family = OperatingSystem.IsMacOS() ? "SF Pro Text" : OperatingSystem.IsWindows() ? "Segoe UI" : "Noto Sans";
+        string family;
+        if (OperatingSystem.IsWindows())
+        {
+            family = "Segoe UI";
+        }
+        else if (OperatingSystem.IsMacOS())
+        {
+            family = "SF Pro Text";
+        }
+        else
+        {
+            family = "Noto Sans";
+        }
+
         using SKTypeface regular = SKTypeface.FromFamilyName(family, SKFontStyleWeight.Normal, SKFontStyleWidth.Normal, SKFontStyleSlant.Upright);
 
         labelFont = new(regular, 12.0f)
@@ -568,7 +581,24 @@ internal class OverlayPass : DisposableObject
             canvas.DrawRoundRect(buttonRect, cornerRadius, cornerRadius, fillPaint);
         }
 
-        SKColor iconColor = !isEnabled ? theme.TextDisabled : isActive ? theme.OnActivePill : isDanger && showHover ? theme.Danger : theme.TextPrimary;
+        SKColor iconColor;
+        if (!isEnabled)
+        {
+            iconColor = theme.TextDisabled;
+        }
+        else if (isActive)
+        {
+            iconColor = theme.OnActivePill;
+        }
+        else if (isDanger && showHover)
+        {
+            iconColor = theme.Danger;
+        }
+        else
+        {
+            iconColor = theme.TextPrimary;
+        }
+
         float iconHalf = MathF.Min(buttonRect.Width, buttonRect.Height) * 0.29f;
         SKRect iconBounds = new(buttonRect.MidX - iconHalf, buttonRect.MidY - iconHalf, buttonRect.MidX + iconHalf, buttonRect.MidY + iconHalf);
 

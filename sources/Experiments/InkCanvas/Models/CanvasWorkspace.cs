@@ -292,7 +292,7 @@ internal class CanvasWorkspace(float viewportWidth, float viewportHeight) : Disp
 
     public void CancelActiveInteractions()
     {
-        Eraser.End(Document);
+        FinishErase();
         StrokeBuilder.Cancel();
         Selection.Cancel();
     }

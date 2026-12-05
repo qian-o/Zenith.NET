@@ -231,7 +231,7 @@ internal class InkStroke : DisposableObject
             return false;
         }
 
-        SKPath finalPath = pathChanged ? carvedPath ?? new() : new(outline);
+        SKPath finalPath = pathChanged ? carvedPath! : new(outline);
         SKPath? finalInterior;
         if (interior is null)
         {
@@ -437,7 +437,7 @@ internal class InkStroke : DisposableObject
         return paint.GetFillPath(centerline) ?? new();
     }
 
-    private static bool TryCarvePath(SKPath source, SKPath eraser, SKRect eraserBounds, out SKPath? carved)
+    private static bool TryCarvePath(SKPath source, SKPath eraser, SKRect eraserBounds, [NotNullWhen(true)] out SKPath? carved)
     {
         if (source.IsEmpty || !source.Bounds.IntersectsWith(eraserBounds))
         {
@@ -1107,7 +1107,7 @@ internal class InkStroke : DisposableObject
             float abX = end.X - start.X;
             float abY = end.Y - start.Y;
             float lengthSquared = (abX * abX) + (abY * abY);
-            if (lengthSquared <= 1e-6f)
+            if (lengthSquared <= 0.000001f)
             {
                 float dx = point.X - start.X;
                 float dy = point.Y - start.Y;
@@ -1145,7 +1145,7 @@ internal class InkStroke : DisposableObject
             float cdY = b1.Y - b0.Y;
             float denominator = (abX * cdY) - (abY * cdX);
 
-            if (MathF.Abs(denominator) <= 1e-6f)
+            if (MathF.Abs(denominator) <= 0.000001f)
             {
                 return false;
             }
@@ -1168,7 +1168,7 @@ internal class InkStroke : DisposableObject
 
         private static bool ClipSlab(float origin, float delta, float min, float max, ref float tMin, ref float tMax)
         {
-            if (MathF.Abs(delta) <= 1e-6f)
+            if (MathF.Abs(delta) <= 0.000001f)
             {
                 return origin >= min && origin <= max;
             }
