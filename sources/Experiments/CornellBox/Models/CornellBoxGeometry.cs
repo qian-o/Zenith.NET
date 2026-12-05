@@ -882,7 +882,7 @@ internal static class CornellBoxGeometry
             float t = k / 16.0f;
             curveRY[k] = EvaluateCubicBezier(p0, p1, p2, p3, t);
             float waistDip = MathF.Sin(t * MathF.PI);
-            radii[k] = (3.00f + ((2.35f - 3.00f) * t)) - (0.48f * waistDip);
+            radii[k] = 3.00f + ((2.35f - 3.00f) * t) - (0.48f * waistDip);
         }
 
         Vector2 waistPoint = EvaluateCubicBezier(p0, p1, p2, p3, 0.45f);
@@ -1681,7 +1681,7 @@ internal static class CornellBoxGeometry
 
             for (int i = 0; i <= pathSegments; i++)
             {
-                float t = (i % pathSegments) * MathF.Tau / pathSegments;
+                float t = i % pathSegments * MathF.Tau / pathSegments;
                 (Vector3 center, Vector3 tangent) = EvaluateCurveAndTangent(p, q, majorRadius, minorRadius, t);
 
                 Vector3 radialHint = Vector3.Normalize(center + new Vector3(0.0f, majorRadius * 0.35f, 0.0f));
@@ -1690,7 +1690,7 @@ internal static class CornellBoxGeometry
 
                 for (int j = 0; j <= tubeSegments; j++)
                 {
-                    float phi = (j % tubeSegments) * MathF.Tau / tubeSegments;
+                    float phi = j % tubeSegments * MathF.Tau / tubeSegments;
                     Vector3 ringNormal = (normal * MathF.Cos(phi)) + (binormal * MathF.Sin(phi));
 
                     vertices.Add(new()

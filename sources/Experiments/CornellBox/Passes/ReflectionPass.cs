@@ -20,7 +20,6 @@ internal unsafe partial class ReflectionPass : DisposableObject
     private Texture previousHistory = null!;
     private Texture currentHistory = null!;
     private Texture previousHistoryMetadata = null!;
-    private Texture currentHistoryMetadata = null!;
 
     public ReflectionPass()
     {
@@ -40,7 +39,7 @@ internal unsafe partial class ReflectionPass : DisposableObject
 
     public Texture Reflection { get; private set; } = null!;
 
-    public Texture Metadata => currentHistoryMetadata;
+    public Texture Metadata { get; private set; } = null!;
 
     public void Record(CommandBuffer commandBuffer,
                        SceneResources scene,
@@ -55,7 +54,7 @@ internal unsafe partial class ReflectionPass : DisposableObject
         if (!frame.Reset)
         {
             (previousHistory, currentHistory) = (currentHistory, previousHistory);
-            (previousHistoryMetadata, currentHistoryMetadata) = (currentHistoryMetadata, previousHistoryMetadata);
+            (previousHistoryMetadata, Metadata) = (Metadata, previousHistoryMetadata);
         }
 
         uint resetFlags = (frame.Reset ? FlagResetAll : 0u) | (frame.ResetLighting ? FlagResetLight : 0u);
@@ -96,9 +95,9 @@ internal unsafe partial class ReflectionPass : DisposableObject
             PreviousHistory = frame.Reset ? default : previousHistory.SampledHandle,
             CurrentHistory = currentHistory.StorageHandle,
             PreviousHistoryMetadata = frame.Reset ? default : previousHistoryMetadata.SampledHandle,
-            CurrentHistoryMetadata = currentHistoryMetadata.StorageHandle,
+            CurrentHistoryMetadata = Metadata.StorageHandle,
             FilterInput = currentHistory.SampledHandle,
-            FilterMetadata = currentHistoryMetadata.SampledHandle,
+            FilterMetadata = Metadata.SampledHandle,
             FilterOutput = Reflection.StorageHandle
         };
 
@@ -109,11 +108,11 @@ internal unsafe partial class ReflectionPass : DisposableObject
         });
 
         commandBuffer.Transition(currentHistory, default, TextureLayout.Undefined, TextureLayout.Storage);
-        commandBuffer.Transition(currentHistoryMetadata, default, TextureLayout.Undefined, TextureLayout.Storage);
+        commandBuffer.Transition(Metadata, default, TextureLayout.Undefined, TextureLayout.Storage);
         Dispatch(commandBuffer, tracePipeline);
 
         commandBuffer.Transition(currentHistory, default, TextureLayout.Storage, TextureLayout.Sampled);
-        commandBuffer.Transition(currentHistoryMetadata, default, TextureLayout.Storage, TextureLayout.Sampled);
+        commandBuffer.Transition(Metadata, default, TextureLayout.Storage, TextureLayout.Sampled);
         commandBuffer.Transition(Reflection, default, TextureLayout.Undefined, TextureLayout.Storage);
         commandBuffer.Barrier(BarrierStages.ComputeShading, BarrierStages.ComputeShading);
 
@@ -163,13 +162,13 @@ internal unsafe partial class ReflectionPass : DisposableObject
         previousHistory = CreateComputeTexture(PixelFormat.R16G16B16A16Float, targetWidth, targetHeight);
         currentHistory = CreateComputeTexture(PixelFormat.R16G16B16A16Float, targetWidth, targetHeight);
         previousHistoryMetadata = CreateComputeTexture(PixelFormat.R16G16Float, targetWidth, targetHeight);
-        currentHistoryMetadata = CreateComputeTexture(PixelFormat.R16G16Float, targetWidth, targetHeight);
+        Metadata = CreateComputeTexture(PixelFormat.R16G16Float, targetWidth, targetHeight);
     }
 
     private void DestroyResources()
     {
-        currentHistoryMetadata?.Dispose();
-        currentHistoryMetadata = null!;
+        Metadata?.Dispose();
+        Metadata = null!;
         previousHistoryMetadata?.Dispose();
         previousHistoryMetadata = null!;
         currentHistory?.Dispose();

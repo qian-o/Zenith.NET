@@ -27,21 +27,7 @@ internal class OverlayPass : DisposableObject
 
     public OverlayPass()
     {
-        string family;
-
-        if (OperatingSystem.IsMacOS())
-        {
-            family = "SF Pro Text";
-        }
-        else if (OperatingSystem.IsWindows())
-        {
-            family = "Segoe UI";
-        }
-        else
-        {
-            family = "Noto Sans";
-        }
-
+        string family = OperatingSystem.IsMacOS() ? "SF Pro Text" : OperatingSystem.IsWindows() ? "Segoe UI" : "Noto Sans";
         using SKTypeface regular = SKTypeface.FromFamilyName(family, SKFontStyleWeight.Normal, SKFontStyleWidth.Normal, SKFontStyleSlant.Upright);
 
         labelFont = new(regular, 12.0f)
@@ -582,24 +568,7 @@ internal class OverlayPass : DisposableObject
             canvas.DrawRoundRect(buttonRect, cornerRadius, cornerRadius, fillPaint);
         }
 
-        SKColor iconColor;
-        if (!isEnabled)
-        {
-            iconColor = theme.TextDisabled;
-        }
-        else if (isActive)
-        {
-            iconColor = theme.OnActivePill;
-        }
-        else if (isDanger && showHover)
-        {
-            iconColor = theme.Danger;
-        }
-        else
-        {
-            iconColor = theme.TextPrimary;
-        }
-
+        SKColor iconColor = !isEnabled ? theme.TextDisabled : isActive ? theme.OnActivePill : isDanger && showHover ? theme.Danger : theme.TextPrimary;
         float iconHalf = MathF.Min(buttonRect.Width, buttonRect.Height) * 0.29f;
         SKRect iconBounds = new(buttonRect.MidX - iconHalf, buttonRect.MidY - iconHalf, buttonRect.MidX + iconHalf, buttonRect.MidY + iconHalf);
 
@@ -661,11 +630,6 @@ internal class OverlayPass : DisposableObject
 
     private static SKColor ModulateAlpha(SKColor color, float factor)
     {
-        if (factor >= 0.999f)
-        {
-            return color;
-        }
-
-        return color.WithAlpha((byte)Math.Clamp(MathF.Round(color.Alpha * factor), 0.0f, 255.0f));
+        return factor >= 0.999f ? color : color.WithAlpha((byte)Math.Clamp(MathF.Round(color.Alpha * factor), 0.0f, 255.0f));
     }
 }

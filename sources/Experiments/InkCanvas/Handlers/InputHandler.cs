@@ -18,7 +18,6 @@ internal class InputHandler : DisposableObject
     private MouseButton activeButton;
     private StandardCursor appliedCursor = StandardCursor.Default;
     private SKPoint pointerScreen;
-    private bool hasPointer;
     private SKPoint panLastScreen;
 
     public InputHandler(IInputContext input, CanvasWorkspace workspace, OverlayHandler overlay)
@@ -45,7 +44,7 @@ internal class InputHandler : DisposableObject
 
     public SKPoint PointerScreen => pointerScreen;
 
-    public bool HasPointer => hasPointer;
+    public bool HasPointer { get; private set; }
 
     public bool IsPanning => activeGesture is PointerGesture.Pan;
 
@@ -90,7 +89,7 @@ internal class InputHandler : DisposableObject
         Vector2 position = App.ToLogicalPosition(sender.Position);
         SKPoint screen = new(position.X, position.Y);
         pointerScreen = screen;
-        hasPointer = true;
+        HasPointer = true;
 
         if (activeGesture is not PointerGesture.None)
         {
@@ -169,7 +168,7 @@ internal class InputHandler : DisposableObject
 
         SKPoint screen = new(position.X, position.Y);
         pointerScreen = screen;
-        hasPointer = true;
+        HasPointer = true;
 
         overlay.PointerMove(screen);
 
@@ -241,7 +240,7 @@ internal class InputHandler : DisposableObject
             return;
         }
 
-        SKPoint pivot = hasPointer ? pointerScreen : new(App.LogicalWidth * 0.5f, App.LogicalHeight * 0.5f);
+        SKPoint pivot = HasPointer ? pointerScreen : new(App.LogicalWidth * 0.5f, App.LogicalHeight * 0.5f);
         if (overlay.IsPointOverUI(pivot))
         {
             return;
@@ -254,7 +253,7 @@ internal class InputHandler : DisposableObject
     {
         pressedKeys.Add(key);
 
-        if (key is Key.Space && hasPointer)
+        if (key is Key.Space && HasPointer)
         {
             SyncCursor(pointerScreen);
         }
@@ -353,7 +352,7 @@ internal class InputHandler : DisposableObject
     {
         pressedKeys.Remove(key);
 
-        if (key is Key.Space && hasPointer)
+        if (key is Key.Space && HasPointer)
         {
             SyncCursor(pointerScreen);
         }
@@ -428,7 +427,7 @@ internal class InputHandler : DisposableObject
 
     private void RefreshHoverAndCursor()
     {
-        if (!hasPointer)
+        if (!HasPointer)
         {
             return;
         }

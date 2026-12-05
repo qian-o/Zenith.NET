@@ -256,12 +256,7 @@ internal class OverlayHandler(float telemetryStatsWidth)
 
     public bool IsPointOverInteractiveControl(SKPoint position)
     {
-        if (QuickActionsRect.Contains(position.X, position.Y) || DockRect.Contains(position.X, position.Y) || (IsStyleBarVisible && !StyleBarRect.IsEmpty && StyleBarRect.Contains(position.X, position.Y)) || ZoomBarRect.Contains(position.X, position.Y))
-        {
-            return true;
-        }
-
-        return IsThemePopoverOpen && ThemePopoverRect.Contains(position.X, position.Y);
+        return QuickActionsRect.Contains(position.X, position.Y) || DockRect.Contains(position.X, position.Y) || (IsStyleBarVisible && !StyleBarRect.IsEmpty && StyleBarRect.Contains(position.X, position.Y)) || ZoomBarRect.Contains(position.X, position.Y) || (IsThemePopoverOpen && ThemePopoverRect.Contains(position.X, position.Y));
     }
 
     public bool TryPointerDown(CanvasWorkspace workspace, SKPoint position, float logicalWidth, float logicalHeight)
@@ -831,12 +826,7 @@ internal class OverlayHandler(float telemetryStatsWidth)
 
     private static bool ShouldShowStyleBar(CanvasWorkspace workspace)
     {
-        if (workspace.ActiveTool is ToolKind.Select)
-        {
-            return workspace.Selection.HasSelection && !workspace.Selection.IsTransforming;
-        }
-
-        return true;
+        return workspace.ActiveTool is not ToolKind.Select || (workspace.Selection.HasSelection && !workspace.Selection.IsTransforming);
     }
 
     private static int FindToolIndex(ToolKind tool)

@@ -20,7 +20,6 @@ internal class StrokeBuilder : DisposableObject
     };
 
     private ToolKind activeTool;
-    private SKColor activeColor;
     private float baseWidth;
     private int activeSizeIndex;
     private float activeZoom = 1.0f;
@@ -34,7 +33,7 @@ internal class StrokeBuilder : DisposableObject
 
     public bool IsActive { get; private set; }
 
-    public SKColor ActiveColor => activeColor;
+    public SKColor ActiveColor { get; private set; }
 
     public void Begin(ToolKind tool,
                       SKPoint startWorld,
@@ -48,7 +47,7 @@ internal class StrokeBuilder : DisposableObject
         points.Clear();
 
         activeTool = tool;
-        activeColor = color;
+        ActiveColor = color;
         baseWidth = width;
         activeSizeIndex = sizeIndex;
         activeZoom = MathF.Max(0.1f, zoom);
@@ -160,7 +159,7 @@ internal class StrokeBuilder : DisposableObject
         bool canFill = activeTool is ToolKind.Rectangle or ToolKind.Ellipse;
         bool isArrow = activeTool is ToolKind.Arrow;
 
-        return new(path, activeColor, isHighlighter ? 0.0f : baseWidth, activeSizeIndex, canFill, canFill && isShapeFilled, isHighlighter, isArrow);
+        return new(path, ActiveColor, isHighlighter ? 0.0f : baseWidth, activeSizeIndex, canFill, canFill && isShapeFilled, isHighlighter, isArrow);
     }
 
     public void Cancel()

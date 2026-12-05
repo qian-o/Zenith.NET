@@ -270,16 +270,7 @@ internal class InkStroke : DisposableObject
             return false;
         }
 
-        SKPath finalPath;
-        if (pathChanged)
-        {
-            finalPath = SimplifyPath(carvedPath ?? new());
-        }
-        else
-        {
-            finalPath = new(outline);
-        }
-
+        SKPath finalPath = pathChanged ? SimplifyPath(carvedPath ?? new()) : new(outline);
         SKPath? finalInterior;
         if (interior is null)
         {
@@ -404,12 +395,7 @@ internal class InkStroke : DisposableObject
 
     private SKPath? GetInteriorPath()
     {
-        if (StrokeWidth > 0.0f)
-        {
-            return CanFill && IsFilled ? Path : null;
-        }
-
-        return AuxPath;
+        return StrokeWidth > 0.0f ? CanFill && IsFilled ? Path : null : AuxPath;
     }
 
     public static bool TryComputeArrowGeometry(SKPoint start,

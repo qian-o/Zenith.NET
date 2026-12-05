@@ -84,12 +84,7 @@ internal struct BrushSettings
 
     public static SKColor ResolveInkColor(ToolKind tool, SKColor baseColor)
     {
-        if (tool is ToolKind.Highlighter)
-        {
-            return baseColor.WithAlpha(88);
-        }
-
-        return baseColor;
+        return tool is ToolKind.Highlighter ? baseColor.WithAlpha(88) : baseColor;
     }
 
     public static float GetPresetWidth(ToolKind tool, int index)

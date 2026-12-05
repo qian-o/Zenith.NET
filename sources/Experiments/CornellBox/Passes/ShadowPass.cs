@@ -20,9 +20,6 @@ internal unsafe partial class ShadowPass : DisposableObject
     private Texture previousHistory = null!;
     private Texture currentHistory = null!;
     private Texture previousHistoryLength = null!;
-    private Texture currentHistoryLength = null!;
-    private Texture previousLinearDepth = null!;
-    private Texture currentLinearDepth = null!;
 
     public ShadowPass()
     {
@@ -42,11 +39,11 @@ internal unsafe partial class ShadowPass : DisposableObject
 
     public Texture ShadowAO { get; private set; } = null!;
 
-    public Texture LinearDepth => currentLinearDepth;
+    public Texture LinearDepth { get; private set; } = null!;
 
-    public Texture PreviousLinearDepth => previousLinearDepth;
+    public Texture PreviousLinearDepth { get; private set; } = null!;
 
-    public Texture HistoryLength => currentHistoryLength;
+    public Texture HistoryLength { get; private set; } = null!;
 
     public void Record(CommandBuffer commandBuffer, SceneResources scene, GBufferPass gBuffer, in FrameContext frame)
     {
@@ -55,8 +52,8 @@ internal unsafe partial class ShadowPass : DisposableObject
         if (!frame.Reset)
         {
             (previousHistory, currentHistory) = (currentHistory, previousHistory);
-            (previousHistoryLength, currentHistoryLength) = (currentHistoryLength, previousHistoryLength);
-            (previousLinearDepth, currentLinearDepth) = (currentLinearDepth, previousLinearDepth);
+            (previousHistoryLength, HistoryLength) = (HistoryLength, previousHistoryLength);
+            (PreviousLinearDepth, LinearDepth) = (LinearDepth, PreviousLinearDepth);
         }
 
         uint resetFlags = (frame.Reset ? FlagResetAll : 0u) | (frame.ResetLighting ? FlagResetLight : 0u);
@@ -82,15 +79,15 @@ internal unsafe partial class ShadowPass : DisposableObject
             NormalAndRoughness = gBuffer.NormalAndRoughness.SampledHandle,
             Depth = gBuffer.Depth.SampledHandle,
             MotionVectors = gBuffer.MotionVectors.SampledHandle,
-            PreviousLinearDepth = frame.Reset ? default : previousLinearDepth.SampledHandle,
-            CurrentLinearDepth = currentLinearDepth.StorageHandle,
+            PreviousLinearDepth = frame.Reset ? default : PreviousLinearDepth.SampledHandle,
+            CurrentLinearDepth = LinearDepth.StorageHandle,
             PreviousHistory = frame.Reset ? default : previousHistory.SampledHandle,
             CurrentHistory = currentHistory.StorageHandle,
             PreviousHistoryLength = frame.Reset ? default : previousHistoryLength.SampledHandle,
-            CurrentHistoryLength = currentHistoryLength.StorageHandle,
+            CurrentHistoryLength = HistoryLength.StorageHandle,
             FilterInput = currentHistory.SampledHandle,
-            FilterLinearDepth = currentLinearDepth.SampledHandle,
-            FilterHistoryLength = currentHistoryLength.SampledHandle,
+            FilterLinearDepth = LinearDepth.SampledHandle,
+            FilterHistoryLength = HistoryLength.SampledHandle,
             FilterOutput = ShadowAO.StorageHandle
         };
 
@@ -100,14 +97,14 @@ internal unsafe partial class ShadowPass : DisposableObject
             SizeInBytes = (uint)sizeof(ShadowConstants)
         });
 
-        commandBuffer.Transition(currentLinearDepth, default, TextureLayout.Undefined, TextureLayout.Storage);
+        commandBuffer.Transition(LinearDepth, default, TextureLayout.Undefined, TextureLayout.Storage);
         commandBuffer.Transition(currentHistory, default, TextureLayout.Undefined, TextureLayout.Storage);
-        commandBuffer.Transition(currentHistoryLength, default, TextureLayout.Undefined, TextureLayout.Storage);
+        commandBuffer.Transition(HistoryLength, default, TextureLayout.Undefined, TextureLayout.Storage);
         Dispatch(commandBuffer, tracePipeline);
 
-        commandBuffer.Transition(currentLinearDepth, default, TextureLayout.Storage, TextureLayout.Sampled);
+        commandBuffer.Transition(LinearDepth, default, TextureLayout.Storage, TextureLayout.Sampled);
         commandBuffer.Transition(currentHistory, default, TextureLayout.Storage, TextureLayout.Sampled);
-        commandBuffer.Transition(currentHistoryLength, default, TextureLayout.Storage, TextureLayout.Sampled);
+        commandBuffer.Transition(HistoryLength, default, TextureLayout.Storage, TextureLayout.Sampled);
         commandBuffer.Transition(ShadowAO, default, TextureLayout.Undefined, TextureLayout.Storage);
         commandBuffer.Barrier(BarrierStages.ComputeShading, BarrierStages.ComputeShading);
 
@@ -157,19 +154,19 @@ internal unsafe partial class ShadowPass : DisposableObject
         previousHistory = CreateComputeTexture(PixelFormat.R16G16B16A16Float, targetWidth, targetHeight);
         currentHistory = CreateComputeTexture(PixelFormat.R16G16B16A16Float, targetWidth, targetHeight);
         previousHistoryLength = CreateComputeTexture(PixelFormat.R16G16Float, targetWidth, targetHeight);
-        currentHistoryLength = CreateComputeTexture(PixelFormat.R16G16Float, targetWidth, targetHeight);
-        previousLinearDepth = CreateComputeTexture(PixelFormat.R32Float, targetWidth, targetHeight);
-        currentLinearDepth = CreateComputeTexture(PixelFormat.R32Float, targetWidth, targetHeight);
+        HistoryLength = CreateComputeTexture(PixelFormat.R16G16Float, targetWidth, targetHeight);
+        PreviousLinearDepth = CreateComputeTexture(PixelFormat.R32Float, targetWidth, targetHeight);
+        LinearDepth = CreateComputeTexture(PixelFormat.R32Float, targetWidth, targetHeight);
     }
 
     private void DestroyResources()
     {
-        currentLinearDepth?.Dispose();
-        currentLinearDepth = null!;
-        previousLinearDepth?.Dispose();
-        previousLinearDepth = null!;
-        currentHistoryLength?.Dispose();
-        currentHistoryLength = null!;
+        LinearDepth?.Dispose();
+        LinearDepth = null!;
+        PreviousLinearDepth?.Dispose();
+        PreviousLinearDepth = null!;
+        HistoryLength?.Dispose();
+        HistoryLength = null!;
         previousHistoryLength?.Dispose();
         previousHistoryLength = null!;
         currentHistory?.Dispose();

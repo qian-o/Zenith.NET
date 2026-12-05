@@ -89,18 +89,7 @@ internal static class BackgroundHelper
         {
             float screenX = (col * worldStep * zoom) + pan.X;
 
-            if (col is 0)
-            {
-                strokePaint.Color = accentLine;
-            }
-            else if ((col % MajorInterval) is 0)
-            {
-                strokePaint.Color = majorLine;
-            }
-            else
-            {
-                strokePaint.Color = minorLine;
-            }
+            strokePaint.Color = col is 0 ? accentLine : (col % MajorInterval) is 0 ? majorLine : minorLine;
 
             canvas.DrawLine(screenX, 0.0f, screenX, logicalHeight, strokePaint);
         }
@@ -109,18 +98,7 @@ internal static class BackgroundHelper
         {
             float screenY = (row * worldStep * zoom) + pan.Y;
 
-            if (row is 0)
-            {
-                strokePaint.Color = accentLine;
-            }
-            else if ((row % MajorInterval) is 0)
-            {
-                strokePaint.Color = majorLine;
-            }
-            else
-            {
-                strokePaint.Color = minorLine;
-            }
+            strokePaint.Color = row is 0 ? accentLine : (row % MajorInterval) is 0 ? majorLine : minorLine;
 
             canvas.DrawLine(0.0f, screenY, logicalWidth, screenY, strokePaint);
         }

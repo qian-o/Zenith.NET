@@ -51,12 +51,7 @@ internal static class ThemeHelper
 
     public static ref readonly CanvasTheme GetTheme(BackgroundStyle style)
     {
-        if (BrushSettings.IsLightBackground(style))
-        {
-            return ref LightTheme;
-        }
-
-        return ref DarkTheme;
+        return ref BrushSettings.IsLightBackground(style) ? ref LightTheme : ref DarkTheme;
     }
 
     public static string GetBackgroundName(BackgroundStyle style)

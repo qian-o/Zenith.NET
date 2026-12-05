@@ -10,17 +10,12 @@ internal class SelectionSession
     private const float HandleHitRadiusPixels = 9.5f;
 
     private readonly HashSet<int> selectedIndices = [];
-
-    private SelectionHandle activeHandle;
-    private SelectionHandle hoveredHandle;
-    private int hoveredStrokeIndex = -1;
     private bool isPendingMove;
     private SKPoint dragStartScreen;
     private SKPoint dragStartWorld;
     private SKRect transformStartBounds;
     private SKRect transformStartCoreBounds;
     private SKMatrix selectionTransform = SKMatrix.Identity;
-    private bool isMarqueeSelecting;
     private SKPoint marqueeStartWorld;
     private SKRect marqueeWorldRect;
 
@@ -28,17 +23,17 @@ internal class SelectionSession
 
     public bool HasSelection => selectedIndices.Count > 0;
 
-    public bool IsTransforming => activeHandle is not SelectionHandle.None && !isPendingMove;
+    public bool IsTransforming => ActiveHandle is not SelectionHandle.None && !isPendingMove;
 
     public SKMatrix TransformMatrix => IsTransforming ? selectionTransform : SKMatrix.Identity;
 
-    public SelectionHandle ActiveHandle => activeHandle;
+    public SelectionHandle ActiveHandle { get; private set; }
 
-    public SelectionHandle HoveredHandle => hoveredHandle;
+    public SelectionHandle HoveredHandle { get; private set; }
 
-    public int HoveredStrokeIndex => hoveredStrokeIndex;
+    public int HoveredStrokeIndex { get; private set; } = -1;
 
-    public bool IsMarqueeActive => isMarqueeSelecting;
+    public bool IsMarqueeActive { get; private set; }
 
     public SKRect MarqueeWorldRect => marqueeWorldRect;
 
@@ -50,8 +45,8 @@ internal class SelectionSession
 
     public void ClearHover()
     {
-        hoveredStrokeIndex = -1;
-        hoveredHandle = SelectionHandle.None;
+        HoveredStrokeIndex = -1;
+        HoveredHandle = SelectionHandle.None;
     }
 
     public void SelectAll(int strokeCount)
@@ -224,8 +219,8 @@ internal class SelectionSession
         {
             if (selectedIndices.Count > 0 && TryGetBounds(document.Strokes, out SKRect selectionBounds))
             {
-                hoveredHandle = HitTestHandle(viewport, screenPoint, selectionBounds);
-                if (hoveredHandle is not SelectionHandle.None)
+                HoveredHandle = HitTestHandle(viewport, screenPoint, selectionBounds);
+                if (HoveredHandle is not SelectionHandle.None)
                 {
                     return;
                 }
@@ -235,7 +230,7 @@ internal class SelectionSession
             int candidate = document.FindTopmostStrokeAt(worldPoint, tolerance);
             if (candidate >= 0 && !selectedIndices.Contains(candidate))
             {
-                hoveredStrokeIndex = candidate;
+                HoveredStrokeIndex = candidate;
             }
 
             return;
@@ -244,7 +239,7 @@ internal class SelectionSession
         if (activeTool is ToolKind.Eraser && eraserMode is EraserMode.Stroke)
         {
             float hitRadius = BrushSettings.StrokeEraserScreenRadius / MathF.Max(0.2f, viewport.Zoom);
-            hoveredStrokeIndex = document.FindTopmostStrokeAt(worldPoint, hitRadius);
+            HoveredStrokeIndex = document.FindTopmostStrokeAt(worldPoint, hitRadius);
         }
     }
 
@@ -255,14 +250,14 @@ internal class SelectionSession
             SelectionHandle handle = HitTestHandle(viewport, screenPoint, selectionBounds);
             if (handle is not SelectionHandle.None)
             {
-                activeHandle = handle;
+                ActiveHandle = handle;
                 isPendingMove = handle is SelectionHandle.Move;
                 dragStartScreen = screenPoint;
                 dragStartWorld = worldPoint;
                 transformStartBounds = selectionBounds;
                 transformStartCoreBounds = TryGetCoreBounds(document.Strokes, out SKRect coreBounds) ? coreBounds : selectionBounds;
                 selectionTransform = SKMatrix.Identity;
-                hoveredStrokeIndex = -1;
+                HoveredStrokeIndex = -1;
 
                 return;
             }
@@ -289,7 +284,7 @@ internal class SelectionSession
 
                 if (TryGetBounds(document.Strokes, out SKRect bounds))
                 {
-                    activeHandle = SelectionHandle.Move;
+                    ActiveHandle = SelectionHandle.Move;
                     isPendingMove = true;
                     dragStartScreen = screenPoint;
                     dragStartWorld = worldPoint;
@@ -307,21 +302,21 @@ internal class SelectionSession
             selectedIndices.Clear();
         }
 
-        isMarqueeSelecting = true;
+        IsMarqueeActive = true;
         marqueeStartWorld = worldPoint;
         marqueeWorldRect = new(worldPoint.X, worldPoint.Y, worldPoint.X, worldPoint.Y);
     }
 
     public void UpdatePointer(SKPoint screenPoint, SKPoint worldPoint, bool lockAspect)
     {
-        if (activeHandle is not SelectionHandle.None)
+        if (ActiveHandle is not SelectionHandle.None)
         {
             UpdateTransform(screenPoint, worldPoint, lockAspect);
 
             return;
         }
 
-        if (isMarqueeSelecting)
+        if (IsMarqueeActive)
         {
             marqueeWorldRect = new(MathF.Min(marqueeStartWorld.X, worldPoint.X), MathF.Min(marqueeStartWorld.Y, worldPoint.Y), MathF.Max(marqueeStartWorld.X, worldPoint.X), MathF.Max(marqueeStartWorld.Y, worldPoint.Y));
         }
@@ -329,14 +324,14 @@ internal class SelectionSession
 
     public void EndPointer(CanvasDocument document)
     {
-        if (activeHandle is not SelectionHandle.None)
+        if (ActiveHandle is not SelectionHandle.None)
         {
             CommitTransform(document);
 
             return;
         }
 
-        if (isMarqueeSelecting)
+        if (IsMarqueeActive)
         {
             FinishMarquee(document);
         }
@@ -344,10 +339,10 @@ internal class SelectionSession
 
     public void Cancel()
     {
-        activeHandle = SelectionHandle.None;
+        ActiveHandle = SelectionHandle.None;
         isPendingMove = false;
         selectionTransform = SKMatrix.Identity;
-        isMarqueeSelecting = false;
+        IsMarqueeActive = false;
         marqueeWorldRect = SKRect.Empty;
     }
 
@@ -365,14 +360,14 @@ internal class SelectionSession
             isPendingMove = false;
         }
 
-        if (activeHandle is SelectionHandle.Move)
+        if (ActiveHandle is SelectionHandle.Move)
         {
             selectionTransform = SKMatrix.CreateTranslation(worldPoint.X - dragStartWorld.X, worldPoint.Y - dragStartWorld.Y);
 
             return;
         }
 
-        selectionTransform = ComputeScaleMatrix(activeHandle, transformStartBounds, transformStartCoreBounds, worldPoint, lockAspect);
+        selectionTransform = ComputeScaleMatrix(ActiveHandle, transformStartBounds, transformStartCoreBounds, worldPoint, lockAspect);
     }
 
     private bool TryGetCoreBounds(IReadOnlyList<InkStroke> strokes, out SKRect bounds)
@@ -410,7 +405,7 @@ internal class SelectionSession
         bool shouldCommit = !isPendingMove && !selectionTransform.IsIdentity;
         SKMatrix committedMatrix = selectionTransform;
 
-        activeHandle = SelectionHandle.None;
+        ActiveHandle = SelectionHandle.None;
         isPendingMove = false;
         selectionTransform = SKMatrix.Identity;
 
@@ -422,7 +417,7 @@ internal class SelectionSession
 
     private void FinishMarquee(CanvasDocument document)
     {
-        isMarqueeSelecting = false;
+        IsMarqueeActive = false;
 
         if (marqueeWorldRect.Width < 1.0f && marqueeWorldRect.Height < 1.0f)
         {

@@ -21,11 +21,8 @@ internal unsafe partial class GIProbePass : DisposableObject
     private readonly ComputePipeline pipeline;
 
     private Texture previousIrradianceAtlas;
-    private Texture currentIrradianceAtlas;
     private Texture previousDistanceAtlas;
-    private Texture currentDistanceAtlas;
     private Texture previousProbeOffsets;
-    private Texture currentProbeOffsets;
     private uint remainingWarmupFrameCount;
 
     public GIProbePass()
@@ -43,18 +40,18 @@ internal unsafe partial class GIProbePass : DisposableObject
         LinearSampler = App.Context.CreateSampler(SamplerDesc.LinearClamp());
 
         previousIrradianceAtlas = CreateAtlasTexture(PixelFormat.R16G16B16A16Float, IrradianceAtlasWidth, IrradianceAtlasHeight);
-        currentIrradianceAtlas = CreateAtlasTexture(PixelFormat.R16G16B16A16Float, IrradianceAtlasWidth, IrradianceAtlasHeight);
+        IrradianceAtlas = CreateAtlasTexture(PixelFormat.R16G16B16A16Float, IrradianceAtlasWidth, IrradianceAtlasHeight);
         previousDistanceAtlas = CreateAtlasTexture(PixelFormat.R16G16Float, DistanceAtlasWidth, DistanceAtlasHeight);
-        currentDistanceAtlas = CreateAtlasTexture(PixelFormat.R16G16Float, DistanceAtlasWidth, DistanceAtlasHeight);
+        DistanceAtlas = CreateAtlasTexture(PixelFormat.R16G16Float, DistanceAtlasWidth, DistanceAtlasHeight);
         previousProbeOffsets = CreateAtlasTexture(PixelFormat.R16G16B16A16Float, ProbeOffsetAtlasWidth, ProbeOffsetAtlasHeight);
-        currentProbeOffsets = CreateAtlasTexture(PixelFormat.R16G16B16A16Float, ProbeOffsetAtlasWidth, ProbeOffsetAtlasHeight);
+        ProbeOffsets = CreateAtlasTexture(PixelFormat.R16G16B16A16Float, ProbeOffsetAtlasWidth, ProbeOffsetAtlasHeight);
     }
 
-    public Texture IrradianceAtlas => currentIrradianceAtlas;
+    public Texture IrradianceAtlas { get; private set; }
 
-    public Texture DistanceAtlas => currentDistanceAtlas;
+    public Texture DistanceAtlas { get; private set; }
 
-    public Texture ProbeOffsets => currentProbeOffsets;
+    public Texture ProbeOffsets { get; private set; }
 
     public Sampler LinearSampler { get; }
 
@@ -64,9 +61,9 @@ internal unsafe partial class GIProbePass : DisposableObject
 
         if (!frame.Reset)
         {
-            (previousIrradianceAtlas, currentIrradianceAtlas) = (currentIrradianceAtlas, previousIrradianceAtlas);
-            (previousDistanceAtlas, currentDistanceAtlas) = (currentDistanceAtlas, previousDistanceAtlas);
-            (previousProbeOffsets, currentProbeOffsets) = (currentProbeOffsets, previousProbeOffsets);
+            (previousIrradianceAtlas, IrradianceAtlas) = (IrradianceAtlas, previousIrradianceAtlas);
+            (previousDistanceAtlas, DistanceAtlas) = (DistanceAtlas, previousDistanceAtlas);
+            (previousProbeOffsets, ProbeOffsets) = (ProbeOffsets, previousProbeOffsets);
         }
 
         if (frame.ResetLighting)
@@ -127,9 +124,9 @@ internal unsafe partial class GIProbePass : DisposableObject
             PreviousIrradianceAtlas = irradianceHysteresis > 0.0f ? previousIrradianceAtlas.SampledHandle : default,
             PreviousDistanceAtlas = distanceHysteresis > 0.0f ? previousDistanceAtlas.SampledHandle : default,
             PreviousProbeOffsets = distanceHysteresis > 0.0f ? previousProbeOffsets.SampledHandle : default,
-            CurrentIrradianceAtlas = currentIrradianceAtlas.StorageHandle,
-            CurrentDistanceAtlas = currentDistanceAtlas.StorageHandle,
-            CurrentProbeOffsets = currentProbeOffsets.StorageHandle,
+            CurrentIrradianceAtlas = IrradianceAtlas.StorageHandle,
+            CurrentDistanceAtlas = DistanceAtlas.StorageHandle,
+            CurrentProbeOffsets = ProbeOffsets.StorageHandle,
             LinearSampler = LinearSampler.Handle,
             SkyLut = sky.SkyLut.SampledHandle,
             SkySampler = sky.SkySampler.Handle
@@ -143,41 +140,41 @@ internal unsafe partial class GIProbePass : DisposableObject
 
         if (probeStride is 1)
         {
-            commandBuffer.Transition(currentIrradianceAtlas, default, TextureLayout.Undefined, TextureLayout.Storage);
-            commandBuffer.Transition(currentDistanceAtlas, default, TextureLayout.Undefined, TextureLayout.Storage);
-            commandBuffer.Transition(currentProbeOffsets, default, TextureLayout.Undefined, TextureLayout.Storage);
+            commandBuffer.Transition(IrradianceAtlas, default, TextureLayout.Undefined, TextureLayout.Storage);
+            commandBuffer.Transition(DistanceAtlas, default, TextureLayout.Undefined, TextureLayout.Storage);
+            commandBuffer.Transition(ProbeOffsets, default, TextureLayout.Undefined, TextureLayout.Storage);
 
             commandBuffer.SetPipeline(pipeline);
             commandBuffer.SetConstantBuffer(constantBuffer, 0);
             commandBuffer.Dispatch(ProbeCount, 1, 1);
 
-            commandBuffer.Transition(currentIrradianceAtlas, default, TextureLayout.Storage, TextureLayout.Sampled);
-            commandBuffer.Transition(currentDistanceAtlas, default, TextureLayout.Storage, TextureLayout.Sampled);
-            commandBuffer.Transition(currentProbeOffsets, default, TextureLayout.Storage, TextureLayout.Sampled);
+            commandBuffer.Transition(IrradianceAtlas, default, TextureLayout.Storage, TextureLayout.Sampled);
+            commandBuffer.Transition(DistanceAtlas, default, TextureLayout.Storage, TextureLayout.Sampled);
+            commandBuffer.Transition(ProbeOffsets, default, TextureLayout.Storage, TextureLayout.Sampled);
             commandBuffer.Barrier(BarrierStages.ComputeShading, BarrierStages.ComputeShading);
         }
         else
         {
             commandBuffer.Transition(previousIrradianceAtlas, default, TextureLayout.Sampled, TextureLayout.CopySrc);
-            commandBuffer.Transition(currentIrradianceAtlas, default, TextureLayout.Undefined, TextureLayout.CopyDst);
+            commandBuffer.Transition(IrradianceAtlas, default, TextureLayout.Undefined, TextureLayout.CopyDst);
             commandBuffer.Transition(previousDistanceAtlas, default, TextureLayout.Sampled, TextureLayout.CopySrc);
-            commandBuffer.Transition(currentDistanceAtlas, default, TextureLayout.Undefined, TextureLayout.CopyDst);
+            commandBuffer.Transition(DistanceAtlas, default, TextureLayout.Undefined, TextureLayout.CopyDst);
             commandBuffer.Transition(previousProbeOffsets, default, TextureLayout.Sampled, TextureLayout.CopySrc);
-            commandBuffer.Transition(currentProbeOffsets, default, TextureLayout.Undefined, TextureLayout.CopyDst);
+            commandBuffer.Transition(ProbeOffsets, default, TextureLayout.Undefined, TextureLayout.CopyDst);
 
-            commandBuffer.CopyTexture(previousIrradianceAtlas, default, default, currentIrradianceAtlas, default, default, new()
+            commandBuffer.CopyTexture(previousIrradianceAtlas, default, default, IrradianceAtlas, default, default, new()
             {
                 Width = IrradianceAtlasWidth,
                 Height = IrradianceAtlasHeight,
                 Depth = 1
             });
-            commandBuffer.CopyTexture(previousDistanceAtlas, default, default, currentDistanceAtlas, default, default, new()
+            commandBuffer.CopyTexture(previousDistanceAtlas, default, default, DistanceAtlas, default, default, new()
             {
                 Width = DistanceAtlasWidth,
                 Height = DistanceAtlasHeight,
                 Depth = 1
             });
-            commandBuffer.CopyTexture(previousProbeOffsets, default, default, currentProbeOffsets, default, default, new()
+            commandBuffer.CopyTexture(previousProbeOffsets, default, default, ProbeOffsets, default, default, new()
             {
                 Width = ProbeOffsetAtlasWidth,
                 Height = ProbeOffsetAtlasHeight,
@@ -185,20 +182,20 @@ internal unsafe partial class GIProbePass : DisposableObject
             });
 
             commandBuffer.Transition(previousIrradianceAtlas, default, TextureLayout.CopySrc, TextureLayout.Sampled);
-            commandBuffer.Transition(currentIrradianceAtlas, default, TextureLayout.CopyDst, TextureLayout.Storage);
+            commandBuffer.Transition(IrradianceAtlas, default, TextureLayout.CopyDst, TextureLayout.Storage);
             commandBuffer.Transition(previousDistanceAtlas, default, TextureLayout.CopySrc, TextureLayout.Sampled);
-            commandBuffer.Transition(currentDistanceAtlas, default, TextureLayout.CopyDst, TextureLayout.Storage);
+            commandBuffer.Transition(DistanceAtlas, default, TextureLayout.CopyDst, TextureLayout.Storage);
             commandBuffer.Transition(previousProbeOffsets, default, TextureLayout.CopySrc, TextureLayout.Sampled);
-            commandBuffer.Transition(currentProbeOffsets, default, TextureLayout.CopyDst, TextureLayout.Storage);
+            commandBuffer.Transition(ProbeOffsets, default, TextureLayout.CopyDst, TextureLayout.Storage);
             commandBuffer.Barrier(BarrierStages.Copy, BarrierStages.ComputeShading);
 
             commandBuffer.SetPipeline(pipeline);
             commandBuffer.SetConstantBuffer(constantBuffer, 0);
             commandBuffer.Dispatch(ProbeCount / SteadyStateStride, 1, 1);
 
-            commandBuffer.Transition(currentIrradianceAtlas, default, TextureLayout.Storage, TextureLayout.Sampled);
-            commandBuffer.Transition(currentDistanceAtlas, default, TextureLayout.Storage, TextureLayout.Sampled);
-            commandBuffer.Transition(currentProbeOffsets, default, TextureLayout.Storage, TextureLayout.Sampled);
+            commandBuffer.Transition(IrradianceAtlas, default, TextureLayout.Storage, TextureLayout.Sampled);
+            commandBuffer.Transition(DistanceAtlas, default, TextureLayout.Storage, TextureLayout.Sampled);
+            commandBuffer.Transition(ProbeOffsets, default, TextureLayout.Storage, TextureLayout.Sampled);
             commandBuffer.Barrier(BarrierStages.ComputeShading, BarrierStages.ComputeShading);
         }
 
@@ -207,11 +204,11 @@ internal unsafe partial class GIProbePass : DisposableObject
 
     protected override void Destroy()
     {
-        currentProbeOffsets?.Dispose();
+        ProbeOffsets?.Dispose();
         previousProbeOffsets?.Dispose();
-        currentDistanceAtlas?.Dispose();
+        DistanceAtlas?.Dispose();
         previousDistanceAtlas?.Dispose();
-        currentIrradianceAtlas?.Dispose();
+        IrradianceAtlas?.Dispose();
         previousIrradianceAtlas?.Dispose();
         LinearSampler?.Dispose();
         pipeline?.Dispose();
