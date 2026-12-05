@@ -28,8 +28,7 @@ float3 EvaluateSkyAmbient(float3 direction, SceneEnvironment env)
         float venusDelta = (direction.y - 0.11) * (1.0 / 0.14);
         float venusBand = exp(-venusDelta * venusDelta) * (0.45 + 0.55 * antiSun);
         gradient += float3(0.24, 0.10, 0.28) * (venusBand * duskWeight * 0.45);
-        gradient +=
-            env.KeyLightIrradiance * (pow(saturate(sunAzimuthDot), 2.5) * exp(-abs(direction.y) * 5.5) * 0.11);
+        gradient += env.KeyLightIrradiance * (pow(saturate(sunAzimuthDot), 2.5) * exp(-abs(direction.y) * 5.5) * 0.11);
     }
 
     float3 rawDelta = direction - keyDir;
@@ -247,8 +246,8 @@ float3 EvaluateSky(float3 direction, SceneEnvironment env, float3 cameraForward,
             float3 galDir = float3(dot(direction, galU), dot(direction, galV), galacticY);
             float band = exp(-galacticY * galacticY * 14.0);
             float neb = FbmNoise3D(galDir * float3(3.6, 3.6, 7.5) + float3(1.7, -2.3, 0.9)) * InvFbmNorm;
-            float rift = smoothstep(
-                0.42, 0.72, FbmNoise3D(galDir * float3(7.4, 7.4, 14.0) + float3(-4.1, 3.3, 2.6)) * InvFbmNorm);
+            float rift = smoothstep(0.42, 0.72,
+                                    FbmNoise3D(galDir * float3(7.4, 7.4, 14.0) + float3(-4.1, 3.3, 2.6)) * InvFbmNorm);
             gradient +=
                 band * neb * (1.0 - 0.55 * rift) * float3(0.034, 0.048, 0.092) * (env.StarIntensity * horizonVis);
         }
