@@ -3,6 +3,7 @@ using CornellBox.Handlers;
 using CornellBox.Helpers;
 using CornellBox.Models;
 using Hexa.NET.ImGui;
+using Silk.NET.GLFW;
 using Silk.NET.Input;
 using Silk.NET.Maths;
 using Silk.NET.Windowing;
@@ -100,15 +101,23 @@ internal static class App
 
     public static GraphicsContext Context { get; }
 
-    public static uint LogicalWidth => (uint)window.Size.X;
-
-    public static uint LogicalHeight => (uint)window.Size.Y;
-
     public static uint PhysicalWidth => (uint)window.FramebufferSize.X;
 
     public static uint PhysicalHeight => (uint)window.FramebufferSize.Y;
 
-    public static Vector2 DpiScale => (Vector2)window.FramebufferSize / (Vector2)window.Size;
+    public static uint LogicalWidth => (uint)MathF.Round(PhysicalWidth / DpiScale.X);
+
+    public static uint LogicalHeight => (uint)MathF.Round(PhysicalHeight / DpiScale.Y);
+
+    public static unsafe Vector2 DpiScale
+    {
+        get
+        {
+            GlfwProvider.GLFW.Value.GetMonitorContentScale(GlfwProvider.GLFW.Value.GetMonitors(out _)[window.Monitor!.Index], out float scaleX, out float scaleY);
+
+            return new(scaleX, scaleY);
+        }
+    }
 
     public static void Run()
     {
@@ -132,6 +141,16 @@ internal static class App
         window.Dispose();
 
         Context.Dispose();
+    }
+
+    public static Vector2 ToLogicalPosition(Vector2 position)
+    {
+        if (window.Size.X is 0 || window.Size.Y is 0)
+        {
+            return Vector2.Zero;
+        }
+
+        return position * (Vector2)window.FramebufferSize / ((Vector2)window.Size * DpiScale);
     }
 
     private static void OnUpdate(double deltaSeconds)

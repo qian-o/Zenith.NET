@@ -89,7 +89,7 @@ internal class ImGuiHandler : DisposableObject, IImGuiPlatform
 
     private void OnMouseMove(IMouse mouse, Vector2 position)
     {
-        Input?.Invoke(this, new(ImGuiInput.MouseMove) { Position = position });
+        Input?.Invoke(this, new(ImGuiInput.MouseMove) { Position = App.ToLogicalPosition(position) });
     }
 
     private void OnMouseScroll(IMouse mouse, ScrollWheel offset)

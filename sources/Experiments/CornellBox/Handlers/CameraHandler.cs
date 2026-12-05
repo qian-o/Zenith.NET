@@ -128,6 +128,8 @@ internal class CameraHandler : DisposableObject
 
     private void OnMouseMove(IMouse mouse, Vector2 position)
     {
+        position = App.ToLogicalPosition(position);
+
         if (mouse.IsButtonPressed(MouseButton.Right) && lastMousePosition is Vector2 lastPosition && App.LogicalWidth > 0 && App.LogicalHeight > 0)
         {
             Vector2 delta = position - lastPosition;

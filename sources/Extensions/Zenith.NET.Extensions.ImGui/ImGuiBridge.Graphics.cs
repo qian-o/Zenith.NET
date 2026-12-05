@@ -68,7 +68,7 @@ internal unsafe partial class ImGuiBridge
 
     private void InitializeGraphics(AttachmentFormats attachmentFormats, ImGuiColorSpace colorSpace)
     {
-        sampler = Context.CreateSampler(SamplerDesc.PointClamp());
+        sampler = Context.CreateSampler(SamplerDesc.LinearClamp());
 
         using Shader vertex = Context.CreateShader(colorSpace is ImGuiColorSpace.Legacy ? LegacyVS(Context.GraphicsApi) : LinearVS(Context.GraphicsApi));
         using Shader fragment = Context.CreateShader(colorSpace is ImGuiColorSpace.Legacy ? LegacyFS(Context.GraphicsApi) : LinearFS(Context.GraphicsApi));

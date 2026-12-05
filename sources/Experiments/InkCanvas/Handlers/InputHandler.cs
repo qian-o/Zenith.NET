@@ -87,7 +87,8 @@ internal class InputHandler : DisposableObject
 
     private void OnMouseDown(IMouse sender, MouseButton button)
     {
-        SKPoint screen = new(sender.Position.X, sender.Position.Y);
+        Vector2 position = App.ToLogicalPosition(sender.Position);
+        SKPoint screen = new(position.X, position.Y);
         pointerScreen = screen;
         hasPointer = true;
 
@@ -164,6 +165,8 @@ internal class InputHandler : DisposableObject
 
     private void OnMouseMove(IMouse sender, Vector2 position)
     {
+        position = App.ToLogicalPosition(position);
+
         SKPoint screen = new(position.X, position.Y);
         pointerScreen = screen;
         hasPointer = true;
