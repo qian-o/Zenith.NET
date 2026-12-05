@@ -49,7 +49,7 @@ internal class CameraHandler : DisposableObject
 
     public float Speed { get; set; } = 12.0f;
 
-    public Matrix4x4 View => Matrix4x4.CreateLookAt(Position, Position + Forward, Up);
+    public Matrix4x4 View => Matrix4x4.CreateLookTo(Position, Forward, Up);
 
     public Matrix4x4 Projection => Matrix4x4.CreatePerspectiveFieldOfView(float.DegreesToRadians(Fov), (float)App.PhysicalWidth / App.PhysicalHeight, NearPlane, FarPlane);
 
@@ -62,7 +62,7 @@ internal class CameraHandler : DisposableObject
 
     public void Update(double deltaSeconds)
     {
-        float multiplier = (keyDowns.Contains(Key.ShiftLeft) || keyDowns.Contains(Key.ShiftRight)) ? 2.5f : 1.0f;
+        float multiplier = keyDowns.Contains(Key.ShiftLeft) || keyDowns.Contains(Key.ShiftRight) ? 2.5f : 1.0f;
         float distance = Speed * multiplier * (float)deltaSeconds;
 
         if (keyDowns.Contains(Key.W))

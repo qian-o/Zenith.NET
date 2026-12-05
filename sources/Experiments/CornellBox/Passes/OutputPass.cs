@@ -135,8 +135,6 @@ internal unsafe partial class OutputPass : DisposableObject
             LinearSampler = linearSampler.Handle
         };
 
-        uint activeSlotCount = ConstantSlotCount - 1;
-
         if (toneMappedColor is not null)
         {
             slots[ConstantSlotCount - 1] = new()
@@ -148,13 +146,12 @@ internal unsafe partial class OutputPass : DisposableObject
                 PrimaryTexture = toneMappedColor.SampledHandle,
                 LinearSampler = linearSampler.Handle
             };
-            activeSlotCount = ConstantSlotCount;
         }
 
         constantBuffer.Upload(0, new()
         {
             Pointer = (nint)slots,
-            SizeInBytes = strideInBytes * activeSlotCount
+            SizeInBytes = strideInBytes * (uint)(toneMappedColor is not null ? ConstantSlotCount : ConstantSlotCount - 1)
         });
 
         ThreadGroup downsampleGroup = bloomDownsamplePipeline.Desc.ComputeShader.Desc.ThreadGroup;

@@ -32,7 +32,7 @@ internal static class RenderHelper
                 return;
             }
 
-            if (isFilled && path?.IsEmpty == false)
+            if (isFilled && path?.IsEmpty is false)
             {
                 fillPaint.Color = color.WithAlpha(StrokeBuilder.ShapeInteriorAlpha);
                 canvas.DrawPath(path, fillPaint);
@@ -43,7 +43,7 @@ internal static class RenderHelper
                 fillPaint.Color = color;
                 canvas.DrawCircle(path.GetPoint(0), strokeWidth * 0.5f, fillPaint);
             }
-            else if (path?.IsEmpty == false)
+            else if (path?.IsEmpty is false)
             {
                 strokePaint.Color = color;
                 strokePaint.StrokeWidth = strokeWidth;
@@ -55,13 +55,13 @@ internal static class RenderHelper
             return;
         }
 
-        if (auxPath?.IsEmpty == false)
+        if (auxPath?.IsEmpty is false)
         {
             fillPaint.Color = color.WithAlpha(StrokeBuilder.ShapeInteriorAlpha);
             canvas.DrawPath(auxPath, fillPaint);
         }
 
-        if (path?.IsEmpty == false)
+        if (path?.IsEmpty is false)
         {
             fillPaint.Color = color;
             canvas.DrawPath(path, fillPaint);
@@ -153,7 +153,7 @@ internal static class RenderHelper
         {
             canvas.DrawPath(stroke.Path, strokePaint);
         }
-        else if (stroke.AuxPath?.IsEmpty == false)
+        else if (stroke.AuxPath?.IsEmpty is false)
         {
             canvas.DrawPath(stroke.AuxPath, strokePaint);
         }

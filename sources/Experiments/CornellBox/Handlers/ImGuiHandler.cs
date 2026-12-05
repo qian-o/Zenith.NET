@@ -36,20 +36,7 @@ internal unsafe class ImGuiHandler : DisposableObject, IImGuiPlatform
 
     public void Initialize(ImGuiIOPtr io)
     {
-        string fontPath;
-
-        if (OperatingSystem.IsWindows())
-        {
-            fontPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Fonts), "segoeui.ttf");
-        }
-        else if (OperatingSystem.IsMacOS())
-        {
-            fontPath = "/System/Library/Fonts/SFNS.ttf";
-        }
-        else
-        {
-            fontPath = "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf";
-        }
+        string fontPath = OperatingSystem.IsWindows() ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Fonts), "segoeui.ttf") : OperatingSystem.IsMacOS() ? "/System/Library/Fonts/SFNS.ttf" : "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf";
 
         if (File.Exists(fontPath))
         {
@@ -137,17 +124,17 @@ internal unsafe class ImGuiHandler : DisposableObject, IImGuiPlatform
 
     private static ImGuiKey TranslateInputKeyToImGuiKey(Key key)
     {
-        if (key >= Key.Number0 && key <= Key.Number9)
+        if (key is >= Key.Number0 and <= Key.Number9)
         {
             return ImGuiKey.Key0 + (key - Key.Number0);
         }
 
-        if (key >= Key.A && key <= Key.Z)
+        if (key is >= Key.A and <= Key.Z)
         {
             return ImGuiKey.A + (key - Key.A);
         }
 
-        if (key >= Key.F1 && key <= Key.F24)
+        if (key is >= Key.F1 and <= Key.F24)
         {
             return ImGuiKey.F1 + (key - Key.F1);
         }

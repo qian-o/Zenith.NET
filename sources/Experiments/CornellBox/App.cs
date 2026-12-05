@@ -36,18 +36,7 @@ internal static unsafe class App
             throw new PlatformNotSupportedException("This application only supports Windows, macOS, and Linux.");
         }
 
-        if (OperatingSystem.IsWindows())
-        {
-            Context = GraphicsContext.CreateDirectX12(useValidationLayer: true);
-        }
-        else if (OperatingSystem.IsMacOS())
-        {
-            Context = GraphicsContext.CreateMetal(useValidationLayer: true);
-        }
-        else
-        {
-            Context = GraphicsContext.CreateVulkan(useValidationLayer: true);
-        }
+        Context = OperatingSystem.IsWindows() ? GraphicsContext.CreateDirectX12(useValidationLayer: true) : OperatingSystem.IsMacOS() ? GraphicsContext.CreateMetal(useValidationLayer: true) : GraphicsContext.CreateVulkan(useValidationLayer: true);
 
         Context.ValidationMessage += static (_, args) =>
         {
@@ -145,12 +134,7 @@ internal static unsafe class App
 
     public static Vector2 ToLogicalPosition(Vector2 position)
     {
-        if (window.Size.X is 0 || window.Size.Y is 0)
-        {
-            return Vector2.Zero;
-        }
-
-        return position * (Vector2)window.FramebufferSize / ((Vector2)window.Size * DpiScale);
+        return window.Size.X is 0 || window.Size.Y is 0 ? Vector2.Zero : position * (Vector2)window.FramebufferSize / ((Vector2)window.Size * DpiScale);
     }
 
     private static void OnUpdate(double deltaSeconds)
@@ -294,9 +278,9 @@ internal static unsafe class App
             return Surface.Apple(CocoaHelper.CreateLayer(window.Native!.Cocoa!.Value), PhysicalWidth, PhysicalHeight);
         }
 
-        if (window.Native!.Wayland.HasValue)
+        if (window.Native!.Wayland is (nint display, nint surface))
         {
-            return Surface.Wayland(window.Native.Wayland.Value.Display, window.Native.Wayland.Value.Surface, PhysicalWidth, PhysicalHeight);
+            return Surface.Wayland(display, surface, PhysicalWidth, PhysicalHeight);
         }
 
         return Surface.Xlib(window.Native.X11!.Value.Display, (nint)window.Native.X11.Value.Window, PhysicalWidth, PhysicalHeight);

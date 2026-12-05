@@ -6,6 +6,7 @@ namespace InkCanvas.Models;
 internal class CanvasDocument : DisposableObject
 {
     private readonly List<InkStroke> strokes = [];
+    private readonly List<InkStroke> eraseResults = [];
     private readonly CanvasHistory history = new();
 
     private SKRect cachedBounds;
@@ -50,36 +51,54 @@ internal class CanvasDocument : DisposableObject
         EndEdit(changed: true);
     }
 
-    public bool Erase(SKPath eraserPath, EraserMode mode)
+    public bool Erase(ReadOnlySpan<SKPoint> sweepPoints, SKRect sweepBounds, float radius, EraserMode mode, EraserSession session)
     {
-        SKRect eraserBounds = eraserPath.Bounds;
         bool changed = false;
+        SKPath? eraserPath = null;
+        SKRect eraserBounds = SKRect.Empty;
 
-        for (int i = strokes.Count - 1; i >= 0; i--)
+        try
         {
-            InkStroke stroke = strokes[i];
-
-            if (mode is EraserMode.Stroke)
+            for (int i = strokes.Count - 1; i >= 0; i--)
             {
-                if (stroke.IntersectsPath(eraserPath, eraserBounds))
+                if (!strokes[i].IntersectsEraser(sweepPoints, sweepBounds, radius))
+                {
+                    continue;
+                }
+
+                if (mode is EraserMode.Stroke)
                 {
                     RemoveStrokeAt(i);
                     changed = true;
-                }
-            }
-            else if (stroke.TryErase(eraserPath, eraserBounds, out InkStroke? remaining))
-            {
-                if (remaining is null)
-                {
-                    RemoveStrokeAt(i);
-                }
-                else
-                {
-                    ReplaceStroke(i, remaining);
+
+                    continue;
                 }
 
+                if (eraserPath is null)
+                {
+                    eraserPath = session.BuildEraserPath(sweepPoints, radius);
+                    if (eraserPath?.IsEmpty is not false)
+                    {
+                        return false;
+                    }
+
+                    eraserBounds = eraserPath.Bounds;
+                }
+
+                eraseResults.Clear();
+                if (!strokes[i].TryErase(eraserPath, eraserBounds, eraseResults))
+                {
+                    continue;
+                }
+
+                ApplyEraseResults(i);
                 changed = true;
             }
+        }
+        finally
+        {
+            eraserPath?.Dispose();
+            eraseResults.Clear();
         }
 
         return changed;
@@ -367,6 +386,34 @@ internal class CanvasDocument : DisposableObject
             }
             strokes.Clear();
         }
+    }
+
+    private void ApplyEraseResults(int index)
+    {
+        if (eraseResults.Count is 0)
+        {
+            RemoveStrokeAt(index);
+
+            return;
+        }
+
+        if (eraseResults.Count is 1)
+        {
+            ReplaceStroke(index, eraseResults[0]);
+
+            return;
+        }
+
+        InkStroke previous = strokes[index];
+        strokes[index] = eraseResults[0];
+
+        for (int i = 1; i < eraseResults.Count; i++)
+        {
+            strokes.Insert(index + i, eraseResults[i]);
+        }
+
+        previous.RemoveReference();
+        MarkModified();
     }
 
     private void ReplaceStroke(int index, InkStroke stroke)

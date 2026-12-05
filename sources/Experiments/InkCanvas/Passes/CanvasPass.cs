@@ -64,16 +64,7 @@ internal class CanvasPass : DisposableObject
         SKRect visibleWorldBounds = workspace.Viewport.GetVisibleWorldBounds();
 
         bool hasPreview = workspace.StrokeBuilder.IsActive;
-        SKPath? previewPath = null;
-        float previewWidth = 0.0f;
-        bool previewFilled = false;
-        bool previewHighlighter = false;
-        bool previewArrow = false;
-
-        if (hasPreview)
-        {
-            (previewPath, previewWidth, previewFilled, previewHighlighter, previewArrow) = workspace.StrokeBuilder.GetPreviewData();
-        }
+        (SKPath? previewPath, float previewWidth, bool previewFilled, bool previewHighlighter, bool previewArrow) = hasPreview ? workspace.StrokeBuilder.GetPreviewData() : default;
 
         canvas.Save();
         canvas.Translate(workspace.Viewport.Pan.X, workspace.Viewport.Pan.Y);
@@ -82,6 +73,17 @@ internal class CanvasPass : DisposableObject
         if (selection.IsTransforming)
         {
             DrawTransformedSelection(canvas, document, selection.SelectedIndices, selection.TransformMatrix);
+        }
+        else if (workspace.Eraser.IsActive)
+        {
+            DrawLayer(canvas, document.Strokes, visibleWorldBounds, drawHighlighters: true);
+
+            if (hasPreview && previewHighlighter)
+            {
+                RenderHelper.DrawGeometry(canvas, previewPath, null, workspace.StrokeBuilder.ActiveColor, previewWidth, previewFilled, previewArrow, fillPaint, strokePaint, geometryBuilder);
+            }
+
+            DrawLayer(canvas, document.Strokes, visibleWorldBounds, drawHighlighters: false);
         }
         else
         {
@@ -164,13 +166,7 @@ internal class CanvasPass : DisposableObject
             using SKPictureRecorder recorder = new();
             SKCanvas recordedCanvas = recorder.BeginRecording(recordRect);
 
-            for (int i = 0; i < strokes.Count; i++)
-            {
-                if (strokes[i].IsHighlighter)
-                {
-                    RenderHelper.DrawGeometry(recordedCanvas, strokes[i].Path, strokes[i].AuxPath, strokes[i].Color, strokes[i].StrokeWidth, strokes[i].IsFilled, strokes[i].IsArrow, fillPaint, strokePaint, geometryBuilder);
-                }
-            }
+            DrawLayer(recordedCanvas, strokes, recordRect, drawHighlighters: true);
 
             cachedHighlighterPicture = recorder.EndRecording();
         }
@@ -180,13 +176,7 @@ internal class CanvasPass : DisposableObject
             using SKPictureRecorder recorder = new();
             SKCanvas recordedCanvas = recorder.BeginRecording(recordRect);
 
-            for (int i = 0; i < strokes.Count; i++)
-            {
-                if (!strokes[i].IsHighlighter)
-                {
-                    RenderHelper.DrawGeometry(recordedCanvas, strokes[i].Path, strokes[i].AuxPath, strokes[i].Color, strokes[i].StrokeWidth, strokes[i].IsFilled, strokes[i].IsArrow, fillPaint, strokePaint, geometryBuilder);
-                }
-            }
+            DrawLayer(recordedCanvas, strokes, recordRect, drawHighlighters: false);
 
             cachedInkPicture = recorder.EndRecording();
         }
@@ -200,6 +190,18 @@ internal class CanvasPass : DisposableObject
         cachedInkPicture = null;
         cachedHighlighterPicture?.Dispose();
         cachedHighlighterPicture = null;
+    }
+
+    private void DrawLayer(SKCanvas canvas, IReadOnlyList<InkStroke> strokes, SKRect clipBounds, bool drawHighlighters)
+    {
+        for (int i = 0; i < strokes.Count; i++)
+        {
+            InkStroke stroke = strokes[i];
+            if (stroke.IsHighlighter == drawHighlighters && !stroke.Bounds.IsEmpty && stroke.Bounds.IntersectsWith(clipBounds))
+            {
+                RenderHelper.DrawGeometry(canvas, stroke.Path, stroke.AuxPath, stroke.Color, stroke.StrokeWidth, stroke.IsFilled, stroke.IsArrow, fillPaint, strokePaint, geometryBuilder);
+            }
+        }
     }
 
     private void DrawTransformedSelection(SKCanvas canvas, CanvasDocument document, IReadOnlySet<int> selectedIndices, SKMatrix transform)

@@ -11,6 +11,7 @@ internal class OverlayHandler(float telemetryStatsWidth)
     public const float DockPadding = 6.0f;
     public const float GroupDividerWidth = 13.0f;
 
+    private const int DockToolCount = 8;
     private const float DockButtonGap = 4.0f;
     private const float SwatchDiameter = 18.0f;
     private const float SwatchPitch = 25.0f;
@@ -128,12 +129,7 @@ internal class OverlayHandler(float telemetryStatsWidth)
                 return (float)(toastRemainingSeconds / 0.35);
             }
 
-            if (toastTotalSeconds - toastRemainingSeconds < 0.15)
-            {
-                return (float)((toastTotalSeconds - toastRemainingSeconds) / 0.15);
-            }
-
-            return 1.0f;
+            return (toastTotalSeconds - toastRemainingSeconds) < 0.15 ? (float)((toastTotalSeconds - toastRemainingSeconds) / 0.15) : 1.0f;
         }
     }
 
@@ -497,11 +493,11 @@ internal class OverlayHandler(float telemetryStatsWidth)
         // Primary dock
         {
             const float DockHeight = DockButtonSize + (DockPadding * 2.0f);
-            float dockWidth = (DockPadding * 2.0f) + (DockTools.Length * DockButtonSize) + (5.0f * DockButtonGap) + (2.0f * GroupDividerWidth);
-            float left = (logicalWidth - dockWidth) * 0.5f;
+            const float DockWidth = (DockPadding * 2.0f) + (DockToolCount * DockButtonSize) + (5.0f * DockButtonGap) + (2.0f * GroupDividerWidth);
+            float left = (logicalWidth - DockWidth) * 0.5f;
             float top = logicalHeight - Margin - DockHeight;
 
-            DockRect = new(left, top, left + dockWidth, top + DockHeight);
+            DockRect = new(left, top, left + DockWidth, top + DockHeight);
 
             float x = DockRect.Left + DockPadding;
             float y = DockRect.Top + DockPadding;
@@ -594,6 +590,7 @@ internal class OverlayHandler(float telemetryStatsWidth)
     {
         const float BarHeight = 40.0f;
         const float PresetWidth = (BrushSettings.SizePresetCount * SizeSlot) + ((BrushSettings.SizePresetCount - 1) * SizeGap);
+        const float SwatchesWidth = (BrushSettings.PaletteCount * SwatchPitch) - (SwatchPitch - SwatchDiameter);
 
         if (!IsStyleBarVisible)
         {
@@ -624,10 +621,13 @@ internal class OverlayHandler(float telemetryStatsWidth)
 
         if (tool is ToolKind.Eraser)
         {
+            const float PartialBarWidth = 10.0f + 64.0f + GroupDividerWidth + PresetWidth + 10.0f;
+            const float StrokeBarWidth = 10.0f + 64.0f + 10.0f;
+
             bool isPartial = workspace.Brush.EraserMode is EraserMode.Partial;
             ShowSizePresets = isPartial;
 
-            float barWidth = isPartial ? 10.0f + 64.0f + GroupDividerWidth + PresetWidth + 10.0f : 10.0f + 64.0f + 10.0f;
+            float barWidth = isPartial ? PartialBarWidth : StrokeBarWidth;
             float left = (logicalWidth - barWidth) * 0.5f;
 
             StyleBarRect = new(left, top, left + barWidth, top + BarHeight);
@@ -646,15 +646,13 @@ internal class OverlayHandler(float telemetryStatsWidth)
             return;
         }
 
-        float swatchesWidth = (BrushSettings.PaletteCount * SwatchPitch) - (SwatchPitch - SwatchDiameter);
-
         if (tool is ToolKind.Select)
         {
             bool showSizes = workspace.Selection.HasResizableSelection(workspace.Document.Strokes);
             bool showFill = workspace.Selection.HasFillableSelection(workspace.Document.Strokes);
             ShowSizePresets = showSizes;
 
-            float barWidth = 12.0f + swatchesWidth + (showSizes ? GroupDividerWidth + PresetWidth : 0.0f) + (showFill ? GroupDividerWidth + SizeSlot : 0.0f) + GroupDividerWidth + 64.0f + 10.0f;
+            float barWidth = 12.0f + SwatchesWidth + (showSizes ? GroupDividerWidth + PresetWidth : 0.0f) + (showFill ? GroupDividerWidth + SizeSlot : 0.0f) + GroupDividerWidth + 64.0f + 10.0f;
             float left = (logicalWidth - barWidth) * 0.5f;
 
             StyleBarRect = new(left, top, left + barWidth, top + BarHeight);
@@ -685,7 +683,7 @@ internal class OverlayHandler(float telemetryStatsWidth)
 
         ShowSizePresets = true;
         bool hasFillToggle = tool is ToolKind.Rectangle or ToolKind.Ellipse;
-        float totalWidth = 12.0f + swatchesWidth + GroupDividerWidth + PresetWidth + (hasFillToggle ? GroupDividerWidth + SizeSlot : 0.0f) + 10.0f;
+        float totalWidth = 12.0f + SwatchesWidth + GroupDividerWidth + PresetWidth + (hasFillToggle ? GroupDividerWidth + SizeSlot : 0.0f) + 10.0f;
         float barLeft = (logicalWidth - totalWidth) * 0.5f;
 
         StyleBarRect = new(barLeft, top, barLeft + totalWidth, top + BarHeight);

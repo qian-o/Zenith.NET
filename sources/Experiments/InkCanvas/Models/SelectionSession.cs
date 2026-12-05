@@ -10,6 +10,7 @@ internal class SelectionSession
     private const float HandleHitRadiusPixels = 9.5f;
 
     private readonly HashSet<int> selectedIndices = [];
+
     private bool isPendingMove;
     private SKPoint dragStartScreen;
     private SKPoint dragStartWorld;
@@ -17,7 +18,6 @@ internal class SelectionSession
     private SKRect transformStartCoreBounds;
     private SKMatrix selectionTransform = SKMatrix.Identity;
     private SKPoint marqueeStartWorld;
-    private SKRect marqueeWorldRect;
 
     public IReadOnlySet<int> SelectedIndices => selectedIndices;
 
@@ -35,7 +35,7 @@ internal class SelectionSession
 
     public bool IsMarqueeActive { get; private set; }
 
-    public SKRect MarqueeWorldRect => marqueeWorldRect;
+    public SKRect MarqueeWorldRect { get; private set; }
 
     public void Clear()
     {
@@ -304,7 +304,7 @@ internal class SelectionSession
 
         IsMarqueeActive = true;
         marqueeStartWorld = worldPoint;
-        marqueeWorldRect = new(worldPoint.X, worldPoint.Y, worldPoint.X, worldPoint.Y);
+        MarqueeWorldRect = new(worldPoint.X, worldPoint.Y, worldPoint.X, worldPoint.Y);
     }
 
     public void UpdatePointer(SKPoint screenPoint, SKPoint worldPoint, bool lockAspect)
@@ -318,7 +318,7 @@ internal class SelectionSession
 
         if (IsMarqueeActive)
         {
-            marqueeWorldRect = new(MathF.Min(marqueeStartWorld.X, worldPoint.X), MathF.Min(marqueeStartWorld.Y, worldPoint.Y), MathF.Max(marqueeStartWorld.X, worldPoint.X), MathF.Max(marqueeStartWorld.Y, worldPoint.Y));
+            MarqueeWorldRect = new(MathF.Min(marqueeStartWorld.X, worldPoint.X), MathF.Min(marqueeStartWorld.Y, worldPoint.Y), MathF.Max(marqueeStartWorld.X, worldPoint.X), MathF.Max(marqueeStartWorld.Y, worldPoint.Y));
         }
     }
 
@@ -343,7 +343,7 @@ internal class SelectionSession
         isPendingMove = false;
         selectionTransform = SKMatrix.Identity;
         IsMarqueeActive = false;
-        marqueeWorldRect = SKRect.Empty;
+        MarqueeWorldRect = SKRect.Empty;
     }
 
     private void UpdateTransform(SKPoint screenPoint, SKPoint worldPoint, bool lockAspect)
@@ -419,9 +419,9 @@ internal class SelectionSession
     {
         IsMarqueeActive = false;
 
-        if (marqueeWorldRect.Width < 1.0f && marqueeWorldRect.Height < 1.0f)
+        if (MarqueeWorldRect.Width < 1.0f && MarqueeWorldRect.Height < 1.0f)
         {
-            marqueeWorldRect = SKRect.Empty;
+            MarqueeWorldRect = SKRect.Empty;
 
             return;
         }
@@ -429,13 +429,13 @@ internal class SelectionSession
         IReadOnlyList<InkStroke> strokes = document.Strokes;
         for (int i = 0; i < strokes.Count; i++)
         {
-            if (strokes[i].IntersectsRect(marqueeWorldRect))
+            if (strokes[i].IntersectsRect(MarqueeWorldRect))
             {
                 selectedIndices.Add(i);
             }
         }
 
-        marqueeWorldRect = SKRect.Empty;
+        MarqueeWorldRect = SKRect.Empty;
     }
 
     private static SelectionHandle HitTestHandle(CanvasViewport viewport, SKPoint screenPoint, SKRect selectionWorldBounds)
@@ -462,12 +462,7 @@ internal class SelectionSession
             return SelectionHandle.BottomRight;
         }
 
-        if (screenRect.Contains(screenPoint.X, screenPoint.Y))
-        {
-            return SelectionHandle.Move;
-        }
-
-        return SelectionHandle.None;
+        return screenRect.Contains(screenPoint.X, screenPoint.Y) ? SelectionHandle.Move : SelectionHandle.None;
     }
 
     private static SKMatrix ComputeScaleMatrix(SelectionHandle handle, SKRect startOuterBounds, SKRect startCoreBounds, SKPoint currentWorld, bool lockAspect)

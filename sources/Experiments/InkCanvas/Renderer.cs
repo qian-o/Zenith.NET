@@ -11,8 +11,8 @@ namespace InkCanvas;
 internal class Renderer : DisposableObject
 {
     private readonly CanvasWorkspace workspace;
-    private readonly CanvasPass canvasPass;
-    private readonly OverlayPass overlayPass;
+    private readonly CanvasPass canvasPass = new();
+    private readonly OverlayPass overlayPass = new();
     private readonly Action<SKCanvas> drawFrame;
 
     private SkiaTexture? texture;
@@ -24,8 +24,6 @@ internal class Renderer : DisposableObject
     {
         this.workspace = workspace;
 
-        canvasPass = new();
-        overlayPass = new();
         drawFrame = DrawFrame;
     }
 
@@ -79,7 +77,7 @@ internal class Renderer : DisposableObject
 
     private void EnsureTexture()
     {
-        if (texture is not null && texture.Desc.Format == App.ColorFormat && texture.Desc.Width == App.PhysicalWidth && texture.Desc.Height == App.PhysicalHeight)
+        if (texture is not null && texture.Desc.Format is App.ColorFormat && texture.Desc.Width == App.PhysicalWidth && texture.Desc.Height == App.PhysicalHeight)
         {
             return;
         }

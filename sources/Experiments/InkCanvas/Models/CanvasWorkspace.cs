@@ -27,6 +27,11 @@ internal class CanvasWorkspace(float viewportWidth, float viewportHeight) : Disp
 
     public void Update(double deltaSeconds)
     {
+        if (Eraser.Flush(Document))
+        {
+            Selection.Clear();
+        }
+
         Viewport.Update(deltaSeconds);
     }
 
@@ -164,14 +169,14 @@ internal class CanvasWorkspace(float viewportWidth, float viewportHeight) : Disp
     {
         CancelActiveInteractions();
 
-        if (Document.Clear())
+        if (!Document.Clear())
         {
-            Selection.Clear();
-
-            return true;
+            return false;
         }
 
-        return false;
+        Selection.Clear();
+
+        return true;
     }
 
     public void DuplicateSelection()
@@ -262,15 +267,15 @@ internal class CanvasWorkspace(float viewportWidth, float viewportHeight) : Disp
 
     public void ContinueErase(SKPoint worldPoint)
     {
-        if (Eraser.Continue(Document, worldPoint, EffectiveEraserWorldRadius, brush.EraserMode))
-        {
-            Selection.Clear();
-        }
+        Eraser.Continue(worldPoint, EffectiveEraserWorldRadius, brush.EraserMode);
     }
 
     public void FinishErase()
     {
-        Eraser.End(Document);
+        if (Eraser.End(Document))
+        {
+            Selection.Clear();
+        }
     }
 
     public void UpdateHover(SKPoint screenPoint, bool isPointerOverUI)

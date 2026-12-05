@@ -554,15 +554,8 @@ internal class OverlayPass : DisposableObject
         }
         else if (showHover)
         {
-            SKColor hoverFill;
-            if (isDanger)
-            {
-                hoverFill = theme.Danger.WithAlpha(isPressed ? (byte)52 : (byte)36);
-            }
-            else
-            {
-                hoverFill = theme.Hover.WithAlpha(isPressed ? (byte)Math.Min(255, theme.Hover.Alpha * 2) : theme.Hover.Alpha);
-            }
+            byte hoverAlpha = isPressed ? (byte)Math.Min(255, theme.Hover.Alpha * 2) : theme.Hover.Alpha;
+            SKColor hoverFill = isDanger ? theme.Danger.WithAlpha(isPressed ? (byte)52 : (byte)36) : theme.Hover.WithAlpha(hoverAlpha);
 
             fillPaint.Color = ModulateAlpha(hoverFill, alphaFactor);
             canvas.DrawRoundRect(buttonRect, cornerRadius, cornerRadius, fillPaint);

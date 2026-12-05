@@ -17,7 +17,6 @@ internal class InputHandler : DisposableObject
     private PointerGesture activeGesture;
     private MouseButton activeButton;
     private StandardCursor appliedCursor = StandardCursor.Default;
-    private SKPoint pointerScreen;
     private SKPoint panLastScreen;
 
     public InputHandler(IInputContext input, CanvasWorkspace workspace, OverlayHandler overlay)
@@ -42,7 +41,7 @@ internal class InputHandler : DisposableObject
         }
     }
 
-    public SKPoint PointerScreen => pointerScreen;
+    public SKPoint PointerScreen { get; private set; }
 
     public bool HasPointer { get; private set; }
 
@@ -52,43 +51,24 @@ internal class InputHandler : DisposableObject
 
     private bool IsShiftHeld => pressedKeys.Contains(Key.ShiftLeft) || pressedKeys.Contains(Key.ShiftRight);
 
-    private bool IsPrimaryModifierHeld
-    {
-        get
-        {
-            bool hasControl = pressedKeys.Contains(Key.ControlLeft) || pressedKeys.Contains(Key.ControlRight);
-
-            if (OperatingSystem.IsMacOS())
-            {
-                return hasControl || pressedKeys.Contains(Key.SuperLeft) || pressedKeys.Contains(Key.SuperRight);
-            }
-
-            return hasControl;
-        }
-    }
+    private bool IsPrimaryModifierHeld => pressedKeys.Contains(Key.ControlLeft) || pressedKeys.Contains(Key.ControlRight) || (OperatingSystem.IsMacOS() && (pressedKeys.Contains(Key.SuperLeft) || pressedKeys.Contains(Key.SuperRight)));
 
     protected override void Destroy()
     {
-        if (keyboard is not null)
-        {
-            keyboard.KeyUp -= OnKeyUp;
-            keyboard.KeyDown -= OnKeyDown;
-        }
+        keyboard?.KeyUp -= OnKeyUp;
+        keyboard?.KeyDown -= OnKeyDown;
 
-        if (mouse is not null)
-        {
-            mouse.Scroll -= OnMouseScroll;
-            mouse.MouseMove -= OnMouseMove;
-            mouse.MouseUp -= OnMouseUp;
-            mouse.MouseDown -= OnMouseDown;
-        }
+        mouse?.Scroll -= OnMouseScroll;
+        mouse?.MouseMove -= OnMouseMove;
+        mouse?.MouseUp -= OnMouseUp;
+        mouse?.MouseDown -= OnMouseDown;
     }
 
     private void OnMouseDown(IMouse sender, MouseButton button)
     {
         Vector2 position = App.ToLogicalPosition(sender.Position);
         SKPoint screen = new(position.X, position.Y);
-        pointerScreen = screen;
+        PointerScreen = screen;
         HasPointer = true;
 
         if (activeGesture is not PointerGesture.None)
@@ -167,7 +147,7 @@ internal class InputHandler : DisposableObject
         position = App.ToLogicalPosition(position);
 
         SKPoint screen = new(position.X, position.Y);
-        pointerScreen = screen;
+        PointerScreen = screen;
         HasPointer = true;
 
         overlay.PointerMove(screen);
@@ -240,7 +220,7 @@ internal class InputHandler : DisposableObject
             return;
         }
 
-        SKPoint pivot = HasPointer ? pointerScreen : new(App.LogicalWidth * 0.5f, App.LogicalHeight * 0.5f);
+        SKPoint pivot = HasPointer ? PointerScreen : new(App.LogicalWidth * 0.5f, App.LogicalHeight * 0.5f);
         if (overlay.IsPointOverUI(pivot))
         {
             return;
@@ -255,7 +235,7 @@ internal class InputHandler : DisposableObject
 
         if (key is Key.Space && HasPointer)
         {
-            SyncCursor(pointerScreen);
+            SyncCursor(PointerScreen);
         }
 
         if (IsPrimaryModifierHeld)
@@ -354,7 +334,7 @@ internal class InputHandler : DisposableObject
 
         if (key is Key.Space && HasPointer)
         {
-            SyncCursor(pointerScreen);
+            SyncCursor(PointerScreen);
         }
     }
 
@@ -432,8 +412,8 @@ internal class InputHandler : DisposableObject
             return;
         }
 
-        workspace.UpdateHover(pointerScreen, overlay.IsPointOverUI(pointerScreen));
-        SyncCursor(pointerScreen);
+        workspace.UpdateHover(PointerScreen, overlay.IsPointOverUI(PointerScreen));
+        SyncCursor(PointerScreen);
     }
 
     private void SyncCursor(SKPoint screenPoint)

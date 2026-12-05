@@ -9,14 +9,14 @@ namespace CornellBox;
 
 internal class Renderer : DisposableObject
 {
-    private readonly SceneResources scene;
-    private readonly SkyPass skyPass;
-    private readonly GBufferPass gBufferPass;
-    private readonly GIProbePass giProbePass;
-    private readonly ShadowPass shadowPass;
-    private readonly ReflectionPass reflectionPass;
-    private readonly LightingPass lightingPass;
-    private readonly OutputPass outputPass;
+    private readonly SceneResources scene = new();
+    private readonly SkyPass skyPass = new();
+    private readonly GBufferPass gBufferPass = new();
+    private readonly GIProbePass giProbePass = new();
+    private readonly ShadowPass shadowPass = new();
+    private readonly ReflectionPass reflectionPass = new();
+    private readonly LightingPass lightingPass = new();
+    private readonly OutputPass outputPass = new();
 
     private UpscalingPass? upscalingPass;
     private double elapsedSeconds;
@@ -29,15 +29,6 @@ internal class Renderer : DisposableObject
 
     public Renderer(bool isFrameGenerationEnabled)
     {
-        scene = new();
-        skyPass = new();
-        gBufferPass = new();
-        giProbePass = new();
-        shadowPass = new();
-        reflectionPass = new();
-        lightingPass = new();
-        outputPass = new();
-
         Resize(isFrameGenerationEnabled);
     }
 

@@ -5,6 +5,7 @@ namespace InkCanvas.Models;
 internal struct BrushSettings
 {
     public const int SizePresetCount = 4;
+    public const int PaletteCount = 8;
     public const float StrokeEraserScreenRadius = 10.0f;
 
     private static readonly SKColor[] InkPalette = [new(248, 250, 252), new(30, 41, 59), new(239, 68, 68), new(245, 158, 11), new(16, 185, 129), new(14, 165, 233), new(59, 130, 246), new(139, 92, 246)];
@@ -25,8 +26,6 @@ internal struct BrushSettings
     public bool IsShapeFilled;
 
     public static ReadOnlySpan<SKColor> Palette => InkPalette;
-
-    public static int PaletteCount => InkPalette.Length;
 
     public readonly float EraserRadius => EraserRadii[Math.Clamp(EraserSizeIndex, 0, SizePresetCount - 1)];
 

@@ -78,12 +78,16 @@ internal readonly struct FrameContext
         Vector2 clipJitter = isUpscalingEnabled ? new(-2.0f * jitterOffset.X * inverseRenderSize.X, 2.0f * jitterOffset.Y * inverseRenderSize.Y) : Vector2.Zero;
         float pixelFootprintScale = 2.0f / (MathF.Abs(projection.M22) * Math.Max(renderHeight, 1u));
 
-        Matrix4x4.Invert(viewProjection, out Matrix4x4 inverseViewProjection);
+        Matrix4x4.Invert(view, out Matrix4x4 inverseView);
+        Matrix4x4.Invert(projection, out Matrix4x4 inverseProjection);
+        Matrix4x4 inverseViewProjection = inverseProjection * inverseView;
         Matrix4x4 inverseJitteredViewProjection = isUpscalingEnabled ? Matrix4x4.CreateTranslation(-clipJitter.X, -clipJitter.Y, 0.0f) * inverseViewProjection : inverseViewProjection;
 
-        Vector3 ray00 = UnprojectFarRay(0.5f * inverseRenderSize.X, 0.5f * inverseRenderSize.Y, inverseJitteredViewProjection, camera.Position);
-        Vector3 ray10 = UnprojectFarRay(1.5f * inverseRenderSize.X, 0.5f * inverseRenderSize.Y, inverseJitteredViewProjection, camera.Position);
-        Vector3 ray01 = UnprojectFarRay(0.5f * inverseRenderSize.X, 1.5f * inverseRenderSize.Y, inverseJitteredViewProjection, camera.Position);
+        Vector2 inverseProjectionScale = new(1.0f / projection.M11, 1.0f / projection.M22);
+        Vector2 topLeftRayScale = new((inverseRenderSize.X - 1.0f - clipJitter.X) * inverseProjectionScale.X, (1.0f - inverseRenderSize.Y - clipJitter.Y) * inverseProjectionScale.Y);
+        Vector3 cameraRayTopLeft = camera.Forward + (camera.Right * topLeftRayScale.X) + (camera.Up * topLeftRayScale.Y);
+        Vector3 cameraRayStepX = camera.Right * (2.0f * inverseRenderSize.X * inverseProjectionScale.X);
+        Vector3 cameraRayStepY = -camera.Up * (2.0f * inverseRenderSize.Y * inverseProjectionScale.Y);
 
         return new()
         {
@@ -97,9 +101,9 @@ internal readonly struct FrameContext
             CameraPosition = camera.Position,
             PreviousCameraPosition = effectivePreviousCameraPosition,
             CameraForward = camera.Forward,
-            CameraRayTopLeft = ray00,
-            CameraRayStepX = ray10 - ray00,
-            CameraRayStepY = ray01 - ray00,
+            CameraRayTopLeft = cameraRayTopLeft,
+            CameraRayStepX = cameraRayStepX,
+            CameraRayStepY = cameraRayStepY,
             JitterOffset = jitterOffset,
             JitterDelta = jitterDelta,
             PreviousJitterUV = previousJitterUV,
@@ -110,12 +114,5 @@ internal readonly struct FrameContext
             Reset = reset,
             ResetLighting = resetLighting
         };
-
-        static Vector3 UnprojectFarRay(float uvX, float uvY, Matrix4x4 inverseMatrix, Vector3 cameraPosition)
-        {
-            Vector4 world = Vector4.Transform(new Vector4((uvX * 2.0f) - 1.0f, 1.0f - (uvY * 2.0f), 1.0f, 1.0f), inverseMatrix);
-
-            return (new Vector3(world.X, world.Y, world.Z) / world.W) - cameraPosition;
-        }
     }
 }
