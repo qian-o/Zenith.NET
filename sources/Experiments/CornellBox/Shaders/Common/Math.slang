@@ -15,6 +15,13 @@ float Luminance(float3 color)
     return dot(color, float3(0.2126, 0.7152, 0.0722));
 }
 
+float Pow5(float x)
+{
+    float x2 = x * x;
+
+    return x2 * x2 * x;
+}
+
 float2 OctEncode(float3 n)
 {
     n /= max(abs(n.x) + abs(n.y) + abs(n.z), 1e-6);

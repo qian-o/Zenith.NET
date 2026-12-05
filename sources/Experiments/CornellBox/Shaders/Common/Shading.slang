@@ -305,7 +305,7 @@ float DistributionGGX(float NdotH, float roughness)
 
 float3 FresnelSchlick(float cosTheta, float3 F0)
 {
-    return F0 + (1.0 - F0) * pow(saturate(1.0 - cosTheta), 5.0);
+    return F0 + (1.0 - F0) * Pow5(saturate(1.0 - cosTheta));
 }
 
 float DielectricFresnelSchlick(float cosTheta, float ior)
@@ -313,7 +313,7 @@ float DielectricFresnelSchlick(float cosTheta, float ior)
     float r0 = (1.0 - ior) / (1.0 + ior);
     r0 = r0 * r0;
 
-    return r0 + (1.0 - r0) * pow(saturate(1.0 - cosTheta), 5.0);
+    return r0 + (1.0 - r0) * Pow5(saturate(1.0 - cosTheta));
 }
 
 float3 ComputeDielectricF0(float ior)
@@ -483,7 +483,7 @@ float3 EvaluateDirectLightBrdf(float3 L, float NdotL, float NdotV, float3 normal
     {
         float Dc = DistributionGGX(NdotH, clearcoatRoughness);
         float Visc = VisibilitySmithGGX(NdotV, NdotL, clearcoatRoughness);
-        Fc = (0.04 + 0.96 * pow(saturate(1.0 - HdotV), 5.0)) * clearcoat;
+        Fc = (0.04 + 0.96 * Pow5(saturate(1.0 - HdotV))) * clearcoat;
         coatSpec = float3(Dc * Visc * Fc);
     }
 
@@ -773,10 +773,20 @@ float3 EvaluateCrystalPedestalCaustic(float2 worldXZ, float2 centerXZ, float inn
     float t = saturate((dist - innerR) / max(outerR - innerR, 1.0));
     float radialEnv = smoothstep(0.0, 0.16, t) * pow(1.0 - t, 1.85);
     float phi = atan2(delta.y, delta.x);
-    float petals = symmetry == 6u ? (0.60 * pow(0.5 + 0.5 * cos(6.0 * phi + twist), 2.6) +
-                                     0.40 * pow(0.5 + 0.5 * cos(5.0 * phi - twist * 0.6), 3.0))
-                                  : pow(0.5 + 0.5 * cos(float(symmetry) * phi + twist), 3.0);
-    float ring = exp(-pow((t - 0.24) / 0.14, 2.0));
+    float petals;
+    if (symmetry == 6u)
+    {
+        float p5 = 0.5 + 0.5 * cos(5.0 * phi - twist * 0.6);
+        petals = 0.60 * pow(0.5 + 0.5 * cos(6.0 * phi + twist), 2.6) + 0.40 * (p5 * p5 * p5);
+    }
+    else
+    {
+        float p = 0.5 + 0.5 * cos(float(symmetry) * phi + twist);
+        petals = p * p * p;
+    }
+
+    float ringDelta = (t - 0.24) * (1.0 / 0.14);
+    float ring = exp(-ringDelta * ringDelta);
 
     return tint * (radialEnv * (0.28 + 0.72 * petals + 0.45 * ring) * gain);
 }
@@ -1001,7 +1011,7 @@ float3 ShadeSecondaryHit(GeometryHit hit, float3 rayDir, float hitDistance, Scen
     float coatSpec =
         clearcoat > 0.0 ? EvaluateEnvBrdf(float3(0.04), clearcoatRoughness, 0.0, NdotV).r * clearcoat : 0.0;
     float3 kd = saturate(1.0 - envSpec) * (1.0 - metallic) * (1.0 - coatSpec);
-    float Fc = clearcoat > 0.0 ? (0.04 + 0.96 * pow(1.0 - NdotV, 5.0)) * clearcoat : 0.0;
+    float Fc = clearcoat > 0.0 ? (0.04 + 0.96 * Pow5(1.0 - NdotV)) * clearcoat : 0.0;
     bool hasDiffuse = any(kd * surfaceAlbedo > 1e-4);
 
     float3 ceilingDirect = 0.0;

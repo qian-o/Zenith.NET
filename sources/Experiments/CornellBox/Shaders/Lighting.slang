@@ -285,8 +285,9 @@ float3 ShadeOpaqueSurface(uint materialId, float3 position, float3 shadingNormal
     float3 indirectDiffuse = hasDiffuse ? kd * surfaceAlbedo * outDdgiIrradiance * multiBounceAo : 0.0;
     float3 emission =
         EvaluateMaterialEmission(materialId, material, lighting.Environment, position, pixelFootprint, viewDir);
-    float3 caustics = EvaluateGlassCaustics(lighting.Environment, position, shadingNormal, sunVis, areaVis, nightVis,
-                                            kd * surfaceAlbedo);
+    float3 caustics = hasDiffuse ? EvaluateGlassCaustics(lighting.Environment, position, shadingNormal, sunVis, areaVis,
+                                                         nightVis, kd * surfaceAlbedo)
+                                 : 0.0;
     float3 subsurface =
         isPrimaryWater ? (1.0 - F) * EvaluateWaterSubsurface(lighting.Environment, position, shadingNormal, viewDir,
                                                              sunVis, waterSunVis, ao, nightVis, outDdgiIrradiance)
@@ -403,7 +404,9 @@ void LightingCS(uint3 dispatchThreadId: SV_DispatchThreadID)
     }
 
     float specOccBase = isWater ? lerp(1.0, ao, 0.25) : ComputeSpecularOcclusion(NdotV, ao, effectiveRoughness);
-    float specOccCoat = isWater ? lerp(1.0, ao, 0.25) : ComputeSpecularOcclusion(NdotV, ao, clearcoatRoughness);
+    float specOccCoat = envCoatSpec > 0.0
+                            ? (isWater ? lerp(1.0, ao, 0.25) : ComputeSpecularOcclusion(NdotV, ao, clearcoatRoughness))
+                            : 0.0;
     float3 specularRadiance = baseEnv * (envBaseSpec * (1.0 - envCoatSpec) * specOccBase) +
                               coatEnv * (envCoatSpec * specOccCoat) + analyticAreaSpec;
 

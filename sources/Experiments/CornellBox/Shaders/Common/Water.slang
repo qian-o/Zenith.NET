@@ -17,12 +17,13 @@ float2 GetOuterPoolPierCenter(float x)
 
 void GetPoolBasinBounds(float2 xz, out float2 minXZ, out float2 maxXZ)
 {
-    if (abs(xz.x) < 200.0)
+    float ax = abs(xz.x);
+    if (ax < 200.0)
     {
         minXZ = float2(-138.0, -612.0);
         maxXZ = float2(138.0, -336.0);
     }
-    else if (abs(xz.x) > 780.0)
+    else if (ax > 780.0)
     {
         float cx = xz.x >= 0.0 ? 965.0 : -965.0;
         if (xz.y < -116.0)
@@ -36,7 +37,7 @@ void GetPoolBasinBounds(float2 xz, out float2 minXZ, out float2 maxXZ)
             maxXZ = float2(cx + 44.0, 698.0);
         }
     }
-    else if (abs(xz.x) > 475.0)
+    else if (ax > 475.0)
     {
         float cx = xz.x >= 0.0 ? 548.0 : -548.0;
         minXZ = float2(cx - 56.0, -842.0);
@@ -210,8 +211,8 @@ float ComputePoolShoreCalm(float2 xz)
     return smoothstep(0.0, 14.0, max(wallDist, 0.0));
 }
 
-void SampleWaterWaveField(float2 xz, float elapsedSeconds, float pixelFootprint, bool computeHessian, out float2 grad,
-                          out float3 hessian, out float unresolvedVar)
+void SampleWaterWaveField(float2 xz, float elapsedSeconds, float pixelFootprint, float shoreCalm, bool computeHessian,
+                          out float2 grad, out float3 hessian, out float unresolvedVar)
 {
     static const float2 WaveDirs[6] = { float2(0.9820, 0.1889),  float2(-0.1881, 0.9821), float2(0.7584, 0.6518),
                                         float2(-0.6588, 0.7523), float2(0.3248, 0.9458),  float2(-0.9456, 0.3253) };
@@ -221,18 +222,18 @@ void SampleWaterWaveField(float2 xz, float elapsedSeconds, float pixelFootprint,
     static const float WaveSpeed[6] = { 1.50, -1.78, 2.10, -2.46, 2.86, -3.32 };
     static const float SolarBlur[6] = { 1.00, 0.92, 0.80, 0.65, 0.48, 0.30 };
 
-    float wScale = 0.0095;
-    float wAmp = 24.0;
+    const float WarpScale = 0.0095;
+    const float WarpAmp = 24.0;
+    const float WarpGain = WarpScale * WarpAmp;
     float2 wFlow = float2(elapsedSeconds * 0.045, -elapsedSeconds * 0.036);
-    float3 wX = QuinticNoiseValAndGrad2D(xz * wScale + wFlow);
-    float3 wZ = QuinticNoiseValAndGrad2D(xz * wScale + float2(19.3, -11.7) - wFlow.yx);
-    float2 p = xz + (float2(wX.x, wZ.x) - 0.5) * wAmp;
+    float3 wX = QuinticNoiseValAndGrad2D(xz * WarpScale + wFlow);
+    float3 wZ = QuinticNoiseValAndGrad2D(xz * WarpScale + float2(19.3, -11.7) - wFlow.yx);
+    float2 p = xz + (float2(wX.x, wZ.x) - 0.5) * WarpAmp;
 
-    float wGain = wScale * wAmp;
-    float jxx = 1.0 + wX.y * wGain;
-    float jxz = wX.z * wGain;
-    float jzx = wZ.y * wGain;
-    float jzz = 1.0 + wZ.z * wGain;
+    float jxx = 1.0 + wX.y * WarpGain;
+    float jxz = wX.z * WarpGain;
+    float jzx = wZ.y * WarpGain;
+    float jzz = 1.0 + wZ.z * WarpGain;
 
     grad = 0.0;
     hessian = 0.0;
@@ -271,7 +272,7 @@ void SampleWaterWaveField(float2 xz, float elapsedSeconds, float pixelFootprint,
         prevGradPhi = gPhi;
     }
 
-    float openWaveCalm = lerp(0.28, 1.0, ComputePoolShoreCalm(xz));
+    float openWaveCalm = lerp(0.28, 1.0, shoreCalm);
     grad *= openWaveCalm;
     hessian *= openWaveCalm;
     unresolvedVar *= openWaveCalm * openWaveCalm;
@@ -328,12 +329,13 @@ float3 EvaluateWaterNormal(float3 worldPos, float3 worldNormal, float elapsedSec
                            inout float roughness)
 {
     float2 xz = worldPos.xz;
+    float shoreCalm = ComputePoolShoreCalm(xz);
     float2 grad;
     float3 unusedHessian;
     float unresolvedVar;
-    SampleWaterWaveField(xz, elapsedSeconds, pixelFootprint, false, grad, unusedHessian, unresolvedVar);
+    SampleWaterWaveField(xz, elapsedSeconds, pixelFootprint, shoreCalm, false, grad, unusedHessian, unresolvedVar);
 
-    float capCalm = lerp(0.55, 1.0, ComputePoolShoreCalm(xz));
+    float capCalm = lerp(0.55, 1.0, shoreCalm);
     float capFadeA = saturate(1.0 - pixelFootprint * 0.075) * capCalm;
     if (capFadeA > 0.01)
     {
@@ -362,7 +364,8 @@ float3 EvaluateUnderwaterCaustics(float2 surfaceXZ, float depthBelow, float elap
     float2 unusedGrad;
     float3 hessian;
     float unusedVar;
-    SampleWaterWaveField(surfaceXZ, elapsedSeconds, 0.0, true, unusedGrad, hessian, unusedVar);
+    SampleWaterWaveField(surfaceXZ, elapsedSeconds, 0.0, ComputePoolShoreCalm(surfaceXZ), true, unusedGrad, hessian,
+                         unusedVar);
 
     float3 alpha = min(depthBelow * float3(1.50, 1.63, 1.78), float3(54.0));
     float3 det = max((1.0 + alpha * hessian.x) * (1.0 + alpha * hessian.y) - (alpha * hessian.z) * (alpha * hessian.z),
@@ -551,7 +554,8 @@ float3 EvaluatePoolBasinShading(SceneEnvironment env, float3 cavityPos, float3 c
     float3 transmittance = exp(-WaterAbsorption * waterPath);
     float scatterAmount = 1.0 - exp(-waterPath * 0.017);
     float sconceScatter = saturate((sconceRaw.r + sconceRaw.g) * (0.18 + 0.95 * env.NightLightIntensity));
-    float forwardPhase = 1.0 + pow(saturate(dot(refrDir, -sunUnder)), 3.0) * 0.85 * sunVis;
+    float phaseCos = saturate(dot(refrDir, -sunUnder));
+    float forwardPhase = 1.0 + (phaseCos * phaseCos * phaseCos) * (0.85 * sunVis);
     float scatterDrive =
         saturate(env.KeyLightIrradiance.y * 0.048 * (0.30 + 0.70 * sunVis) * forwardPhase + sconceScatter * 0.28);
 
