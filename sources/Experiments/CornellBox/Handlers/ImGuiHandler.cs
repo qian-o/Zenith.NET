@@ -6,7 +6,7 @@ using Zenith.NET.Extensions.ImGui;
 
 namespace CornellBox.Handlers;
 
-internal class ImGuiHandler : DisposableObject, IImGuiPlatform
+internal unsafe class ImGuiHandler : DisposableObject, IImGuiPlatform
 {
     private readonly IMouse mouse;
     private readonly IKeyboard keyboard;
@@ -36,6 +36,25 @@ internal class ImGuiHandler : DisposableObject, IImGuiPlatform
 
     public void Initialize(ImGuiIOPtr io)
     {
+        string fontPath;
+
+        if (OperatingSystem.IsWindows())
+        {
+            fontPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Fonts), "segoeui.ttf");
+        }
+        else if (OperatingSystem.IsMacOS())
+        {
+            fontPath = "/System/Library/Fonts/SFNS.ttf";
+        }
+        else
+        {
+            fontPath = "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf";
+        }
+
+        if (File.Exists(fontPath))
+        {
+            io.Fonts.AddFontFromFileTTF(fontPath, 15.0f);
+        }
     }
 
     public void SetCursor(ImGuiMouseCursor cursor)

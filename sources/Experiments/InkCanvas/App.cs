@@ -14,7 +14,7 @@ using Zenith.NET.Vulkan;
 
 namespace InkCanvas;
 
-internal static class App
+internal static unsafe class App
 {
     public const PixelFormat ColorFormat = PixelFormat.B8G8R8A8UNorm;
 
@@ -97,7 +97,7 @@ internal static class App
 
     public static uint LogicalHeight => (uint)MathF.Round(PhysicalHeight / DpiScale.Y);
 
-    public static unsafe Vector2 DpiScale
+    public static Vector2 DpiScale
     {
         get
         {
