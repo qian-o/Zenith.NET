@@ -129,7 +129,12 @@ internal class OverlayHandler(float telemetryStatsWidth)
                 return (float)(toastRemainingSeconds / 0.35);
             }
 
-            return (toastTotalSeconds - toastRemainingSeconds) < 0.15 ? (float)((toastTotalSeconds - toastRemainingSeconds) / 0.15) : 1.0f;
+            if (toastTotalSeconds - toastRemainingSeconds < 0.15)
+            {
+                return (float)((toastTotalSeconds - toastRemainingSeconds) / 0.15);
+            }
+
+            return 1.0f;
         }
     }
 

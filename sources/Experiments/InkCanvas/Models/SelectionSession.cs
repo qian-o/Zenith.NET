@@ -462,7 +462,12 @@ internal class SelectionSession
             return SelectionHandle.BottomRight;
         }
 
-        return screenRect.Contains(screenPoint.X, screenPoint.Y) ? SelectionHandle.Move : SelectionHandle.None;
+        if (screenRect.Contains(screenPoint.X, screenPoint.Y))
+        {
+            return SelectionHandle.Move;
+        }
+
+        return SelectionHandle.None;
     }
 
     private static SKMatrix ComputeScaleMatrix(SelectionHandle handle, SKRect startOuterBounds, SKRect startCoreBounds, SKPoint currentWorld, bool lockAspect)

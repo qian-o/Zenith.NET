@@ -169,14 +169,14 @@ internal class CanvasWorkspace(float viewportWidth, float viewportHeight) : Disp
     {
         CancelActiveInteractions();
 
-        if (!Document.Clear())
+        if (Document.Clear())
         {
-            return false;
+            Selection.Clear();
+
+            return true;
         }
 
-        Selection.Clear();
-
-        return true;
+        return false;
     }
 
     public void DuplicateSelection()

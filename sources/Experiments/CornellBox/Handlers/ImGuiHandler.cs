@@ -36,7 +36,20 @@ internal unsafe class ImGuiHandler : DisposableObject, IImGuiPlatform
 
     public void Initialize(ImGuiIOPtr io)
     {
-        string fontPath = OperatingSystem.IsWindows() ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Fonts), "segoeui.ttf") : OperatingSystem.IsMacOS() ? "/System/Library/Fonts/SFNS.ttf" : "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf";
+        string fontPath;
+
+        if (OperatingSystem.IsWindows())
+        {
+            fontPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Fonts), "segoeui.ttf");
+        }
+        else if (OperatingSystem.IsMacOS())
+        {
+            fontPath = "/System/Library/Fonts/SFNS.ttf";
+        }
+        else
+        {
+            fontPath = "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf";
+        }
 
         if (File.Exists(fontPath))
         {

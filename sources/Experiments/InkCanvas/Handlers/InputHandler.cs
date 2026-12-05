@@ -51,7 +51,20 @@ internal class InputHandler : DisposableObject
 
     private bool IsShiftHeld => pressedKeys.Contains(Key.ShiftLeft) || pressedKeys.Contains(Key.ShiftRight);
 
-    private bool IsPrimaryModifierHeld => pressedKeys.Contains(Key.ControlLeft) || pressedKeys.Contains(Key.ControlRight) || (OperatingSystem.IsMacOS() && (pressedKeys.Contains(Key.SuperLeft) || pressedKeys.Contains(Key.SuperRight)));
+    private bool IsPrimaryModifierHeld
+    {
+        get
+        {
+            bool hasControl = pressedKeys.Contains(Key.ControlLeft) || pressedKeys.Contains(Key.ControlRight);
+
+            if (OperatingSystem.IsMacOS())
+            {
+                return hasControl || pressedKeys.Contains(Key.SuperLeft) || pressedKeys.Contains(Key.SuperRight);
+            }
+
+            return hasControl;
+        }
+    }
 
     protected override void Destroy()
     {

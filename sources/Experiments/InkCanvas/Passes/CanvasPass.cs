@@ -64,7 +64,16 @@ internal class CanvasPass : DisposableObject
         SKRect visibleWorldBounds = workspace.Viewport.GetVisibleWorldBounds();
 
         bool hasPreview = workspace.StrokeBuilder.IsActive;
-        (SKPath? previewPath, float previewWidth, bool previewFilled, bool previewHighlighter, bool previewArrow) = hasPreview ? workspace.StrokeBuilder.GetPreviewData() : default;
+        SKPath? previewPath = null;
+        float previewWidth = 0.0f;
+        bool previewFilled = false;
+        bool previewHighlighter = false;
+        bool previewArrow = false;
+
+        if (hasPreview)
+        {
+            (previewPath, previewWidth, previewFilled, previewHighlighter, previewArrow) = workspace.StrokeBuilder.GetPreviewData();
+        }
 
         canvas.Save();
         canvas.Translate(workspace.Viewport.Pan.X, workspace.Viewport.Pan.Y);

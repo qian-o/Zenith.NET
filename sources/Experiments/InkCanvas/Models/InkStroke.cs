@@ -63,11 +63,7 @@ internal class InkStroke : DisposableObject
 
     private PathIndex PrimaryIndex => field ??= PathIndex.Build(IsArrow ? GetOutlinePath() : Path);
 
-    private PathIndex AuxIndex => field ??= AuxPath?.IsEmpty is false ? PathIndex.Build(AuxPath) : PathIndex.Empty;
-
-    private SKPath? PrimaryFillPath => IsArrow ? GetOutlinePath() : StrokeWidth <= 0.0f || (CanFill && IsFilled) ? Path : null;
-
-    private SKPath? InteriorPath => StrokeWidth > 0.0f ? CanFill && IsFilled ? Path : null : AuxPath;
+    private PathIndex AuxIndex => field ??= AuxPath is not null ? PathIndex.Build(AuxPath) : PathIndex.Empty;
 
     public void AddReference()
     {
@@ -115,12 +111,17 @@ internal class InkStroke : DisposableObject
             return false;
         }
 
-        if (PrimaryIndex.IntersectsCircle(worldPoint, IndexHalfWidth + tolerance) || (PrimaryFillPath?.Contains(worldPoint.X, worldPoint.Y) is true))
+        if (PrimaryIndex.IntersectsCircle(worldPoint, IndexHalfWidth + tolerance) || (GetPrimaryFillPath()?.Contains(worldPoint.X, worldPoint.Y) is true))
         {
             return true;
         }
 
-        return AuxPath?.IsEmpty is false && (AuxPath.Contains(worldPoint.X, worldPoint.Y) || AuxIndex.IntersectsCircle(worldPoint, tolerance));
+        if (AuxPath?.IsEmpty is false && (AuxPath.Contains(worldPoint.X, worldPoint.Y) || AuxIndex.IntersectsCircle(worldPoint, tolerance)))
+        {
+            return true;
+        }
+
+        return false;
     }
 
     public bool IntersectsRect(SKRect worldRect)
@@ -152,12 +153,17 @@ internal class InkStroke : DisposableObject
         }
 
         SKPoint probe = sweepPoints[0];
-        if (PrimaryIndex.IntersectsSweep(sweepPoints, sweepBounds, IndexHalfWidth + radius) || (PrimaryFillPath?.Contains(probe.X, probe.Y) is true))
+        if (PrimaryIndex.IntersectsSweep(sweepPoints, sweepBounds, IndexHalfWidth + radius) || (GetPrimaryFillPath()?.Contains(probe.X, probe.Y) is true))
         {
             return true;
         }
 
-        return AuxPath?.IsEmpty is false && (AuxPath.Contains(probe.X, probe.Y) || AuxIndex.IntersectsSweep(sweepPoints, sweepBounds, radius));
+        if (AuxPath?.IsEmpty is false && (AuxPath.Contains(probe.X, probe.Y) || AuxIndex.IntersectsSweep(sweepPoints, sweepBounds, radius)))
+        {
+            return true;
+        }
+
+        return false;
     }
 
     public InkStroke CreateTranslated(SKPoint delta)
@@ -211,7 +217,7 @@ internal class InkStroke : DisposableObject
     public bool TryErase(SKPath eraser, SKRect eraserBounds, List<InkStroke> remainingStrokes)
     {
         SKPath outline = GetOutlinePath();
-        SKPath? interior = InteriorPath;
+        SKPath? interior = GetInteriorPath();
 
         bool pathChanged = TryCarvePath(outline, eraser, eraserBounds, out SKPath? carvedPath);
         SKPath? carvedInterior = null;
@@ -225,14 +231,28 @@ internal class InkStroke : DisposableObject
             return false;
         }
 
-        if (carvedInterior?.IsEmpty is true)
-        {
-            carvedInterior.Dispose();
-            carvedInterior = null;
-        }
-
         SKPath finalPath = pathChanged ? carvedPath ?? new() : new(outline);
-        SKPath? finalInterior = interior is null ? null : interiorChanged ? carvedInterior : new(interior);
+        SKPath? finalInterior;
+        if (interior is null)
+        {
+            finalInterior = null;
+        }
+        else if (interiorChanged)
+        {
+            if (carvedInterior?.IsEmpty is false)
+            {
+                finalInterior = carvedInterior;
+            }
+            else
+            {
+                carvedInterior?.Dispose();
+                finalInterior = null;
+            }
+        }
+        else
+        {
+            finalInterior = new(interior);
+        }
 
         if (finalPath.IsEmpty && (finalInterior?.IsEmpty is not false))
         {
@@ -321,6 +341,31 @@ internal class InkStroke : DisposableObject
         }
 
         return cachedOutline;
+    }
+
+    private SKPath? GetPrimaryFillPath()
+    {
+        if (IsArrow)
+        {
+            return GetOutlinePath();
+        }
+
+        if (StrokeWidth <= 0.0f || (CanFill && IsFilled))
+        {
+            return Path;
+        }
+
+        return null;
+    }
+
+    private SKPath? GetInteriorPath()
+    {
+        if (StrokeWidth > 0.0f)
+        {
+            return CanFill && IsFilled ? Path : null;
+        }
+
+        return AuxPath;
     }
 
     public static bool TryComputeArrowGeometry(SKPoint start,
