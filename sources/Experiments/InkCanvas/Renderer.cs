@@ -77,7 +77,7 @@ internal class Renderer : DisposableObject
 
     private void EnsureTexture()
     {
-        if (texture is not null && texture.Desc.Format is App.ColorFormat && texture.Desc.Width == App.PhysicalWidth && texture.Desc.Height == App.PhysicalHeight)
+        if (texture?.Desc.Format is App.ColorFormat && texture.Desc.Width == App.PhysicalWidth && texture.Desc.Height == App.PhysicalHeight)
         {
             return;
         }
