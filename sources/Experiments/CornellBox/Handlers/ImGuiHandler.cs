@@ -55,6 +55,8 @@ internal unsafe class ImGuiHandler : DisposableObject, IImGuiPlatform
         {
             io.Fonts.AddFontFromFileTTF(fontPath, 15.0f);
         }
+
+        io.IniFilename = null;
     }
 
     public void SetCursor(ImGuiMouseCursor cursor)
