@@ -30,8 +30,8 @@ exports.dictionary = function (model) {
 
 exports.source = function (model) {
     const code = setting(model, '_lang');
-    const source = model.__global._shared[`~/locales/${code}/strings.yml`];
-    if (!source) throw new Error(`Missing source dictionary: locales/${code}/strings.yml`);
+    const source = model.__global._shared[`~/locales/${code}.yml`];
+    if (!source) throw new Error(`Missing source dictionary: locales/${code}.yml`);
     return exports.dictionary(source);
 };
 
@@ -41,7 +41,7 @@ exports.get = function (dictionary, key) {
 };
 
 exports.validate = function (model) {
-    const code = model._key.split('/').at(-2);
+    const code = model._key.split('/').at(-1).replace(/\.yml$/i, '');
     const languages = setting(model, '_languages');
     if (!languages.some(language => language.code === code)) throw new Error(`Unregistered dictionary language: ${code}`);
     const source = exports.source(model);

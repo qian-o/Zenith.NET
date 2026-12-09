@@ -158,7 +158,7 @@ export async function initializeI18n() {
             strings = cached;
         } else {
             try {
-                const response = await fetch(new URL(`locales/${edition.code}/strings.json`, siteRoot), { signal: AbortSignal.timeout(8000) });
+                const response = await fetch(new URL(`locales/${edition.code}.json`, siteRoot), { signal: AbortSignal.timeout(8000) });
                 if (!response.ok) throw new Error('Language resources unavailable');
                 const dictionary = await response.json();
                 if (!dictionary || Array.isArray(dictionary) || typeof dictionary !== 'object') throw new Error('Invalid dictionary');
