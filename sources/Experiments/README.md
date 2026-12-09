@@ -1,14 +1,12 @@
 ﻿# Experiments
 
-While [ZenithTutorials](https://github.com/qian-o/ZenithTutorials) introduces RHI features one concept at a time, **Experiments** puts multi-pass rendering, offline Slang shader archives, and extension interop together into complete desktop applications.
-
-Both apps automatically select **DirectX 12** on Windows, **Metal 4** on macOS, and **Vulkan 1.4** on Linux.
+Standalone desktop applications built on Zenith.NET, exercising multi-pass rendering, offline Slang shader archives, and extension interop across **DirectX 12** (Windows), **Metal 4** (macOS), and **Vulkan 1.4** (Linux).
 
 ---
 
-## [`CornellBox`](CornellBox) — Hybrid Raster & Inline `RayQuery` Sandbox
+## [`CornellBox`](CornellBox)
 
-An interactive lighting and upscaling testbed combining G-Buffer rasterization with inline `RayQuery` global illumination, shadows, and reflections, driven by a live Dear ImGui inspector and presented through `FrameGenerationSwapChain`.
+Interactive Cornell Box renderer combining G-Buffer rasterization with inline `RayQuery` global illumination, shadows, and reflections, paired with a Dear ImGui inspector and `FrameGenerationSwapChain`.
 
 ```mermaid
 flowchart LR
@@ -24,8 +22,8 @@ flowchart LR
     Up --> Out["OutputPass + ImGui + FrameGen"]
 ```
 
-- **Packages exercised** — `Zenith.NET.Extensions.ImGui` · `Zenith.NET.Extensions.Upscaling` *(requires a ray-tracing-capable GPU)*.
-- **Controls** — Hold **Right Mouse** to look around · `W` `A` `S` `D` `Q` `E` to fly (`Shift` to boost) · Use the ImGui panel to switch atmosphere presets, upscaling quality, and frame generation.
+- **Extensions** — `Zenith.NET.Extensions.ImGui` · `Zenith.NET.Extensions.Upscaling` (requires a ray-tracing-capable GPU).
+- **Controls** — Hold **Right Mouse** to look · `W` `A` `S` `D` `Q` `E` to move (`Shift` to accelerate) · ImGui panel for atmosphere presets, upscaling quality, and frame generation.
 
 ```sh
 dotnet run --project sources/Experiments/CornellBox -c Release
@@ -33,9 +31,9 @@ dotnet run --project sources/Experiments/CornellBox -c Release
 
 ---
 
-## [`InkCanvas`](InkCanvas) — GPU-Accelerated 2D Vector Studio
+## [`InkCanvas`](InkCanvas)
 
-A responsive vector sketching workspace built on `Zenith.NET.Extensions.Skia`. Draws stabilized freehand strokes, geometric shapes, selection handles, and live telemetry onto a multisampled `SkiaTexture`, then transitions and copies into the native `SwapChain`.
+GPU-accelerated 2D vector drawing application built on `Zenith.NET.Extensions.Skia`. Renders stabilized strokes, geometric shapes, selection handles, and frame telemetry onto a multisampled `SkiaTexture`, then transitions and copies into the native `SwapChain`.
 
 ```mermaid
 flowchart LR
@@ -44,8 +42,8 @@ flowchart LR
     Copy --> Drawable["SwapChain.Drawable -> Present()"]
 ```
 
-- **Packages exercised** — `Zenith.NET.Extensions.Skia` *(demonstrates `SkiaTexture.RequiredLayout` interop across DX12, Metal 4, and Vulkan 1.4)*.
-- **Controls** — **Left Mouse** draw / transform selection · **Right / Middle Mouse** or `Space` + drag to pan · **Scroll** or `Ctrl`/`⌘` + `+` `-` `0` to zoom · `Ctrl`/`⌘` + `Z` `Y` undo/redo · `Ctrl`/`⌘` + `D` duplicate · `Ctrl`/`⌘` + `S` export PNG.
+- **Extensions** — `Zenith.NET.Extensions.Skia`.
+- **Controls** — **Left Mouse** draw or transform selection · **Right / Middle Mouse** or `Space` + drag to pan · **Scroll** or `Ctrl`/`⌘` + `+` `-` `0` to zoom · `Ctrl`/`⌘` + `Z` `Y` undo/redo · `Ctrl`/`⌘` + `D` duplicate · `Ctrl`/`⌘` + `S` export PNG.
 
 ```sh
 dotnet run --project sources/Experiments/InkCanvas -c Release
@@ -55,7 +53,7 @@ dotnet run --project sources/Experiments/InkCanvas -c Release
 
 ## Offline Shader Compilation
 
-`CornellBox` ships precompiled Slang bytecode in `Shaders/shaders.blob` alongside generated C# loaders (`Passes/*.g.cs`) defined by [`CornellBox/Shaders/shaders.json`](CornellBox/Shaders/shaders.json). After editing any `.slang` shader, recompile from the repository root via [`CompileShaders.cs`](../../CompileShaders.cs):
+`CornellBox` embeds precompiled Slang bytecode in `Shaders/shaders.blob` with generated C# loaders (`Passes/*.g.cs`) configured by [`CornellBox/Shaders/shaders.json`](CornellBox/Shaders/shaders.json). After editing `.slang` files, recompile from the repository root via [`CompileShaders.cs`](../../CompileShaders.cs):
 
 ```sh
 dotnet run CompileShaders.cs -- CornellBox

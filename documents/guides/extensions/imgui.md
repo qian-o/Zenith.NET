@@ -28,7 +28,6 @@ using Hexa.NET.ImGui;
 using Zenith.NET;
 using Zenith.NET.Extensions.ImGui;
 
-// Initialize once per GraphicsContext with the render-target attachment format.
 context.InitializeImGui(platform, new()
 {
     ColorFormats = [PixelFormat.B8G8R8A8UNorm],
@@ -49,7 +48,6 @@ context.InitializeImGui(platform, new()
 </p>
 
 ```csharp
-// During Update, build ImGui widgets.
 context.BeginImGuiFrame(deltaSeconds, logicalWidth, logicalHeight, dpiScale);
 
 if (ImGui.Begin("Inspector"))
@@ -57,9 +55,9 @@ if (ImGui.Begin("Inspector"))
     ImGui.Text($"GPU: {context.Capabilities.DeviceName}");
     ImGui.SliderFloat("Exposure", ref exposure, 0.1f, 4.0f);
 }
+
 ImGui.End();
 
-// During Render, submit ImGui outside any active render pass with drawable in ColorAttachment layout.
 context.EndImGuiFrame(commandBuffer, ColorAttachment.Load(drawable));
 ```
 
@@ -85,7 +83,6 @@ context.EndImGuiFrame(commandBuffer, ColorAttachment.Load(drawable));
 </p>
 
 ```csharp
-// Ensure previewTexture is in TextureLayout.Sampled before EndImGuiFrame runs.
 ImGui.Image(previewTexture.ImGuiBinding, new(256.0f, 256.0f));
 ```
 

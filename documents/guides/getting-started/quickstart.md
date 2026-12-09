@@ -30,7 +30,6 @@ dotnet add package Zenith.NET.Vulkan
 ```
 
 ```xml
-<!-- Quickstart.csproj -->
 <PropertyGroup>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 </PropertyGroup>
@@ -46,7 +45,6 @@ dotnet add package Zenith.NET.Vulkan
 </p>
 
 ```csharp
-// Program.cs
 using System.Numerics;
 using System.Runtime.InteropServices;
 using Silk.NET.Windowing;
@@ -60,12 +58,14 @@ const string ShaderSource = """
     struct VSInput
     {
         float3 Position : POSITION0;
+
         float4 Color : COLOR0;
     };
 
     struct FSInput
     {
         float4 Position : SV_POSITION;
+
         float4 Color : COLOR0;
     };
 
@@ -75,6 +75,7 @@ const string ShaderSource = """
         FSInput output;
         output.Position = float4(input.Position, 1.0);
         output.Color = input.Color;
+
         return output;
     }
 
@@ -159,13 +160,25 @@ unsafe
 
     fixed (Vertex* pointer = vertices)
     {
-        vertexBuffer.Upload(0, new() { Pointer = (nint)pointer, SizeInBytes = sizeInBytes });
+        vertexBuffer.Upload(0, new()
+        {
+            Pointer = (nint)pointer,
+            SizeInBytes = sizeInBytes
+        });
     }
 }
 
 InputLayout inputLayout = new();
-inputLayout.Add(new() { Format = ElementFormat.Float3, Semantic = ElementSemantic.Position });
-inputLayout.Add(new() { Format = ElementFormat.Float4, Semantic = ElementSemantic.Color });
+inputLayout.Add(new()
+{
+    Format = ElementFormat.Float3,
+    Semantic = ElementSemantic.Position
+});
+inputLayout.Add(new()
+{
+    Format = ElementFormat.Float4,
+    Semantic = ElementSemantic.Color
+});
 
 Shader vertexShader = context.CreateShader(ZenithCompiler.CompileFromSource(context.GraphicsApi, ShaderSource, "MainVS"));
 Shader fragmentShader = context.CreateShader(ZenithCompiler.CompileFromSource(context.GraphicsApi, ShaderSource, "MainFS"));
@@ -176,8 +189,17 @@ GraphicsPipeline pipeline = context.CreateGraphicsPipeline(new()
     FragmentShader = fragmentShader,
     InputLayouts = [inputLayout],
     PrimitiveTopology = PrimitiveTopology.TriangleList,
-    AttachmentFormats = new() { ColorFormats = [swapChain.Desc.Format], SampleCount = SampleCount.Count1 },
-    RenderState = new() { Rasterizer = RasterizerState.CullNone(), DepthStencil = DepthStencilState.DepthNone(), Blend = BlendState.Opaque() }
+    AttachmentFormats = new()
+    {
+        ColorFormats = [swapChain.Desc.Format],
+        SampleCount = SampleCount.Count1
+    },
+    RenderState = new()
+    {
+        Rasterizer = RasterizerState.CullNone(),
+        DepthStencil = DepthStencilState.DepthNone(),
+        Blend = BlendState.Opaque()
+    }
 });
 
 fragmentShader.Dispose();
@@ -203,6 +225,7 @@ window.Render += _ =>
     commandBuffer.Transition(swapChain.Drawable, default, TextureLayout.ColorAttachment, TextureLayout.Present);
 
     commandBuffer.Submit().Wait();
+
     swapChain.Present();
 };
 

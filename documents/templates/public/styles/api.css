@@ -1,4 +1,4 @@
-﻿/* Geist Architectural Grid API Reference: 1px hairline grids, sticky inline member filter toolbar, focal C# declarations, and clean member streams. */
+﻿/* API reference */
 .api-reference {
     min-width: 0;
 }
@@ -92,7 +92,7 @@
     color: var(--geist-text);
 }
 
-/* Type C# Declaration Box */
+/* Type declaration */
 .api-declaration {
     position: relative;
     margin-bottom: 20px;
@@ -204,7 +204,7 @@
     text-decoration: underline;
 }
 
-/* Collapsible Relationships & Metadata */
+/* Relationships and metadata */
 .api-relationships {
     margin: 0 0 24px;
     border-block: 1px solid var(--geist-border);
@@ -336,7 +336,7 @@
     font-weight: 600;
 }
 
-/* Sticky Inline Geist Member Filter Toolbar */
+/* Member filter toolbar */
 .api-toolbar {
     position: sticky;
     top: var(--geist-header-height);
@@ -437,7 +437,7 @@
     font-size: 13.5px;
 }
 
-/* API Groups & 1px Geist Hairline Directories */
+/* API groups and directories */
 .api-group {
     min-width: 0;
     margin: 0 0 40px;
@@ -676,7 +676,7 @@
     font-size: 13px;
 }
 
-/* Open Geist API Member Stream */
+/* API member stream */
 .api-members {
     display: block;
     border-top: 1px solid var(--geist-border);

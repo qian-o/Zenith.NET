@@ -1,4 +1,4 @@
-﻿/* Geist Architectural Grid content: 1px landing & sample grids, monochrome code blocks, flush tabs, open hairline tables, and subtle callouts. */
+﻿/* Prose, code blocks, home, and samples */
 article :not(pre) > code {
     padding: 2px 5px;
     border: 1px solid var(--geist-border-subtle);
@@ -8,7 +8,7 @@ article :not(pre) > code {
     font-size: .86em;
 }
 
-/* Geist Code Blocks (8px radius, crisp 1px border, monochrome surface) */
+/* Code blocks */
 article pre {
     --code-padding-inline: 18px;
     --code-header-height: 0px;
@@ -141,7 +141,7 @@ article pre .code-action:active,
     transform: scale(1);
 }
 
-/* Geist High-Contrast Light Syntax Palette */
+/* Light syntax palette */
 .zenith-geist article :is(.hljs-keyword, .hljs-selector-tag, .hljs-literal) { color: #b61e6b; }
 .zenith-geist article .hljs-meta { color: #8a5300; }
 .zenith-geist article :is(.hljs-title, .hljs-type) { color: #0068d6; }
@@ -157,7 +157,7 @@ article pre .code-action:active,
 .zenith-geist article .hljs-deletion { color: #cf222e; }
 .zenith-geist article :is(.hljs-section, .hljs-name) { color: #0068d6; }
 
-/* Geist High-Contrast Dark Syntax Palette */
+/* Dark syntax palette */
 [data-theme="dark"] .zenith-geist article :is(.hljs-keyword, .hljs-selector-tag, .hljs-literal) { color: #ff6b9e; }
 [data-theme="dark"] .zenith-geist article .hljs-meta { color: #f5a623; }
 [data-theme="dark"] .zenith-geist article :is(.hljs-title, .hljs-type) { color: #52a8ff; }
@@ -208,7 +208,7 @@ article code[data-api-symbol] a.code-reference:hover * {
     text-decoration: underline;
 }
 
-/* Flush Geist Underline Tabs */
+/* Tabs */
 article .tabGroup {
     margin-block: 24px;
     border: 0;
@@ -310,7 +310,7 @@ article .tabGroup > section[role="tabpanel"] pre {
     margin-block: 14px;
 }
 
-/* Monochrome Geist Mermaid Stage */
+/* Mermaid diagrams */
 article pre.mermaid {
     display: flex;
     justify-content: center;
@@ -337,7 +337,7 @@ article pre.mermaid .edgeLabel:empty {
     display: none;
 }
 
-/* Open 1px Geist Prose Tables */
+/* Tables */
 article .table-responsive {
     margin-block: 24px;
     border: 0;
@@ -434,7 +434,7 @@ article table:focus-visible {
     outline-offset: -2px;
 }
 
-/* Restrained Geist 1px Callouts */
+/* Callouts */
 article .geist-callout {
     display: block;
     margin-block: 24px;
@@ -473,13 +473,13 @@ article .xref {
     overflow-wrap: anywhere;
 }
 
-/* Shared Geist 1px Hairline Grid Wrapper (single-pixel seams, zero double borders) */
+/* Shared hairline grid wrapper */
 .geist-hairline-wrap {
     overflow: hidden;
     border-bottom: 1px solid var(--geist-border);
 }
 
-/* ==================== HOME: GEIST ARCHITECTURAL LANDING GRID ==================== */
+/* Home */
 .home-page {
     width: 100%;
 }
@@ -667,7 +667,7 @@ article .xref {
     color: var(--geist-text);
 }
 
-/* Unified 2x2 Clickable Architectural Pillars Grid */
+/* Home capability pillars */
 .geist-pillars-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -732,7 +732,7 @@ article a.geist-pillar:hover > code {
     text-decoration: none;
 }
 
-/* ==================== SAMPLES: GEIST INTERACTIVE SAMPLE GALLERY ==================== */
+/* Samples */
 .samples-page {
     width: 100%;
 }
@@ -956,7 +956,7 @@ article a.geist-pillar:hover > code {
     }
 }
 
-/* Responsive Breakpoints */
+/* Responsive breakpoints */
 @media (max-width: 1023.98px) {
     .samples-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -59,7 +59,6 @@ description: '@coreResources.description'
 </p>
 
 ```csharp
-// Stage static data into GpuOnly memory via the transfer queue.
 static unsafe Buffer CreateStaticBuffer<T>(GraphicsContext context, ReadOnlySpan<T> data, BufferUsages usages) where T : unmanaged
 {
     uint sizeInBytes = (uint)(sizeof(T) * data.Length);
@@ -75,14 +74,18 @@ static unsafe Buffer CreateStaticBuffer<T>(GraphicsContext context, ReadOnlySpan
     CommandBuffer commandBuffer = context.TransferQueue.CommandBuffer();
     fixed (T* pointer = data)
     {
-        commandBuffer.Upload(buffer, 0, new() { Pointer = (nint)pointer, SizeInBytes = sizeInBytes });
+        commandBuffer.Upload(buffer, 0, new()
+        {
+            Pointer = (nint)pointer,
+            SizeInBytes = sizeInBytes
+        });
     }
+
     commandBuffer.Submit().Wait();
 
     return buffer;
 }
 
-// Write per-frame constants directly from CPU memory.
 Buffer constantBuffer = context.CreateBuffer(new()
 {
     SizeInBytes = (uint)sizeof(Constants),
@@ -146,7 +149,13 @@ TextureView mipView = context.CreateTextureView(new()
     Texture = texture,
     Type = TextureType.Texture2D,
     Format = texture.Desc.Format,
-    SubresourceRange = new() { FirstMipLevel = 1, MipLevelCount = 1, FirstArrayLayer = 0, ArrayLayerCount = 1 }
+    Range = new()
+    {
+        BaseMipLevel = 1,
+        LevelCount = 1,
+        BaseArrayLayer = 0,
+        LayerCount = 1
+    }
 });
 ```
 

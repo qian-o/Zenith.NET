@@ -25,11 +25,9 @@ description: '@extImageSharp.description'
 using Zenith.NET;
 using Zenith.NET.Extensions.ImageSharp;
 
-// Load an sRGB albedo texture with a full mipmap chain.
 Texture albedo = context.LoadTextureFromFile("Assets/Textures/albedo.png", srgb: true, mipmaps: true);
 
-// Load a linear data texture (e.g., normal map or mask) from any Stream without mipmaps.
-using Stream stream = File.OpenRead("Assets/Textures/normal.png");
+using FileStream stream = File.OpenRead("Assets/Textures/normal.png");
 Texture normalMap = context.LoadTextureFromStream(stream, srgb: false, mipmaps: false);
 ```
 

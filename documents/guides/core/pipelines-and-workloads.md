@@ -45,12 +45,12 @@ commandBuffer.EndRenderPass();
 </p>
 
 ```csharp
-uint groupsX = (width + csDesc.ThreadGroup.X - 1) / csDesc.ThreadGroup.X;
-uint groupsY = (height + csDesc.ThreadGroup.Y - 1) / csDesc.ThreadGroup.Y;
+uint groupCountX = (width + computeShaderDesc.ThreadGroup.X - 1) / computeShaderDesc.ThreadGroup.X;
+uint groupCountY = (height + computeShaderDesc.ThreadGroup.Y - 1) / computeShaderDesc.ThreadGroup.Y;
 
 commandBuffer.SetPipeline(computePipeline);
 commandBuffer.SetConstantBuffer(constantBuffer, 0);
-commandBuffer.Dispatch(groupsX, groupsY, 1);
+commandBuffer.Dispatch(groupCountX, groupCountY, 1);
 ```
 
 <p>
@@ -62,8 +62,18 @@ commandBuffer.Dispatch(groupsX, groupsY, 1);
 </p>
 
 ```csharp
-IndirectDrawIndexedArgs args = new() { IndexCount = indexCount, InstanceCount = instanceCount };
-// Upload args into a buffer created with BufferUsages.Indirect, then issue the draw.
+IndirectDrawIndexedArgs args = new()
+{
+    IndexCount = indexCount,
+    InstanceCount = instanceCount
+};
+
+indirectBuffer.Upload(0, new()
+{
+    Pointer = (nint)(&args),
+    SizeInBytes = (uint)sizeof(IndirectDrawIndexedArgs)
+});
+
 commandBuffer.DrawIndexedIndirect(indirectBuffer, 0, 1);
 ```
 
@@ -106,13 +116,18 @@ TopLevelAccelerationStructure tlas = commandBuffer.BuildAccelerationStructure(ne
 {
     Instances =
     [
-        new() { AccelerationStructure = blas, InstanceId = 0, VisibilityMask = 0xFF, Transform = Matrix4x4.Identity }
+        new()
+        {
+            AccelerationStructure = blas,
+            InstanceId = 0,
+            VisibilityMask = 0xFF,
+            Transform = Matrix4x4.Identity
+        }
     ],
     BuildFlags = AccelerationStructureBuildFlags.PreferFastTrace
 });
 
 commandBuffer.Submit().Wait();
-// Bind tlas.Handle inside your constant buffer and trace in a compute or graphics shader.
 ```
 
 # [Slang](#tab/rt-slang)
@@ -121,19 +136,32 @@ commandBuffer.Submit().Wait();
 struct Constants
 {
     DescriptorHandle<RaytracingAccelerationStructure> Scene;
+
     DescriptorHandle<RWTexture2D<float4>> Output;
 };
 
 ConstantBuffer<Constants> constants;
 
-void Trace(float3 origin, float3 direction)
+float TraceDistance(float3 origin, float3 direction)
 {
-    RayDesc ray = { origin, 0.001, direction, 1000.0 };
+    RayDesc ray;
+    ray.Origin = origin;
+    ray.Direction = direction;
+    ray.TMin = 0.001;
+    ray.TMax = 1000.0;
+
     RayQuery<RAY_FLAG_NONE> query;
     query.TraceRayInline(constants.Scene, RAY_FLAG_NONE, 0xFF, ray);
+    while (query.Proceed())
+    {
+    }
 
-    while (query.Proceed()) { }
-    if (query.CommittedStatus() == COMMITTED_TRIANGLE_HIT) { /* shade hit */ }
+    if (query.CommittedStatus() == COMMITTED_TRIANGLE_HIT)
+    {
+        return query.CommittedRayT();
+    }
+
+    return -1.0;
 }
 ```
 
@@ -160,11 +188,20 @@ MeshShadingPipeline meshPipeline = context.CreateMeshShadingPipeline(new()
     MeshShader = meshShader,
     FragmentShader = fragmentShader,
     PrimitiveTopology = PrimitiveTopology.TriangleList,
-    AttachmentFormats = new() { ColorFormats = [colorFormat], DepthStencilFormat = PixelFormat.D32Float, SampleCount = SampleCount.Count1 },
-    RenderState = new() { Rasterizer = RasterizerState.CullBack(), DepthStencil = DepthStencilState.DepthReadWrite(), Blend = BlendState.Opaque() }
+    AttachmentFormats = new()
+    {
+        ColorFormats = [colorFormat],
+        DepthStencilFormat = PixelFormat.D32Float,
+        SampleCount = SampleCount.Count1
+    },
+    RenderState = new()
+    {
+        Rasterizer = RasterizerState.CullBack(),
+        DepthStencil = DepthStencilState.DepthReadWrite(),
+        Blend = BlendState.Opaque()
+    }
 });
 
-// Inside a render pass, bind the mesh pipeline and dispatch task/mesh groups.
 commandBuffer.SetPipeline(meshPipeline);
 commandBuffer.SetConstantBuffer(constantBuffer, 0);
 commandBuffer.DispatchMesh(taskGroupCount, 1, 1);
@@ -181,10 +218,14 @@ commandBuffer.DispatchMesh(taskGroupCount, 1, 1);
 </p>
 
 ```csharp
-using QueryHeap timestamps = context.CreateQueryHeap(new() { Type = QueryType.Timestamp, Count = 2 });
+using QueryHeap timestamps = context.CreateQueryHeap(new()
+{
+    Type = QueryType.Timestamp,
+    Count = 2
+});
 
 commandBuffer.WriteTimestamp(timestamps, 0);
-// Record GPU workload...
+commandBuffer.Dispatch(groupCountX, groupCountY, 1);
 commandBuffer.WriteTimestamp(timestamps, 1);
 commandBuffer.Submit().Wait();
 

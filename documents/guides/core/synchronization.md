@@ -62,10 +62,10 @@ flowchart TD
 </p>
 
 ```csharp
-// Order two dependent compute dispatches writing and reading the same storage buffer.
+commandBuffer.Dispatch(groupCountX, groupCountY, 1);
 commandBuffer.Barrier(BarrierStages.ComputeShading, BarrierStages.ComputeShading);
+commandBuffer.Dispatch(groupCountX, groupCountY, 1);
 
-// Switch mip 0, array layer 0 (default subresource) from compute storage write to fragment sampling.
 commandBuffer.Transition(outputTexture, default, TextureLayout.Storage, TextureLayout.Sampled);
 ```
 
@@ -87,11 +87,9 @@ commandBuffer.Transition(outputTexture, default, TextureLayout.Storage, TextureL
 </p>
 
 ```csharp
-// Hand off a compute submission to the graphics queue without blocking the CPU.
 TimelineValue computed = computeCommandBuffer.Submit();
 TimelineValue rendered = graphicsCommandBuffer.Submit(computed);
 
-// Wait only before overwriting shared CPU-visible memory, resizing, or disposing resources.
 rendered.Wait();
 ```
 
@@ -153,7 +151,6 @@ rendered.Wait();
 </p>
 
 ```csharp
-// Drain the swap-chain queue before resizing or recreating size-dependent targets.
 swapChain.Queue.Timeline.Signal().Wait();
 swapChain.Resize(physicalWidth, physicalHeight);
 ```

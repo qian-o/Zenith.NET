@@ -41,7 +41,12 @@ canvasTexture.Render(static canvas =>
 {
     canvas.Clear(new SKColor(16, 22, 34));
 
-    using SKPaint paint = new() { Color = new SKColor(56, 189, 248), IsAntialias = true };
+    using SKPaint paint = new()
+    {
+        Color = new SKColor(56, 189, 248),
+        IsAntialias = true
+    };
+
     canvas.DrawCircle(240.0f, 180.0f, 96.0f, paint);
 });
 ```
@@ -58,7 +63,6 @@ canvasTexture.Render(static canvas =>
 </p>
 
 ```csharp
-// Copy Skia output into the active drawable, then restore RequiredLayout before the next Render().
 commandBuffer.Transition(canvasTexture, default, canvasTexture.RequiredLayout, TextureLayout.CopySrc);
 commandBuffer.Transition(drawable, default, TextureLayout.ColorAttachment, TextureLayout.CopyDst);
 

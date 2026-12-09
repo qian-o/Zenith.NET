@@ -99,11 +99,9 @@ flowchart LR
 
 ```csharp
 CommandBuffer commandBuffer = context.GraphicsQueue.CommandBuffer();
+commandBuffer.Transition(texture, default, TextureLayout.Undefined, TextureLayout.Sampled);
 
-// Record transitions, passes, draws, or dispatches on a single thread.
 TimelineValue submitted = commandBuffer.Submit();
-
-// Block the CPU only when readback, resize, or disposal requires completion.
 submitted.Wait();
 ```
 
@@ -132,6 +130,6 @@ vertexBuffer.Name = "Scene Vertices";
 
 commandBuffer.BeginDebugEvent("Geometry Pass");
 commandBuffer.InsertDebugMarker("Draw Meshes");
-// ...
+commandBuffer.Draw(vertexCount, 1, 0, 0);
 commandBuffer.EndDebugEvent();
 ```

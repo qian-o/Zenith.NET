@@ -22,12 +22,10 @@ description: '@coreShaders.description'
 </p>
 
 ```csharp
-ShaderDesc vsDesc = ZenithCompiler.CompileFromFile(context.GraphicsApi, shaderPath, "MainVS");
-ShaderDesc csDesc = ZenithCompiler.CompileFromFile(context.GraphicsApi, computePath, "MainCS",
-                                                   preprocessorMacros: new() { ["USE_TONEMAP"] = "1" },
-                                                   searchPaths: [shaderIncludeDir]);
+ShaderDesc vertexShaderDesc = ZenithCompiler.CompileFromFile(context.GraphicsApi, shaderPath, "MainVS");
+ShaderDesc computeShaderDesc = ZenithCompiler.CompileFromFile(context.GraphicsApi, computePath, "MainCS", new() { ["USE_TONEMAP"] = "1" }, [searchPath]);
 
-using Shader vertexShader = context.CreateShader(vsDesc);
+using Shader vertexShader = context.CreateShader(vertexShaderDesc);
 ```
 
 <p>
@@ -83,7 +81,11 @@ Constants constants = new()
     Sampler = sampler.Handle
 };
 
-constantBuffer.Upload(0, new() { Pointer = (nint)(&constants), SizeInBytes = (uint)sizeof(Constants) });
+constantBuffer.Upload(0, new()
+{
+    Pointer = (nint)(&constants),
+    SizeInBytes = (uint)sizeof(Constants)
+});
 
 commandBuffer.SetPipeline(pipeline);
 commandBuffer.SetConstantBuffer(constantBuffer, 0);
@@ -106,7 +108,10 @@ struct Constants
 
     property float3 CameraPosition
     {
-        get { return CameraPositionAndPadding.xyz; }
+        get
+        {
+            return CameraPositionAndPadding.xyz;
+        }
     }
 };
 

@@ -1,4 +1,4 @@
-﻿/* Geist Architectural Grid chrome: frosted header, continuous 1320px vertical guide rails, channel-isolated sidebar, inline outline popover, and Cmd+K command palette. */
+﻿/* Layout shell, sidebar rails, and search dialog */
 html:has(.site-search[open]),
 html[data-drawer-open="true"] {
     overflow: hidden;
@@ -107,7 +107,7 @@ body.zenith-geist[data-layout="full"] .reading-progress {
     white-space: nowrap;
 }
 
-/* Topbar channel switcher with floating hover pill and crisp 2px ink active underline */
+/* Topbar navigation */
 .channel-nav {
     position: relative;
     display: flex;
@@ -360,7 +360,7 @@ body.zenith-geist[data-section="api"] .channel-link[data-channel="api"]::after {
     font-size: 12px;
 }
 
-/* Continuous 1320px Geist Architectural Frame */
+/* Outer page frame */
 body.zenith-geist > main.geist-frame {
     display: flex;
     align-items: stretch;
@@ -388,7 +388,7 @@ body.zenith-geist > main.geist-frame {
     display: none;
 }
 
-/* Channel-isolated Sidebar */
+/* Sidebar */
 body.zenith-geist[data-layout="full"] .geist-sidebar {
     display: none;
 }
@@ -540,7 +540,7 @@ body.zenith-geist[data-section="api"] .geist-sidebar {
     list-style: none;
 }
 
-/* Unified GPU-composited gliding 1px vertical rails across Guides, API, Filter, and Outline */
+/* Vertical active rails */
 .nav-group-items,
 .nav-api-root,
 .nav-ns-types,
@@ -636,7 +636,7 @@ body.zenith-geist[data-section="api"] .geist-sidebar {
     color: var(--geist-text);
 }
 
-/* Guides Sidebar: uniform non-clickable group labels + continuous 1px vertical rail */
+/* Guides sidebar */
 .nav-group {
     margin: 0;
 }
@@ -683,7 +683,7 @@ body.zenith-geist[data-section="api"] .geist-sidebar {
     font-weight: 600;
 }
 
-/* API Sidebar: unified 1px vertical rail overview + sticky collapsible namespaces */
+/* API sidebar */
 .nav-api-overview {
     margin: 0 0 10px;
 }
@@ -875,7 +875,7 @@ body.zenith-geist[data-section="api"] .geist-sidebar {
     font-weight: 600;
 }
 
-/* API Filter Results on unified 1px vertical rail */
+/* API filter results */
 .nav-filter-group {
     margin: 0;
 }
@@ -948,7 +948,7 @@ body.zenith-geist[data-section="api"] .geist-sidebar {
     font-size: 12.5px;
 }
 
-/* Main Reading Canvas */
+/* Main content area */
 .geist-canvas {
     display: block;
     flex: 1 1 auto;
@@ -977,7 +977,7 @@ body.zenith-geist[data-layout="split"] .geist-canvas > article {
     margin-inline: auto;
 }
 
-/* Guide Header Bar & Inline "On this page" Floating Popover */
+/* Guide header and outline popover */
 .guide-top-bar {
     display: flex;
     align-items: center;
@@ -1113,7 +1113,7 @@ body.zenith-geist[data-layout="split"] .geist-canvas > article {
     font-weight: 600;
 }
 
-/* Bottom Concise 1px Hairline Related Guides Grid */
+/* Related guides */
 .related-guides {
     margin-top: 56px;
     padding-top: 28px;
@@ -1198,7 +1198,7 @@ body.zenith-geist[data-layout="split"] .geist-canvas > article {
     transform: translateX(3px);
 }
 
-/* Geist Cmd+K Command Palette */
+/* Search dialog */
 .site-search {
     --dialog-inset: min(11dvh, 92px);
     width: min(620px, calc(100% - 32px));
@@ -1404,7 +1404,7 @@ body.zenith-geist[data-layout="split"] .geist-canvas > article {
     background: var(--geist-surface-hover);
 }
 
-/* Responsive Split Drawer (< 860px): Topbar channels remain visible; contextual sub-bar appears ONLY on split pages */
+/* Responsive drawer */
 @media (max-width: 859.98px) {
     .site-left {
         gap: 14px;

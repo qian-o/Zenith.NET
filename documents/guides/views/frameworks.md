@@ -66,19 +66,13 @@ description: '@viewsFrameworks.description'
 </p>
 
 ```csharp
-// AppRenderer.cs
 using System.Numerics;
 using Zenith.NET;
 using Zenith.NET.Views;
 
-public class AppRenderer : DisposableObject
+public class AppRenderer(GraphicsContext context) : DisposableObject
 {
-    public AppRenderer(GraphicsContext context)
-    {
-        Context = context;
-    }
-
-    public GraphicsContext Context { get; }
+    public GraphicsContext Context { get; } = context;
 
     public void Attach(IZenithView view)
     {
@@ -92,20 +86,19 @@ public class AppRenderer : DisposableObject
         view.GraphicsContext = null;
     }
 
-    private void OnRenderRequested(object? sender, RenderEventArgs args)
+    protected override void Destroy()
+    {
+        Context.GraphicsQueue.Timeline.Signal().Wait();
+        Context.Dispose();
+    }
+
+    private static void OnRenderRequested(object? sender, RenderEventArgs args)
     {
         float pulse = 0.5f + (0.5f * MathF.Sin((float)args.TotalSeconds));
         Vector4 clearColor = new(0.05f, 0.08f + (pulse * 0.12f), 0.16f + (pulse * 0.14f), 1.0f);
 
         args.CommandBuffer.BeginRenderPass([ColorAttachment.Clear(args.Drawable, clearColor)], null);
-        // Record draw commands using args.Drawable.Desc.Width / Height / Format.
         args.CommandBuffer.EndRenderPass();
-    }
-
-    protected override void Destroy()
-    {
-        Context.GraphicsQueue.Timeline.Signal().Wait();
-        Context.Dispose();
     }
 }
 ```
@@ -116,8 +109,9 @@ public class AppRenderer : DisposableObject
 
 # [Avalonia](#tab/avalonia)
 
+<p><code>MainWindow.axaml</code></p>
+
 ```xml
-<!-- MainWindow.axaml -->
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:zenith="using:Zenith.NET.Views.Avalonia"
@@ -127,8 +121,9 @@ public class AppRenderer : DisposableObject
 </Window>
 ```
 
+<p><code>MainWindow.axaml.cs</code></p>
+
 ```csharp
-// MainWindow.axaml.cs
 using Avalonia.Controls;
 using Zenith.NET;
 using Zenith.NET.DirectX12;
@@ -171,8 +166,9 @@ public partial class MainWindow : Window
 
 # [MAUI](#tab/maui)
 
+<p><code>MauiProgram.cs</code></p>
+
 ```csharp
-// MauiProgram.cs
 using Zenith.NET.Views.Maui;
 
 public static class MauiProgram
@@ -187,8 +183,9 @@ public static class MauiProgram
 }
 ```
 
+<p><code>MainPage.xaml</code></p>
+
 ```xml
-<!-- MainPage.xaml -->
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:zenith="clr-namespace:Zenith.NET.Views.Maui;assembly=Zenith.NET.Views.Maui"
@@ -197,8 +194,9 @@ public static class MauiProgram
 </ContentPage>
 ```
 
+<p><code>MainPage.xaml.cs</code></p>
+
 ```csharp
-// MainPage.xaml.cs
 using Zenith.NET;
 #if ANDROID
 using Zenith.NET.Vulkan;
@@ -232,8 +230,9 @@ public partial class MainPage : ContentPage
 
 # [Uno Platform](#tab/uno)
 
+<p><code>MainPage.xaml</code></p>
+
 ```xml
-<!-- MainPage.xaml -->
 <Page xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:zenith="using:Zenith.NET.Views.WinUI"
@@ -242,8 +241,9 @@ public partial class MainPage : ContentPage
 </Page>
 ```
 
+<p><code>MainPage.xaml.cs</code></p>
+
 ```csharp
-// MainPage.xaml.cs
 using Microsoft.UI.Xaml.Controls;
 using Zenith.NET;
 using Zenith.NET.DirectX12;
@@ -280,8 +280,9 @@ public partial class MainPage : Page
 
 # [WinForms](#tab/winforms)
 
+<p><code>MainForm.cs</code></p>
+
 ```csharp
-// MainForm.cs
 using Zenith.NET;
 using Zenith.NET.DirectX12;
 using Zenith.NET.Views.WinForms;
@@ -303,19 +304,21 @@ public class MainForm : Form
         renderer.Attach(viewport);
     }
 
-    protected override void OnFormClosed(FormClosedEventArgs e)
+    protected override void OnFormClosed(FormClosedEventArgs args)
     {
         renderer.Detach(viewport);
         renderer.Dispose();
-        base.OnFormClosed(e);
+
+        base.OnFormClosed(args);
     }
 }
 ```
 
 # [WinUI 3](#tab/winui)
 
+<p><code>MainWindow.xaml</code></p>
+
 ```xml
-<!-- MainWindow.xaml -->
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:zenith="using:Zenith.NET.Views.WinUI"
@@ -324,8 +327,9 @@ public class MainForm : Form
 </Window>
 ```
 
+<p><code>MainWindow.xaml.cs</code></p>
+
 ```csharp
-// MainWindow.xaml.cs
 using Microsoft.UI.Xaml;
 using Zenith.NET;
 using Zenith.NET.DirectX12;
@@ -352,8 +356,9 @@ public partial class MainWindow : Window
 
 # [WPF](#tab/wpf)
 
+<p><code>MainWindow.xaml</code></p>
+
 ```xml
-<!-- MainWindow.xaml -->
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:zenith="clr-namespace:Zenith.NET.Views.WPF;assembly=Zenith.NET.Views.WPF"
@@ -365,8 +370,9 @@ public partial class MainWindow : Window
 </Window>
 ```
 
+<p><code>MainWindow.xaml.cs</code></p>
+
 ```csharp
-// MainWindow.xaml.cs
 using System.Windows;
 using Zenith.NET;
 using Zenith.NET.DirectX12;

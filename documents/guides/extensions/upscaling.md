@@ -41,14 +41,12 @@ using Zenith.NET.Extensions.Upscaling;
 
 context.InitializeUpscaling();
 
-bool canSuperRes = context.Capabilities.SuperResolutionSupported;
-bool canRayRecon = context.Capabilities.RayReconstructionSupported;
-bool canFrameGen = context.Capabilities.FrameGenerationSupported;
+bool superResolutionSupported = context.Capabilities.SuperResolutionSupported;
+bool rayReconstructionSupported = context.Capabilities.RayReconstructionSupported;
+bool frameGenerationSupported = context.Capabilities.FrameGenerationSupported;
 
-// Add TextureUsages.UpscalingInput to every G-Buffer input texture passed into upscaling.
 TextureDesc colorDesc = TextureDesc.ColorAttachment(PixelFormat.R16G16B16A16Float, renderWidth, renderHeight, 1, SampleCount.Count1);
-colorDesc.Usages |= TextureUsages.UpscalingInput;
-Texture colorTexture = context.CreateTexture(colorDesc);
+Texture colorTexture = context.CreateTexture(colorDesc with { Usages = colorDesc.Usages | TextureUsages.UpscalingInput });
 ```
 
 <h2 id="super-resolution">
@@ -66,11 +64,9 @@ Texture colorTexture = context.CreateTexture(colorDesc);
 SuperResolutionDesc desc = SuperResolutionDesc.Preset(PixelFormat.R16G16B16A16Float, outputWidth, outputHeight, UpscalingQuality.Quality);
 using SuperResolution superResolution = context.CreateSuperResolution(desc);
 
-// Render your scene at desc.RenderWidth x desc.RenderHeight with jittered projection.
 Vector2 jitterOffset = UpscalingHelper.JitterOffset(frameIndex, superResolution.Desc);
 Matrix4x4 jitteredProjection = UpscalingHelper.JitterProjection(projection, jitterOffset, superResolution.Desc);
 
-// After transitioning color, depth, and motionVectors to TextureLayout.Sampled, dispatch upscaling.
 superResolution.Dispatch(commandBuffer, new()
 {
     Color = colorTexture,
@@ -82,7 +78,7 @@ superResolution.Dispatch(commandBuffer, new()
     Reset = frameIndex is 0
 });
 
-// Read the upscaled image from superResolution.Output (ready in TextureLayout.Sampled).
+Texture upscaled = superResolution.Output;
 ```
 
 <h2 id="ray-reconstruction">
@@ -96,8 +92,8 @@ superResolution.Dispatch(commandBuffer, new()
 </p>
 
 ```csharp
-RayReconstructionDesc rrDesc = RayReconstructionDesc.Preset(PixelFormat.R16G16B16A16Float, outputWidth, outputHeight, UpscalingQuality.Quality);
-using RayReconstruction rayReconstruction = context.CreateRayReconstruction(rrDesc);
+RayReconstructionDesc desc = RayReconstructionDesc.Preset(PixelFormat.R16G16B16A16Float, outputWidth, outputHeight, UpscalingQuality.Quality);
+using RayReconstruction rayReconstruction = context.CreateRayReconstruction(desc);
 
 rayReconstruction.Dispatch(commandBuffer, new()
 {
@@ -135,13 +131,12 @@ using FrameGenerationSwapChain swapChain = context.CreateFrameGenerationSwapChai
     IsVerticalSyncEnabled = true
 });
 
-// After rendering the frame, transition swapChain.Drawable to TextureLayout.Sampled before presentation.
 commandBuffer.Transition(swapChain.Drawable, default, TextureLayout.ColorAttachment, TextureLayout.Sampled);
 commandBuffer.Submit();
 
-if (enableFrameGeneration)
+if (isFrameGenerationEnabled)
 {
-    swapChain.Present(new FrameGenerationSwapChainArgs
+    swapChain.Present(new()
     {
         Depth = depthTexture,
         MotionVectors = motionVectorsTexture,
