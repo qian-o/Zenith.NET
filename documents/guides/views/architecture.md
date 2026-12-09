@@ -40,8 +40,7 @@ sequenceDiagram
 <ul>
     <li>
         <resource key="viewsArch.contract.dimensions">
-            <slot name="drawable"><a class="xref" href="xref:Zenith.NET.Views.RenderEventArgs.Drawable"><code>args.Drawable</code></a></slot>
-            <slot name="desc"><a class="xref" href="xref:Zenith.NET.Texture.Desc"><code>Desc</code></a></slot>
+            <slot name="drawableDesc"><code>args.<a class="xref" href="xref:Zenith.NET.Views.RenderEventArgs.Drawable">Drawable</a>.<a class="xref" href="xref:Zenith.NET.Texture.Desc">Desc</a></code></slot>
         </resource>
     </li>
     <li>

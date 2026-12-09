@@ -139,37 +139,37 @@ float4 MainFS(float2 uv : TEXCOORD0) : SV_TARGET
     </thead>
     <tbody>
         <tr>
-            <td><code>texture.<a class="code-reference" href="xref:Zenith.NET.Texture.SampledHandle">SampledHandle</a></code></td>
+            <td><code>texture.<a class="xref" href="xref:Zenith.NET.Texture.SampledHandle">SampledHandle</a></code></td>
             <td><code>DescriptorHandle&lt;Texture2D&lt;float4&gt;&gt;</code></td>
             <td><resource key="coreShaders.mapping.table.sampledTexture"></resource></td>
         </tr>
         <tr>
-            <td><code>texture.<a class="code-reference" href="xref:Zenith.NET.Texture.StorageHandle">StorageHandle</a></code></td>
+            <td><code>texture.<a class="xref" href="xref:Zenith.NET.Texture.StorageHandle">StorageHandle</a></code></td>
             <td><code>DescriptorHandle&lt;RWTexture2D&lt;float4&gt;&gt;</code></td>
             <td><resource key="coreShaders.mapping.table.storageTexture"></resource></td>
         </tr>
         <tr>
-            <td><code>buffer.<a class="code-reference" href="xref:Zenith.NET.Buffer.ConstantHandle">ConstantHandle</a></code></td>
+            <td><code>buffer.<a class="xref" href="xref:Zenith.NET.Buffer.ConstantHandle">ConstantHandle</a></code></td>
             <td><code>DescriptorHandle&lt;ConstantBuffer&lt;T&gt;&gt;</code></td>
             <td><resource key="coreShaders.mapping.table.constantBuffer"></resource></td>
         </tr>
         <tr>
-            <td><code>buffer.<a class="code-reference" href="xref:Zenith.NET.Buffer.StorageReadOnlyHandle">StorageReadOnlyHandle</a></code></td>
+            <td><code>buffer.<a class="xref" href="xref:Zenith.NET.Buffer.StorageReadOnlyHandle">StorageReadOnlyHandle</a></code></td>
             <td><code>DescriptorHandle&lt;StructuredBuffer&lt;T&gt;&gt;</code></td>
             <td><resource key="coreShaders.mapping.table.storageRo"></resource></td>
         </tr>
         <tr>
-            <td><code>buffer.<a class="code-reference" href="xref:Zenith.NET.Buffer.StorageReadWriteHandle">StorageReadWriteHandle</a></code></td>
+            <td><code>buffer.<a class="xref" href="xref:Zenith.NET.Buffer.StorageReadWriteHandle">StorageReadWriteHandle</a></code></td>
             <td><code>DescriptorHandle&lt;RWStructuredBuffer&lt;T&gt;&gt;</code></td>
             <td><resource key="coreShaders.mapping.table.storageRw"></resource></td>
         </tr>
         <tr>
-            <td><code>sampler.<a class="code-reference" href="xref:Zenith.NET.Sampler.Handle">Handle</a></code></td>
+            <td><code>sampler.<a class="xref" href="xref:Zenith.NET.Sampler.Handle">Handle</a></code></td>
             <td><code>DescriptorHandle&lt;SamplerState&gt;</code></td>
             <td><resource key="coreShaders.mapping.table.sampler"></resource></td>
         </tr>
         <tr>
-            <td><code>tlas.<a class="code-reference" href="xref:Zenith.NET.TopLevelAccelerationStructure.Handle">Handle</a></code></td>
+            <td><code>tlas.<a class="xref" href="xref:Zenith.NET.TopLevelAccelerationStructure.Handle">Handle</a></code></td>
             <td><code>DescriptorHandle&lt;RaytracingAccelerationStructure&gt;</code></td>
             <td><resource key="coreShaders.mapping.table.tlas"></resource></td>
         </tr>
@@ -192,7 +192,7 @@ float4 MainFS(float2 uv : TEXCOORD0) : SV_TARGET
     </li>
     <li>
         <resource key="coreShaders.layout.matrices">
-            <slot name="matrix4x4"><code>Matrix4x4</code></slot>
+            <slot name="matrix4x4"><code>System.Numerics.Matrix4x4</code></slot>
             <slot name="mul"><code>mul(vector, matrix)</code></slot>
         </resource>
     </li>

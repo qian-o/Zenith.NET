@@ -1626,10 +1626,15 @@ body.zenith-geist[data-layout="split"] .geist-canvas > article {
         border: 0;
     }
 
+    .site-actions,
+    .reading-progress,
     .geist-sidebar,
     .sidebar-backdrop,
     .mobile-context-bar,
     .outline-dropdown,
+    .api-toolbar,
+    .api-source,
+    .hero-install-copy,
     article .code-action {
         display: none !important;
     }

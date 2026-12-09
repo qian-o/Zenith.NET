@@ -173,7 +173,7 @@ article pre .code-action:active,
 [data-theme="dark"] .zenith-geist article .hljs-deletion { color: #f87171; }
 [data-theme="dark"] .zenith-geist article :is(.hljs-section, .hljs-name) { color: #52a8ff; }
 
-article code a.code-reference,
+article code :is(a.code-reference, a.xref),
 article a[href] > code {
     color: var(--geist-accent);
     font-weight: 500;
@@ -181,11 +181,11 @@ article a[href] > code {
     transition: background-color var(--geist-fast) var(--geist-ease), color var(--geist-fast) var(--geist-ease);
 }
 
-.zenith-geist article code a.code-reference * {
+.zenith-geist article code :is(a.code-reference, a.xref) * {
     color: inherit;
 }
 
-article code a.code-reference:hover,
+article code :is(a.code-reference, a.xref):hover,
 article a[href]:hover > code {
     color: var(--geist-accent);
     background: var(--geist-accent-soft);
@@ -422,12 +422,12 @@ article table td code {
 }
 
 article table td a[href] > code,
-article table td code a.code-reference {
+article table td code :is(a.code-reference, a.xref) {
     color: var(--geist-accent);
 }
 
 article table td a[href]:hover > code,
-article table td code a.code-reference:hover {
+article table td code :is(a.code-reference, a.xref):hover {
     background: none;
     text-decoration: underline;
 }

@@ -4,7 +4,7 @@
     <div class="api-relationships-body">
         {{#apiShowInheritance}}
             <div class="api-relation">
-                <h4 data-resource="ui.reference.inheritance">{{r.ui.reference.inheritance}}</h4>
+                <div class="api-relation-label" data-resource="ui.reference.inheritance">{{r.ui.reference.inheritance}}</div>
                 <ul class="api-inheritance">
                     {{#inheritance}}
                         <li>{{{specName.0.value}}}</li>
@@ -15,7 +15,7 @@
         {{/apiShowInheritance}}
         {{#implements.0}}
             <div class="api-relation">
-                <h4 data-resource="ui.reference.interfaces">{{r.ui.reference.interfaces}}</h4>
+                <div class="api-relation-label" data-resource="ui.reference.interfaces">{{r.ui.reference.interfaces}}</div>
                 <ul>
                     {{#implements}}
                         <li>{{{specName.0.value}}}</li>
@@ -25,7 +25,7 @@
         {{/implements.0}}
         {{#derivedClasses.0}}
             <div class="api-relation">
-                <h4 data-resource="ui.reference.derived">{{r.ui.reference.derived}}</h4>
+                <div class="api-relation-label" data-resource="ui.reference.derived">{{r.ui.reference.derived}}</div>
                 <ul>
                     {{#derivedClasses}}
                         <li>{{{specName.0.value}}}</li>
@@ -35,7 +35,7 @@
         {{/derivedClasses.0}}
         {{#inheritedMembers.0}}
             <div class="api-relation">
-                <h4 data-resource="ui.reference.inheritedMembers">{{r.ui.reference.inheritedMembers}}</h4>
+                <div class="api-relation-label" data-resource="ui.reference.inheritedMembers">{{r.ui.reference.inheritedMembers}}</div>
                 <ul>
                     {{#inheritedMembers}}
                         <li>
@@ -52,7 +52,7 @@
         {{/inheritedMembers.0}}
         {{#extensionMethods.0}}
             <div class="api-relation">
-                <h4 data-resource="ui.reference.extensionMethods">{{r.ui.reference.extensionMethods}}</h4>
+                <div class="api-relation-label" data-resource="ui.reference.extensionMethods">{{r.ui.reference.extensionMethods}}</div>
                 <ul>
                     {{#extensionMethods}}
                         <li>

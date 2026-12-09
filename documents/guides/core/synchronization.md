@@ -46,7 +46,7 @@ flowchart TD
         </tr>
         <tr>
             <td><resource key="coreSync.primitives.table.cpuWait"></resource></td>
-            <td><a class="xref" href="xref:Zenith.NET.TimelineValue.Wait"><code>TimelineValue.Wait()</code></a> / <code>queue.<a class="code-reference" href="xref:Zenith.NET.CommandQueue.Timeline">Timeline</a>.<a class="code-reference" href="xref:Zenith.NET.Timeline.Signal">Signal</a>().<a class="code-reference" href="xref:Zenith.NET.TimelineValue.Wait">Wait</a>()</code></td>
+            <td><a class="xref" href="xref:Zenith.NET.TimelineValue.Wait"><code>TimelineValue.Wait()</code></a> / <code>queue.<a class="xref" href="xref:Zenith.NET.CommandQueue.Timeline">Timeline</a>.<a class="xref" href="xref:Zenith.NET.Timeline.Signal">Signal</a>().<a class="xref" href="xref:Zenith.NET.TimelineValue.Wait">Wait</a>()</code></td>
         </tr>
     </tbody>
 </table>

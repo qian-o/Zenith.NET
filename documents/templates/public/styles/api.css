@@ -263,11 +263,12 @@
     animation: geistItemIn 160ms var(--geist-ease);
 }
 
-.api-relation h4 {
+.api-relation-label {
     margin: 0 0 8px;
     color: var(--geist-muted);
     font-size: 12px;
     font-weight: 600;
+    line-height: 1.25;
 }
 
 .api-relation ul,
