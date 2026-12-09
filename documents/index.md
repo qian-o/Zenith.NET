@@ -1,135 +1,71 @@
 ﻿---
 title: '@home.title'
 description: '@home.meta.description'
-_layout: landing
-_disableToc: true
-_disableAffix: true
 ---
 
 <div class="home-page">
-    <section class="render-hero">
-        <div class="render-copy">
-            <h1>
-                <resource key="home.introduction.title">
-                    <slot name="accent"><span><resource key="home.introduction.accent"></resource></span></slot>
-                    <slot name="lineBreak"><br/></slot>
-                </resource>
-            </h1>
-            <p class="render-description">
+    <section class="geist-hero">
+        <div class="geist-hero-copy">
+            <div class="geist-platforms">
+                <span class="geist-dot" aria-hidden="true"></span>
+                <span>DirectX 12 · Metal 4 · Vulkan 1.4</span>
+            </div>
+            <h1>Zenith.NET</h1>
+            <p class="hero-lead">
                 <resource key="home.introduction.description"></resource>
             </p>
-            <div class="hero-actions">
-                <a class="build-button primary" href="~/learn/first-triangle.md">
-                    <resource key="home.actions.tutorial"></resource>
+            <div class="geist-hero-actions">
+                <a class="btn-geist-primary" href="~/guides/getting-started/quickstart.md">
+                    <resource key="home.cta.start"></resource>
+                    <span class="btn-arrow" aria-hidden="true">→</span>
                 </a>
-                <a class="build-button secondary" href="~/api/index.md">
-                    <resource key="home.actions.reference"></resource>
-                </a>
-            </div>
-            <p class="backend-note">DirectX 12 · Metal 4 · Vulkan 1.4</p>
-        </div>
-        <div class="geometry-stage" data-home-scene="">
-            <canvas aria-label="@home.scene.description" data-resource-label="home.scene.description" id="home-geometry" role="img" tabindex="0"></canvas>
-            <div class="scene-toolbar">
-                <div aria-label="@home.scene.label" class="scene-options" data-resource-label="home.scene.label" role="group">
-                    <button aria-pressed="true" data-scene-mode="surface" type="button">
-                        <resource key="home.scene.surface"></resource>
-                    </button>
-                    <button aria-pressed="false" data-scene-mode="wireframe" type="button">
-                        <resource key="home.scene.wireframe"></resource>
+                <div class="hero-install">
+                    <code><span class="hero-install-prompt">$</span> dotnet add package Zenith.NET</code>
+                    <button aria-label="@ui.action.copy" class="hero-install-copy" data-copy-text="dotnet add package Zenith.NET" data-resource-label="ui.action.copy" type="button">
+                        <svg class="geist-icon icon-copy" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M3.5 10.5h-1a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v1"/></svg>
+                        <svg class="geist-icon icon-check" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.25 8.5 6.5 11.75 12.75 4.75"/></svg>
                     </button>
                 </div>
             </div>
         </div>
-    </section>
-    <section aria-label="@home.entries.label" class="home-paths" data-resource-label="home.entries.label">
-        <div class="paths-intro">
-            <h2 class="no-anchor">
-                <resource key="home.entries.title"></resource>
-            </h2>
-            <p>
-                <resource key="home.entries.description"></resource>
-            </p>
-        </div>
-        <div class="path-grid">
-            <a class="path-card path-triangle illustrated-link" href="~/learn/first-triangle.md">
-                <span class="path-label">
-                    <resource key="home.entries.tutorial.category"></resource>
-                    <span>01</span>
-                </span>
-                <svg aria-hidden="true" class="path-art card-art" viewBox="0 0 160 90">
-                    <path class="art-detail" d="M0 75h160M0 45h160M30 0v90M80 0v90M130 0v90"></path>
-                    <path class="art-face" d="M80 8 137 80H23Z"></path>
-                    <path class="art-wire" d="M80 8 137 80H23Z"></path>
-                    <path class="art-detail art-mark" d="m80 8 0 47m-57 25 57-25 57 25"></path>
-                    <path class="art-flow" d="M80 8 137 80H23Z" pathLength="100"></path>
-                    <circle class="art-node" cx="80" cy="8" r="3"></circle>
-                    <circle class="art-node" cx="137" cy="80" r="3" style="--art-delay: 220ms"></circle>
-                    <circle class="art-node" cx="23" cy="80" r="3" style="--art-delay: 440ms"></circle>
-                </svg>
-                <h3 class="no-anchor">
-                    <resource key="home.entries.tutorial.title"></resource>
-                </h3>
-                <p>
-                    <resource key="home.entries.tutorial.description"></resource>
-                </p>
-                <span class="path-cta">
-                    <resource key="home.entries.tutorial.action"></resource>
-                </span>
-            </a>
-            <a class="path-card illustrated-link" href="~/learn/samples.md">
-                <span class="path-label">
-                    <resource key="home.entries.samples.category"></resource>
-                    <span>02</span>
-                </span>
-                <svg aria-hidden="true" class="path-art card-art" viewBox="0 0 160 90">
-                    <g class="art-wire">
-                        <rect height="34" rx="3" width="56" x="17" y="6"></rect>
-                        <rect height="34" rx="3" width="56" x="87" y="6"></rect>
-                        <rect height="34" rx="3" width="56" x="17" y="50"></rect>
-                        <rect height="34" rx="3" width="56" x="87" y="50"></rect>
-                    </g>
-                    <path class="art-face" d="m45 13 19 21H26ZM96 59h38v17H96Z"></path>
-                    <path class="art-detail art-mark" d="m45 13 19 21H26ZM95 29l10-14 12 13 18-12M26 69l10-9 12 15 14-16M96 59h38v17H96Z"></path>
-                    <rect class="art-flow" height="34" pathLength="100" rx="3" width="56" x="17" y="6"></rect>
-                    <rect class="art-flow" height="34" pathLength="100" rx="3" style="--art-delay: 140ms" width="56" x="87" y="6"></rect>
-                    <rect class="art-flow" height="34" pathLength="100" rx="3" style="--art-delay: 280ms" width="56" x="17" y="50"></rect>
-                    <rect class="art-flow" height="34" pathLength="100" rx="3" style="--art-delay: 420ms" width="56" x="87" y="50"></rect>
-                </svg>
-                <h3 class="no-anchor">
-                    <resource key="home.entries.samples.title"></resource>
-                </h3>
-                <p>
-                    <resource key="home.entries.samples.description"></resource>
-                </p>
-                <span class="path-cta">
-                    <resource key="home.entries.samples.action"></resource>
-                </span>
-            </a>
-            <a class="path-card illustrated-link" href="~/api/index.md">
-                <span class="path-label">
-                    <resource key="home.entries.reference.category"></resource>
-                    <span>03</span>
-                </span>
-                <svg aria-hidden="true" class="path-art card-art" viewBox="0 0 160 90">
-                    <path class="art-wire art-mark" d="M35 10H23v28l-8 7 8 7v28h12M125 10h12v28l8 7-8 7v28h-12"></path>
-                    <path class="art-code-base" d="M49 23h43M49 45h65M49 67h52"></path>
-                    <path class="art-detail" d="M99 23h14M108 67h6"></path>
-                    <path class="art-flow art-code-flow" d="M49 23h43" pathLength="100"></path>
-                    <path class="art-flow art-code-flow" d="M49 45h65" pathLength="100" style="--art-delay: 180ms"></path>
-                    <path class="art-flow art-code-flow" d="M49 67h52" pathLength="100" style="--art-delay: 360ms"></path>
-                    <path class="art-cursor" d="M109 61v12"></path>
-                </svg>
-                <h3 class="no-anchor">
-                    <resource key="home.entries.reference.title"></resource>
-                </h3>
-                <p>
-                    <resource key="home.entries.reference.description"></resource>
-                </p>
-                <span class="path-cta">
-                    <resource key="home.entries.reference.action"></resource>
-                </span>
-            </a>
+        <div class="geist-hero-stage" aria-hidden="true">
+            <canvas class="geist-polyhedron" id="hero-polyhedron"></canvas>
         </div>
     </section>
+    <div class="geist-hairline-wrap">
+        <section class="geist-pillars-grid">
+            <a class="geist-pillar" href="~/guides/getting-started/overview.md">
+                <div class="geist-pillar-head">
+                    <h2><resource key="home.capabilities.rhi.title"></resource></h2>
+                    <span class="cell-arrow" aria-hidden="true">↗</span>
+                </div>
+                <p><resource key="home.capabilities.rhi.body"></resource></p>
+                <code>DirectX 12 · Metal 4 · Vulkan 1.4</code>
+            </a>
+            <a class="geist-pillar" href="~/guides/core/shaders-and-bindless.md">
+                <div class="geist-pillar-head">
+                    <h2><resource key="home.capabilities.shaders.title"></resource></h2>
+                    <span class="cell-arrow" aria-hidden="true">↗</span>
+                </div>
+                <p><resource key="home.capabilities.shaders.body"></resource></p>
+                <code>Compiler · DXIL · MetalLib · SPIR-V</code>
+            </a>
+            <a class="geist-pillar" href="~/guides/extensions/imagesharp.md">
+                <div class="geist-pillar-head">
+                    <h2><resource key="home.capabilities.extensions.title"></resource></h2>
+                    <span class="cell-arrow" aria-hidden="true">↗</span>
+                </div>
+                <p><resource key="home.capabilities.extensions.body"></resource></p>
+                <code>ImageSharp · ImGui · Skia · Upscaling</code>
+            </a>
+            <a class="geist-pillar" href="~/guides/views/architecture.md">
+                <div class="geist-pillar-head">
+                    <h2><resource key="home.capabilities.views.title"></resource></h2>
+                    <span class="cell-arrow" aria-hidden="true">↗</span>
+                </div>
+                <p><resource key="home.capabilities.views.body"></resource></p>
+                <code>Avalonia · MAUI · Uno · WinForms · WinUI · WPF</code>
+            </a>
+        </section>
+    </div>
 </div>

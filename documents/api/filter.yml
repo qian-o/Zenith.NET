@@ -1,0 +1,5 @@
+﻿apiRules:
+  - exclude:
+      uidRegex: ^Silk\.NET(\.|$)
+  - exclude:
+      uidRegex: ^Zenith\.NET\.Views\.Maui\.Resource(\.|$)

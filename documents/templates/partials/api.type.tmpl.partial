@@ -3,13 +3,14 @@
     <section class="api-group" aria-labelledby="{{id}}">
         <div class="api-group-heading">
             <h2 id="{{id}}" data-resource="{{apiTitleKey}}">{{apiTitle}}</h2>
+            <span class="api-group-count">{{apiCount}}</span>
         </div>
         <div class="api-members">
             {{#children}}
                 {{#apiOverload}}
                     <a id="{{id}}" data-uid="{{uid}}"></a>
                 {{/apiOverload}}
-                <section class="api-member" aria-labelledby="{{apiAnchor}}">
+                <section class="api-member{{#apiCompact}} api-member-compact{{/apiCompact}}" aria-labelledby="{{apiAnchor}}">
                     <div class="api-member-heading">
                         <h3 id="{{apiAnchor}}" data-uid="{{uid}}">{{apiName}}</h3>
                         {{>partials/api.source}}

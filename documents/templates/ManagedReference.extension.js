@@ -29,7 +29,9 @@ exports.postTransform = function (model) {
     const strings = resources.prepare(model);
     model.apiName = model.name?.[0]?.value || model.uid;
     model.title = model.apiName;
-    model.apiHasMemberFinder = !model.isNamespace;
+    model.apiKind = (model.type || (model.isNamespace ? 'Namespace' : 'Type')).toLowerCase();
+    model.apiNamespaceUid = !model.isNamespace ? model.namespace?.uid : null;
+    model.apiAssembly = !model.isNamespace && model.assemblies?.[0] ? `${model.assemblies[0]}.dll` : null;
     model.apiSeeAlsoId = 'seealso';
     const hasRelationships = relationshipKeys.some(key => model[key]?.length > 0);
     model.apiHasTypeDetails = !model.isNamespace && (hasRelationships || !!model.namespace?.uid || !!model.assemblies?.length);
@@ -46,6 +48,7 @@ exports.postTransform = function (model) {
     for (const group of model.children || []) {
         group.apiTitleKey = 'ui.reference.' + (model.isEnum ? 'values' : group.id === 'eii' ? 'implementations' : group.id);
         group.apiTitle = resources.get(strings, group.apiTitleKey);
+        group.apiCount = (group.children || []).length;
         for (const item of group.children || []) {
             item.apiName = item.name?.[0]?.value || item.uid;
             // DocFX normalizes pointer/by-ref UIDs to identical IDs in some overloads.
@@ -60,6 +63,10 @@ exports.postTransform = function (model) {
                 overloads.add(item.overload.id);
             }
             prepareSignature(item.syntax, strings);
+            item.apiCompact = !(item.summary?.trim() || item.conceptual?.trim() || item.remarks?.trim()
+                || item.example?.length || item.exceptions?.length || item.seealso?.length
+                || item.syntax?.apiParameterDescriptions?.length || item.syntax?.apiTypeParameterDescriptions?.length
+                || (item.syntax?.apiResult && (item.syntax.apiResult.showType || item.syntax.apiResult.description?.trim())));
         }
     }
     if (model.namespace?.uid && model.namespace.specName) {

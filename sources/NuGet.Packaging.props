@@ -7,7 +7,7 @@
         <Version>1.2.0-alpha</Version>
         <Authors>qian-o</Authors>
         <Copyright>Copyright (c) 2026 qian-o</Copyright>
-        <Description>A cross-platform rendering hardware interface for .NET with a shared C# API for graphics and compute across DirectX 12, Metal 4, and Vulkan 1.4.</Description>
+        <Description>Cross-platform graphics and compute RHI for .NET across DirectX 12, Metal 4, and Vulkan 1.4.</Description>
 
         <RepositoryType>Git</RepositoryType>
         <RepositoryUrl>https://github.com/qian-o/Zenith.NET.git</RepositoryUrl>
@@ -15,7 +15,7 @@
         <PackageIcon>Zenith.NET.png</PackageIcon>
         <PackageLicenseFile>LICENSE</PackageLicenseFile>
         <PackageReadmeFile>README.md</PackageReadmeFile>
-        <PackageTags>RHI;Graphics;GPU;Rendering;CSharp</PackageTags>
+        <PackageTags>Zenith.NET;RHI;Graphics;Compute;GPU;DirectX12;Metal;Vulkan</PackageTags>
         <PackageProjectUrl>https://qian-o.github.io/Zenith.NET</PackageProjectUrl>
 
         <IncludeSymbols>true</IncludeSymbols>

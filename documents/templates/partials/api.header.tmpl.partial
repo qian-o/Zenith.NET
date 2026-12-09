@@ -1,5 +1,14 @@
 ﻿{{!Based on the .NET Foundation DocFX templates, licensed under the MIT license.}}
 <header class="api-heading">
+    <div class="api-eyebrow">
+        <span class="api-kind-badge" data-kind="{{apiKind}}">{{apiKind}}</span>
+        {{#apiNamespaceUid}}
+            <a class="api-eyebrow-ns" href="{{apiNamespaceUid}}.html">{{apiNamespaceUid}}</a>
+        {{/apiNamespaceUid}}
+        {{#apiAssembly}}
+            <span class="api-eyebrow-asm">{{apiAssembly}}</span>
+        {{/apiAssembly}}
+    </div>
     <h1 id="{{id}}" data-uid="{{uid}}">{{apiName}}</h1>
     {{#summary}}
         <div class="api-summary">{{{summary}}}</div>

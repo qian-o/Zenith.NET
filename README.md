@@ -5,7 +5,7 @@
 <h1 align="center">Zenith.NET</h1>
 
 <p align="center">
-  Cross-platform graphics for .NET
+  Cross-platform graphics and compute RHI for .NET
 </p>
 
 <p align="center">
@@ -16,63 +16,58 @@
 
 <p align="center">
   <a href="https://qian-o.github.io/Zenith.NET/">Documentation</a> ·
-  <a href="https://qian-o.github.io/Zenith.NET/learn/samples.html">Samples</a> ·
+  <a href="https://qian-o.github.io/Zenith.NET/guides/getting-started/quickstart.html">Quickstart</a> ·
+  <a href="https://qian-o.github.io/Zenith.NET/samples/index.html">Samples</a> ·
   <a href="https://qian-o.github.io/Zenith.NET/api/">API Reference</a> ·
   <a href="https://www.nuget.org/packages/Zenith.NET">NuGet</a>
 </p>
 
-Zenith.NET is a rendering hardware interface (RHI) for .NET, with a shared C# API for graphics and compute across **DirectX 12, Metal 4, and Vulkan 1.4**.
+Zenith.NET is an explicit, bindless rendering hardware interface (RHI) for .NET across **DirectX 12**, **Metal 4**, and **Vulkan 1.4**.
 
 ## Features
 
-- Create buffers, textures, views, heaps, and pipelines for graphics and compute through the shared API.
-- Record graphics, compute, and transfer work in command buffers. Use barriers and texture transitions to order dependent accesses, and timelines to coordinate queue submissions.
-- Compile Slang shaders for the selected graphics API with `Zenith.NET.Compiler`.
-- Use ray queries and mesh shading when the device reports support.
-- Present through native swap chains or optional UI rendering controls.
+- Explicit multi-queue command recording, memory residency, barriers, transitions, and timelines.
+- Bindless resource indexing with Slang shaders compiled to DXIL, MetalLib, and SPIR-V.
+- Graphics, compute, indirect drawing, inline `RayQuery` ray tracing, mesh shading, and queries.
+- Native swap-chain presentation and GPU viewport controls for Avalonia, MAUI, Uno, WinForms, WinUI, and WPF.
+- Optional extensions for ImageSharp textures, Dear ImGui, Skia 2D, and DLSS / FSR / MetalFX upscaling.
 
-## Getting started
+## Getting Started
 
-Follow [First Triangle](https://qian-o.github.io/Zenith.NET/learn/first-triangle.html) to create a .NET console application and draw your first triangle.
-
-Continue with [Learn](https://qian-o.github.io/Zenith.NET/learn/index.html) for the core concepts, or browse [Samples](https://qian-o.github.io/Zenith.NET/learn/samples.html) for graphics and compute examples.
+Start with [Quickstart](https://qian-o.github.io/Zenith.NET/guides/getting-started/quickstart.html) to render a cross-platform triangle in a single file, then read [Overview](https://qian-o.github.io/Zenith.NET/guides/getting-started/overview.html) and [Core RHI](https://qian-o.github.io/Zenith.NET/guides/core/context-and-queues.html), or explore runnable [Samples](https://qian-o.github.io/Zenith.NET/samples/index.html).
 
 ## Packages
 
-### Graphics packages
+### Core & Backends
 
-| Package | Purpose |
+| Package | Description |
 | --- | --- |
-| [Zenith.NET](https://www.nuget.org/packages/Zenith.NET) | Shared graphics and compute API. |
-| [Zenith.NET.Compiler](https://www.nuget.org/packages/Zenith.NET.Compiler) | Compiles Slang shaders for the selected graphics API. |
-| [Zenith.NET.DirectX12](https://www.nuget.org/packages/Zenith.NET.DirectX12) | DirectX 12 implementation of the shared API. |
-| [Zenith.NET.Metal](https://www.nuget.org/packages/Zenith.NET.Metal) | Metal 4 implementation of the shared API. |
-| [Zenith.NET.Vulkan](https://www.nuget.org/packages/Zenith.NET.Vulkan) | Vulkan 1.4 implementation of the shared API. |
+| [Zenith.NET](https://www.nuget.org/packages/Zenith.NET) | Core RHI abstractions, resources, pipelines, synchronization, and swap chains. |
+| [Zenith.NET.Compiler](https://www.nuget.org/packages/Zenith.NET.Compiler) | Runtime and offline Slang shader compiler targeting DXIL, MetalLib, and SPIR-V. |
+| [Zenith.NET.DirectX12](https://www.nuget.org/packages/Zenith.NET.DirectX12) | DirectX 12 backend for Windows. |
+| [Zenith.NET.Metal](https://www.nuget.org/packages/Zenith.NET.Metal) | Metal 4 backend for macOS, iOS, and Mac Catalyst. |
+| [Zenith.NET.Vulkan](https://www.nuget.org/packages/Zenith.NET.Vulkan) | Vulkan 1.4 backend for Windows, Linux, and Android. |
 
 ### Extensions
 
-| Package | Purpose |
+| Package | Description |
 | --- | --- |
-| [Zenith.NET.Extensions.ImageSharp](https://www.nuget.org/packages/Zenith.NET.Extensions.ImageSharp) | Loads images into GPU textures using ImageSharp. |
-| [Zenith.NET.Extensions.ImGui](https://www.nuget.org/packages/Zenith.NET.Extensions.ImGui) | Dear ImGui rendering and input integration. |
-| [Zenith.NET.Extensions.Skia](https://www.nuget.org/packages/Zenith.NET.Extensions.Skia) | SkiaSharp drawing on GPU textures. |
-| [Zenith.NET.Extensions.Upscaling](https://www.nuget.org/packages/Zenith.NET.Extensions.Upscaling) | Super resolution, ray reconstruction, and frame generation. |
+| [Zenith.NET.Extensions.ImageSharp](https://www.nuget.org/packages/Zenith.NET.Extensions.ImageSharp) | Texture decoding and mipmap upload via SixLabors.ImageSharp. |
+| [Zenith.NET.Extensions.ImGui](https://www.nuget.org/packages/Zenith.NET.Extensions.ImGui) | Dear ImGui rendering, input forwarding, and GPU texture bindings. |
+| [Zenith.NET.Extensions.Skia](https://www.nuget.org/packages/Zenith.NET.Extensions.Skia) | GPU-accelerated SkiaSharp 2D vector canvas and texture interop. |
+| [Zenith.NET.Extensions.Upscaling](https://www.nuget.org/packages/Zenith.NET.Extensions.Upscaling) | Super Resolution, Ray Reconstruction, and Frame Generation via DLSS, FSR, and MetalFX. |
 
-### UI integrations
+### UI Views
 
-| Package | Purpose |
+| Package | Description |
 | --- | --- |
-| [Zenith.NET.Views](https://www.nuget.org/packages/Zenith.NET.Views) | Shared interfaces and frame events for rendering controls. |
-| [Zenith.NET.Views.Avalonia](https://www.nuget.org/packages/Zenith.NET.Views.Avalonia) | Avalonia rendering control. |
-| [Zenith.NET.Views.Maui](https://www.nuget.org/packages/Zenith.NET.Views.Maui) | .NET MAUI rendering control. |
-| [Zenith.NET.Views.WinForms](https://www.nuget.org/packages/Zenith.NET.Views.WinForms) | Windows Forms rendering control. |
-| [Zenith.NET.Views.WinUI](https://www.nuget.org/packages/Zenith.NET.Views.WinUI) | WinUI and Uno Platform rendering control. |
-| [Zenith.NET.Views.WPF](https://www.nuget.org/packages/Zenith.NET.Views.WPF) | WPF rendering control. |
+| [Zenith.NET.Views](https://www.nuget.org/packages/Zenith.NET.Views) | Shared `IZenithView` contract and adaptive frame scheduler. |
+| [Zenith.NET.Views.Avalonia](https://www.nuget.org/packages/Zenith.NET.Views.Avalonia) | Avalonia UI GPU rendering control. |
+| [Zenith.NET.Views.Maui](https://www.nuget.org/packages/Zenith.NET.Views.Maui) | .NET MAUI GPU rendering control. |
+| [Zenith.NET.Views.WinForms](https://www.nuget.org/packages/Zenith.NET.Views.WinForms) | Windows Forms GPU rendering control. |
+| [Zenith.NET.Views.WinUI](https://www.nuget.org/packages/Zenith.NET.Views.WinUI) | WinUI 3 and Uno Platform GPU rendering control. |
+| [Zenith.NET.Views.WPF](https://www.nuget.org/packages/Zenith.NET.Views.WPF) | WPF GPU rendering control. |
 
-## Questions
+## Community & License
 
-Ask usage questions in [GitHub Discussions](https://github.com/qian-o/Zenith.NET/discussions).
-
-## License
-
-[MIT](https://github.com/qian-o/Zenith.NET/blob/master/LICENSE)
+Ask questions in [GitHub Discussions](https://github.com/qian-o/Zenith.NET/discussions). Released under the [MIT License](https://github.com/qian-o/Zenith.NET/blob/master/LICENSE).

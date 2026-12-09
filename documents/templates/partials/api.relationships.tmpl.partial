@@ -19,7 +19,7 @@
         {{#inheritance.0}}
             <div class="api-relation">
                 <h4 data-resource="ui.reference.inheritance">{{r.ui.reference.inheritance}}</h4>
-                <ul>
+                <ul class="api-inheritance">
                     {{#inheritance}}
                         <li>{{{specName.0.value}}}</li>
                     {{/inheritance}}

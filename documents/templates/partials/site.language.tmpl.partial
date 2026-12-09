@@ -1,18 +1,10 @@
 ﻿<details class="language-menu" id="language-menu">
-    <summary data-resource-label="ui.language.label" data-resource-title="ui.language.label" aria-label="{{r.ui.language.label}}" title="{{r.ui.language.label}}">
-        <i class="bi bi-translate" aria-hidden="true"></i>
+    <summary data-resource-label="ui.language.label" aria-label="{{r.ui.language.label}}">
+        <svg class="geist-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M2.25 8h11.5M8 2a8.5 8.5 0 0 1 0 12M8 2a8.5 8.5 0 0 0 0 12"/></svg>
     </summary>
     <nav class="language-options" data-resource-label="ui.language.label" aria-label="{{r.ui.language.label}}">
         {{#_languages}}
-            {{#available}}
-                <a href="?lang={{code}}" lang="{{code}}" hreflang="{{code}}" data-language-code="{{code}}">{{label}}</a>
-            {{/available}}
-            {{^available}}
-                <span class="language-pending" data-language-code="{{code}}" aria-disabled="true">
-                    <span lang="{{code}}">{{label}}</span>
-                    <small data-resource="ui.language.unavailable">{{r.ui.language.unavailable}}</small>
-                </span>
-            {{/available}}
+            <a href="?lang={{code}}" lang="{{code}}" hreflang="{{code}}" data-language-code="{{code}}">{{label}}</a>
         {{/_languages}}
     </nav>
 </details>

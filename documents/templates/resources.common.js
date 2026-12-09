@@ -1,8 +1,21 @@
-﻿const format = require('./public/resource-format.js');
-const keyPattern = /^[a-z][a-zA-Z0-9]*(\.[a-z][a-zA-Z0-9]*)+$/;
+﻿const keyPattern = /^[a-z][a-zA-Z0-9]*(\.[a-z][a-zA-Z0-9]*)+$/;
 const escape = value => String(value).replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]));
 const json = value => JSON.stringify(value).replace(/</g, '\\u003c');
 const setting = (model, key) => model[key] ?? model._metadata?.[key];
+
+function parts(value) {
+    const result = [];
+    let offset = 0;
+    for (const match of value.matchAll(/\{([a-zA-Z][a-zA-Z0-9]*)\}/g)) {
+        if (match.index > offset) result.push({ text: value.slice(offset, match.index) });
+        result.push({ slot: match[1] });
+        offset = match.index + match[0].length;
+    }
+    if (offset < value.length) result.push({ text: value.slice(offset) });
+    return result;
+}
+
+const placeholders = value => [...new Set(parts(value).filter(part => part.slot).map(part => part.slot))].sort();
 
 exports.dictionary = function (model) {
     const result = {};
@@ -16,7 +29,7 @@ exports.dictionary = function (model) {
 };
 
 exports.source = function (model) {
-    const code = setting(model, '_sourceLanguage');
+    const code = setting(model, '_lang');
     const source = model.__global._shared[`~/locales/${code}/strings.yml`];
     if (!source) throw new Error(`Missing source dictionary: locales/${code}/strings.yml`);
     return exports.dictionary(source);
@@ -36,7 +49,7 @@ exports.validate = function (model) {
     for (const key of new Set([...Object.keys(source), ...Object.keys(dictionary)])) {
         const expected = exports.get(source, key);
         const value = exports.get(dictionary, key);
-        if (JSON.stringify(format.placeholders(expected)) !== JSON.stringify(format.placeholders(value))) {
+        if (JSON.stringify(placeholders(expected)) !== JSON.stringify(placeholders(value))) {
             throw new Error(`Resource placeholders differ: ${key} (${model._key})`);
         }
     }
@@ -45,7 +58,8 @@ exports.validate = function (model) {
 
 exports.prepare = function (model) {
     const source = exports.source(model);
-    const interfaceEntries = Object.entries(source).filter(([key]) => key.startsWith('ui.') || key.endsWith('.title'));
+    const isClientKey = key => key.startsWith('ui.') || /^[^.]+\.(?:title|summary)$/.test(key) || /^guides\.[^.]+\.title$/.test(key);
+    const interfaceEntries = Object.entries(source).filter(([key]) => isClientKey(key));
     model.r = Object.create(null);
     for (const [key, value] of interfaceEntries) {
         const path = key.split('.');
@@ -59,14 +73,9 @@ exports.prepare = function (model) {
             model[field] = exports.get(source, model[field].slice(1));
         }
     }
-    model._languages = model._languages.map(language => ({
-        ...language,
-        available: Boolean(model.__global._shared[`~/locales/${language.code}/strings.yml`])
-    }));
     model._resourceState = json({
-        sourceLanguage: model._sourceLanguage,
-        languages: model._languages,
-        placeholders: Object.fromEntries(Object.entries(source).map(([key, value]) => [key, format.placeholders(value)])),
+        sourceLanguage: model._lang,
+        languages: model._languages.map(({ code, label }) => ({ code, label })),
         strings: Object.fromEntries(interfaceEntries)
     });
     return source;
@@ -104,10 +113,10 @@ exports.bind = function (html, dictionary, templates) {
             slots[child.name] = renderChildren(child);
         }
         const value = exports.get(dictionary, node.name);
-        if (JSON.stringify(Object.keys(slots).sort()) !== JSON.stringify(format.placeholders(value))) {
+        if (JSON.stringify(Object.keys(slots).sort()) !== JSON.stringify(placeholders(value))) {
             throw new Error(`Binding slots differ: ${node.name}`);
         }
-        const content = format.parts(value).map(part => part.text !== undefined ? escape(part.text) : slots[part.slot]).join('');
+        const content = parts(value).map(part => part.text !== undefined ? escape(part.text) : slots[part.slot]).join('');
         let reference = '';
         if (Object.keys(slots).length) {
             const id = `resource-slots-${templates.length}`;

@@ -12,25 +12,41 @@ description: '@reference.meta.description'
             <resource key="reference.description"></resource>
         </p>
     </header>
-    <div class="api-start-grid">
-        <a href="~/api/Zenith.NET.GraphicsContext.yml">
-            <span>
-                <resource key="reference.entries.context.label"></resource>
-            </span>
-            <strong>GraphicsContext</strong>
-            <p>
-                <resource key="reference.entries.context.description"></resource>
-            </p>
-        </a>
-        <a href="~/api/Zenith.NET.CommandBuffer.yml">
-            <span>
-                <resource key="reference.entries.commands.label"></resource>
-            </span>
-            <strong>CommandBuffer</strong>
-            <p>
-                <resource key="reference.entries.commands.description"></resource>
-            </p>
-        </a>
+    <div class="geist-hairline-wrap api-start-wrap">
+        <div class="api-start-grid">
+            <a href="~/api/Zenith.NET.GraphicsContext.yml">
+                <div class="api-start-head">
+                    <span><resource key="reference.entries.context.label"></resource></span>
+                    <span class="cell-arrow" aria-hidden="true">↗</span>
+                </div>
+                <strong>GraphicsContext</strong>
+                <p><resource key="reference.entries.context.description"></resource></p>
+            </a>
+            <a href="~/api/Zenith.NET.CommandBuffer.yml">
+                <div class="api-start-head">
+                    <span><resource key="reference.entries.commands.label"></resource></span>
+                    <span class="cell-arrow" aria-hidden="true">↗</span>
+                </div>
+                <strong>CommandBuffer</strong>
+                <p><resource key="reference.entries.commands.description"></resource></p>
+            </a>
+            <a href="~/api/Zenith.NET.ZenithCompiler.yml">
+                <div class="api-start-head">
+                    <span><resource key="reference.entries.compiler.label"></resource></span>
+                    <span class="cell-arrow" aria-hidden="true">↗</span>
+                </div>
+                <strong>ZenithCompiler</strong>
+                <p><resource key="reference.entries.compiler.description"></resource></p>
+            </a>
+            <a href="~/api/Zenith.NET.Views.IZenithView.yml">
+                <div class="api-start-head">
+                    <span><resource key="reference.entries.views.label"></resource></span>
+                    <span class="cell-arrow" aria-hidden="true">↗</span>
+                </div>
+                <strong>IZenithView</strong>
+                <p><resource key="reference.entries.views.description"></resource></p>
+            </a>
+        </div>
     </div>
     <section class="api-group">
         <div class="api-group-heading">
@@ -38,7 +54,9 @@ description: '@reference.meta.description'
                 <resource key="ui.api.namespaces"></resource>
             </h2>
         </div>
-        <div class="api-namespace-grid" id="api-namespace-grid"></div>
+        <div class="geist-hairline-wrap">
+            <div class="api-namespace-grid" id="api-namespace-grid"></div>
+        </div>
         <noscript>
             <p>
                 <a href="~/api/Zenith.NET.yml">

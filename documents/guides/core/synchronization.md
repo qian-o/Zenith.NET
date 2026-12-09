@@ -1,0 +1,159 @@
+﻿---
+title: '@coreSync.title'
+description: '@coreSync.description'
+---
+
+<h1 id="synchronization-and-presentation">
+    <resource key="coreSync.title"></resource>
+</h1>
+<p>
+    <resource key="coreSync.description"></resource>
+</p>
+
+<h2 id="synchronization-primitives">
+    <resource key="coreSync.primitives.title"></resource>
+</h2>
+<p>
+    <resource key="coreSync.primitives.body"></resource>
+</p>
+
+```mermaid
+flowchart TD
+    Dep["GPU Dependency"] -->|"Same Queue: Buffer / Stage"| Barrier["CommandBuffer.Barrier(before, after)"]
+    Dep -->|"Same Queue: Texture Layout"| Transition["CommandBuffer.Transition(texture, subresource, before, after)"]
+    Dep -->|"Cross-Queue / CPU"| Timeline["TimelineValue -> Submit(waits) / Wait()"]
+```
+
+<table>
+    <thead>
+        <tr>
+            <th><resource key="coreSync.primitives.table.scenario"></resource></th>
+            <th><resource key="coreSync.primitives.table.primitive"></resource></th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td><resource key="coreSync.primitives.table.stages"></resource></td>
+            <td><a class="xref" href="xref:Zenith.NET.CommandBuffer.Barrier(Zenith.NET.BarrierStages,Zenith.NET.BarrierStages)"><code>CommandBuffer.Barrier</code></a></td>
+        </tr>
+        <tr>
+            <td><resource key="coreSync.primitives.table.layout"></resource></td>
+            <td><a class="xref" href="xref:Zenith.NET.CommandBuffer.Transition(Zenith.NET.Texture,Zenith.NET.TextureSubresource,Zenith.NET.TextureLayout,Zenith.NET.TextureLayout)"><code>CommandBuffer.Transition</code></a></td>
+        </tr>
+        <tr>
+            <td><resource key="coreSync.primitives.table.crossQueue"></resource></td>
+            <td><resource key="coreSync.primitives.table.crossQueueApi"><slot name="timelineValue"><a class="xref" href="xref:Zenith.NET.TimelineValue"><code>TimelineValue</code></a></slot><slot name="submit"><a class="xref" href="xref:Zenith.NET.CommandBuffer.Submit(System.ReadOnlySpan{Zenith.NET.TimelineValue})"><code>Submit(waits)</code></a></slot></resource></td>
+        </tr>
+        <tr>
+            <td><resource key="coreSync.primitives.table.cpuWait"></resource></td>
+            <td><a class="xref" href="xref:Zenith.NET.TimelineValue.Wait"><code>TimelineValue.Wait()</code></a> / <code>queue.<a class="code-reference" href="xref:Zenith.NET.CommandQueue.Timeline">Timeline</a>.<a class="code-reference" href="xref:Zenith.NET.Timeline.Signal">Signal</a>().<a class="code-reference" href="xref:Zenith.NET.TimelineValue.Wait">Wait</a>()</code></td>
+        </tr>
+    </tbody>
+</table>
+
+<h2 id="barriers-and-transitions">
+    <resource key="coreSync.barriers.title"></resource>
+</h2>
+<p>
+    <resource key="coreSync.barriers.body">
+        <slot name="barrier"><a class="xref" href="xref:Zenith.NET.CommandBuffer.Barrier(Zenith.NET.BarrierStages,Zenith.NET.BarrierStages)"><code>Barrier</code></a></slot>
+        <slot name="transition"><a class="xref" href="xref:Zenith.NET.CommandBuffer.Transition(Zenith.NET.Texture,Zenith.NET.TextureSubresource,Zenith.NET.TextureLayout,Zenith.NET.TextureLayout)"><code>Transition</code></a></slot>
+    </resource>
+</p>
+
+```csharp
+// Order two dependent compute dispatches writing and reading the same storage buffer.
+commandBuffer.Barrier(BarrierStages.ComputeShading, BarrierStages.ComputeShading);
+
+// Switch mip 0, array layer 0 (default subresource) from compute storage write to fragment sampling.
+commandBuffer.Transition(outputTexture, default, TextureLayout.Storage, TextureLayout.Sampled);
+```
+
+<aside class="geist-callout geist-callout-warn">
+    <p>
+        <resource key="coreSync.barriers.undefinedWarning">
+            <slot name="undefined"><a class="xref" href="xref:Zenith.NET.TextureLayout.Undefined"><code>TextureLayout.Undefined</code></a></slot>
+        </resource>
+    </p>
+</aside>
+
+<h2 id="timelines-and-in-flight">
+    <resource key="coreSync.timelines.title"></resource>
+</h2>
+<p>
+    <resource key="coreSync.timelines.body">
+        <slot name="timelineValue"><a class="xref" href="xref:Zenith.NET.TimelineValue"><code>TimelineValue</code></a></slot>
+    </resource>
+</p>
+
+```csharp
+// Hand off a compute submission to the graphics queue without blocking the CPU.
+TimelineValue computed = computeCommandBuffer.Submit();
+TimelineValue rendered = graphicsCommandBuffer.Submit(computed);
+
+// Wait only before overwriting shared CPU-visible memory, resizing, or disposing resources.
+rendered.Wait();
+```
+
+<h2 id="native-presentation">
+    <resource key="coreSync.presentation.title"></resource>
+</h2>
+<p>
+    <resource key="coreSync.presentation.body">
+        <slot name="surface"><a class="xref" href="xref:Zenith.NET.Surface"><code>Surface</code></a></slot>
+        <slot name="swapChain"><a class="xref" href="xref:Zenith.NET.SwapChain"><code>SwapChain</code></a></slot>
+        <slot name="viewsLink"><a href="~/guides/views/architecture.md"><resource key="views.title"></resource></a></slot>
+    </resource>
+</p>
+
+<table>
+    <thead>
+        <tr>
+            <th><resource key="coreSync.presentation.table.factory"></resource></th>
+            <th><resource key="coreSync.presentation.table.handles"></resource></th>
+            <th><resource key="coreSync.presentation.table.platform"></resource></th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td><a class="xref" href="xref:Zenith.NET.Surface.Win32(System.IntPtr,System.UInt32,System.UInt32)"><code>Surface.Win32</code></a></td>
+            <td><code>HWND</code></td>
+            <td>Windows (DirectX 12 / Vulkan)</td>
+        </tr>
+        <tr>
+            <td><a class="xref" href="xref:Zenith.NET.Surface.Apple(System.IntPtr,System.UInt32,System.UInt32)"><code>Surface.Apple</code></a></td>
+            <td><code>CAMetalLayer</code></td>
+            <td>macOS / iOS / MacCatalyst (Metal)</td>
+        </tr>
+        <tr>
+            <td><a class="xref" href="xref:Zenith.NET.Surface.Wayland(System.IntPtr,System.IntPtr,System.UInt32,System.UInt32)"><code>Surface.Wayland</code></a></td>
+            <td><code>wl_display</code>, <code>wl_surface</code></td>
+            <td>Linux Wayland (Vulkan)</td>
+        </tr>
+        <tr>
+            <td><a class="xref" href="xref:Zenith.NET.Surface.Xlib(System.IntPtr,System.IntPtr,System.UInt32,System.UInt32)"><code>Surface.Xlib</code></a></td>
+            <td><code>Display*</code>, <code>Window</code></td>
+            <td>Linux X11 / XWayland (Vulkan)</td>
+        </tr>
+        <tr>
+            <td><a class="xref" href="xref:Zenith.NET.Surface.Android(System.IntPtr,System.UInt32,System.UInt32)"><code>Surface.Android</code></a></td>
+            <td><code>ANativeWindow</code></td>
+            <td>Android (Vulkan)</td>
+        </tr>
+    </tbody>
+</table>
+
+<p>
+    <resource key="coreSync.presentation.presentQueue">
+        <slot name="flag"><a class="xref" href="xref:Zenith.NET.SwapChainDesc.IsPresentQueueEnabled"><code>SwapChainDesc.IsPresentQueueEnabled</code></a></slot>
+        <slot name="swapChainQueue"><a class="xref" href="xref:Zenith.NET.SwapChain.Queue"><code>SwapChain.Queue</code></a></slot>
+        <slot name="resize"><a class="xref" href="xref:Zenith.NET.SwapChain.Resize(System.UInt32,System.UInt32)"><code>SwapChain.Resize</code></a></slot>
+        <slot name="refresh"><a class="xref" href="xref:Zenith.NET.SwapChain.Refresh(Zenith.NET.Surface)"><code>SwapChain.Refresh</code></a></slot>
+    </resource>
+</p>
+
+```csharp
+// Drain the swap-chain queue before resizing or recreating size-dependent targets.
+swapChain.Queue.Timeline.Signal().Wait();
+swapChain.Resize(physicalWidth, physicalHeight);
+```
