@@ -50,23 +50,23 @@ flowchart TD
     </thead>
     <tbody>
         <tr>
-            <td><code>Zenith.NET</code></td>
+            <td><a href="~/api/Zenith.NET.yml"><code>Zenith.NET</code></a></td>
             <td><resource key="overview.packages.core.zenith"></resource></td>
         </tr>
         <tr>
-            <td><code>Zenith.NET.Compiler</code></td>
+            <td><a href="~/guides/core/shaders-and-bindless.md"><code>Zenith.NET.Compiler</code></a></td>
             <td><resource key="overview.packages.core.compiler"></resource></td>
         </tr>
         <tr>
-            <td><code>Zenith.NET.DirectX12</code></td>
+            <td><a href="~/api/Zenith.NET.DirectX12.yml"><code>Zenith.NET.DirectX12</code></a></td>
             <td><resource key="overview.packages.core.directx12"></resource></td>
         </tr>
         <tr>
-            <td><code>Zenith.NET.Metal</code></td>
+            <td><a href="~/api/Zenith.NET.Metal.yml"><code>Zenith.NET.Metal</code></a></td>
             <td><resource key="overview.packages.core.metal"></resource></td>
         </tr>
         <tr>
-            <td><code>Zenith.NET.Vulkan</code></td>
+            <td><a href="~/api/Zenith.NET.Vulkan.yml"><code>Zenith.NET.Vulkan</code></a></td>
             <td><resource key="overview.packages.core.vulkan"></resource></td>
         </tr>
     </tbody>
@@ -115,7 +115,7 @@ flowchart TD
     <tbody>
         <tr>
             <td><a href="~/guides/views/architecture.md"><code>Zenith.NET.Views</code></a></td>
-            <td><resource key="overview.packages.views.base"></resource></td>
+            <td><resource key="overview.packages.views.base"><slot name="iZenithView"><a class="xref" href="xref:Zenith.NET.Views.IZenithView"><code>IZenithView</code></a></slot><slot name="frameScheduler"><a class="xref" href="xref:Zenith.NET.Views.FrameScheduler"><code>FrameScheduler</code></a></slot></resource></td>
         </tr>
         <tr>
             <td><a href="~/guides/views/frameworks.md"><code>Zenith.NET.Views.Avalonia</code></a></td>

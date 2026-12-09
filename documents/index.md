@@ -17,7 +17,7 @@ description: '@home.meta.description'
             <div class="geist-hero-actions">
                 <a class="btn-geist-primary" href="~/guides/getting-started/quickstart.md">
                     <resource key="home.cta.start"></resource>
-                    <span class="btn-arrow" aria-hidden="true">→</span>
+                    <span class="btn-arrow" aria-hidden="true"><svg class="geist-icon" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.25 8h9.5M8.75 4l4 4-4 4"/></svg></span>
                 </a>
                 <div class="hero-install">
                     <code><span class="hero-install-prompt">$</span> dotnet add package Zenith.NET</code>
@@ -37,7 +37,7 @@ description: '@home.meta.description'
             <a class="geist-pillar" href="~/guides/getting-started/overview.md">
                 <div class="geist-pillar-head">
                     <h2><resource key="home.capabilities.rhi.title"></resource></h2>
-                    <span class="cell-arrow" aria-hidden="true">↗</span>
+                    <span class="cell-arrow" aria-hidden="true"><svg class="geist-icon" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 11.5 11.5 4.5M5.75 4.5h5.75v5.75"/></svg></span>
                 </div>
                 <p><resource key="home.capabilities.rhi.body"></resource></p>
                 <code>DirectX 12 · Metal 4 · Vulkan 1.4</code>
@@ -45,7 +45,7 @@ description: '@home.meta.description'
             <a class="geist-pillar" href="~/guides/core/shaders-and-bindless.md">
                 <div class="geist-pillar-head">
                     <h2><resource key="home.capabilities.shaders.title"></resource></h2>
-                    <span class="cell-arrow" aria-hidden="true">↗</span>
+                    <span class="cell-arrow" aria-hidden="true"><svg class="geist-icon" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 11.5 11.5 4.5M5.75 4.5h5.75v5.75"/></svg></span>
                 </div>
                 <p><resource key="home.capabilities.shaders.body"></resource></p>
                 <code>Compiler · DXIL · MetalLib · SPIR-V</code>
@@ -53,7 +53,7 @@ description: '@home.meta.description'
             <a class="geist-pillar" href="~/guides/extensions/imagesharp.md">
                 <div class="geist-pillar-head">
                     <h2><resource key="home.capabilities.extensions.title"></resource></h2>
-                    <span class="cell-arrow" aria-hidden="true">↗</span>
+                    <span class="cell-arrow" aria-hidden="true"><svg class="geist-icon" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 11.5 11.5 4.5M5.75 4.5h5.75v5.75"/></svg></span>
                 </div>
                 <p><resource key="home.capabilities.extensions.body"></resource></p>
                 <code>ImageSharp · ImGui · Skia · Upscaling</code>
@@ -61,7 +61,7 @@ description: '@home.meta.description'
             <a class="geist-pillar" href="~/guides/views/architecture.md">
                 <div class="geist-pillar-head">
                     <h2><resource key="home.capabilities.views.title"></resource></h2>
-                    <span class="cell-arrow" aria-hidden="true">↗</span>
+                    <span class="cell-arrow" aria-hidden="true"><svg class="geist-icon" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 11.5 11.5 4.5M5.75 4.5h5.75v5.75"/></svg></span>
                 </div>
                 <p><resource key="home.capabilities.views.body"></resource></p>
                 <code>Avalonia · MAUI · Uno · WinForms · WinUI · WPF</code>

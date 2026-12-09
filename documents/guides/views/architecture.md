@@ -86,7 +86,7 @@ sequenceDiagram
         <tr>
             <td><resource key="viewsArch.comparison.table.presentation"></resource></td>
             <td><resource key="viewsArch.comparison.table.viewsPresentation"></resource></td>
-            <td><resource key="viewsArch.comparison.table.swapChainPresentation"></resource></td>
+            <td><resource key="viewsArch.comparison.table.swapChainPresentation"><slot name="resize"><a class="xref" href="xref:Zenith.NET.SwapChain.Resize(System.UInt32,System.UInt32)"><code>Resize</code></a></slot><slot name="refresh"><a class="xref" href="xref:Zenith.NET.SwapChain.Refresh(Zenith.NET.Surface)"><code>Refresh</code></a></slot></resource></td>
         </tr>
         <tr>
             <td><resource key="viewsArch.comparison.table.frameGen"></resource></td>

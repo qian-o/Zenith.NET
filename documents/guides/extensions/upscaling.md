@@ -23,6 +23,7 @@ flowchart LR
 <p>
     <resource key="extUpscaling.setup.body">
         <slot name="package"><code>Zenith.NET.Extensions.Upscaling</code></slot>
+        <slot name="csproj"><code>.csproj</code></slot>
         <slot name="init"><code>InitializeUpscaling</code></slot>
         <slot name="upscalingInput"><code>TextureUsages.UpscalingInput</code></slot>
     </resource>

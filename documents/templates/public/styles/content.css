@@ -738,7 +738,7 @@ article a.geist-pillar:hover > code {
 }
 
 .samples-hero {
-    padding: clamp(36px, 5vw, 52px) clamp(24px, 4.5vw, 56px) 28px;
+    padding: clamp(36px, 4.6vw, 54px) clamp(24px, 4.5vw, 56px) 28px;
     border-bottom: 1px solid var(--geist-border);
 }
 
@@ -925,6 +925,9 @@ article a.geist-pillar:hover > code {
 }
 
 .sample-links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
     color: var(--geist-text);
     font: 500 12.5px/1.3 var(--geist-font-mono);
     text-decoration: none;
@@ -935,8 +938,14 @@ article a.geist-pillar:hover > code {
     text-decoration: none;
 }
 
+.sample-links a:hover .cell-arrow {
+    color: var(--geist-accent);
+    transform: translate(2px, -2px);
+}
+
 .samples-footer {
     padding: 20px clamp(24px, 4.5vw, 56px) 32px;
+    border-bottom: 1px solid var(--geist-border);
     background: var(--geist-surface);
 }
 

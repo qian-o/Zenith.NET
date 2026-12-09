@@ -57,8 +57,8 @@
     --geist-sidebar-api: 300px;
 
     /* Typography stacks */
-    --geist-font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif;
-    --geist-font-mono: "SFMono-Regular", ui-monospace, Menlo, Consolas, "Liberation Mono", monospace;
+    --geist-font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", "PingFang SC", "Hiragino Sans", "Hiragino Sans GB", "Apple SD Gothic Neo", "Microsoft YaHei UI", "Microsoft YaHei", "Yu Gothic UI", "Malgun Gothic", "Noto Sans SC", "Noto Sans JP", "Noto Sans KR", sans-serif;
+    --geist-font-mono: "SFMono-Regular", ui-monospace, Menlo, "Cascadia Mono", Consolas, "Liberation Mono", "PingFang SC", "Hiragino Sans", "Apple SD Gothic Neo", "Microsoft YaHei UI", "Microsoft YaHei", "Yu Gothic UI", "Malgun Gothic", "Noto Sans SC", "Noto Sans JP", "Noto Sans KR", monospace;
 }
 
 [data-theme="dark"] {

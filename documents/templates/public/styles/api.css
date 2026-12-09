@@ -234,10 +234,14 @@
 }
 
 .api-reference summary::after {
-    content: "+";
-    color: var(--geist-muted);
-    font: 16px/1 var(--geist-font-mono);
-    transition: transform var(--geist-normal) var(--geist-ease);
+    content: "";
+    flex-shrink: 0;
+    width: 13px;
+    height: 13px;
+    background-color: var(--geist-muted);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='M8 3.25v9.5M3.25 8h9.5'/%3E%3C/svg%3E") no-repeat center / contain;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='M8 3.25v9.5M3.25 8h9.5'/%3E%3C/svg%3E") no-repeat center / contain;
+    transition: transform var(--geist-normal) var(--geist-ease), background-color var(--geist-fast) var(--geist-ease);
 }
 
 .api-reference details[open] > summary::after {
@@ -246,6 +250,10 @@
 
 .api-reference summary:hover {
     color: var(--geist-text);
+}
+
+.api-reference summary:hover::after {
+    background-color: currentColor;
 }
 
 .api-relationships-body {
@@ -320,13 +328,16 @@
 }
 
 .api-relation ul.api-inheritance > li + li::before {
-    content: "→";
+    content: "";
     position: absolute;
-    left: -16px;
+    left: -17px;
     top: 50%;
+    width: 11px;
+    height: 11px;
     transform: translateY(-50%);
-    color: var(--geist-muted);
-    font-size: 11.5px;
+    background-color: var(--geist-muted);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.25 8h9.5M8.75 4l4 4-4 4'/%3E%3C/svg%3E") no-repeat center / contain;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.25 8h9.5M8.75 4l4 4-4 4'/%3E%3C/svg%3E") no-repeat center / contain;
     pointer-events: none;
 }
 

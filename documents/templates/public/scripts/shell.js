@@ -13,7 +13,9 @@ const svgTemplates = {
     search: '<svg class="geist-icon" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.25" cy="7.25" r="4.75"/><path d="m10.75 10.75 3 3"/></svg>',
     close: '<svg class="geist-icon" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg>',
     'chevron-right': '<svg class="geist-icon" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 3.5 4.5 4.5L6 12.5"/></svg>',
-    'chevron-down': '<svg class="geist-icon" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 6 4.5 4.5L12.5 6"/></svg>'
+    'chevron-down': '<svg class="geist-icon" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 6 4.5 4.5L12.5 6"/></svg>',
+    'arrow-up-right': '<svg class="geist-icon" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11.5 11.5 4.5M5.75 4.5h5.75v5.75"/></svg>',
+    'arrow-right': '<svg class="geist-icon" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.25 8h9.5M8.75 4l4 4-4 4"/></svg>'
 };
 
 export function svgIcon(name) {
@@ -1374,7 +1376,7 @@ function hydrateNavigation(items, initialApi) {
         const arrow = document.createElement('span');
         arrow.className = 'cell-arrow';
         arrow.setAttribute('aria-hidden', 'true');
-        arrow.textContent = '↗';
+        arrow.append(svgIcon('arrow-up-right'));
         head.append(title, arrow);
         card.append(head);
 
@@ -1421,11 +1423,15 @@ async function initializeNavigation() {
     hydrateNavigation(items, initialApi);
 }
 
-export function initializeShell({ onThemeChange } = {}) {
+export function syncPlatformShortcut() {
     const searchKbd = document.getElementById('search-kbd');
     if (searchKbd && !/Mac|iPhone|iPad|iPod/i.test(navigator.platform || '')) {
         searchKbd.textContent = 'Ctrl K';
     }
+}
+
+export function initializeShell({ onThemeChange } = {}) {
+    syncPlatformShortcut();
     initializeThemeToggle(onThemeChange);
     initializeChannelHover();
     initializeReadingProgress();

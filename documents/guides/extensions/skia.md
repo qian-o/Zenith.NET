@@ -19,6 +19,7 @@ description: '@extSkia.description'
         <slot name="init"><code>InitializeSkia</code></slot>
         <slot name="create"><code>CreateSkiaTexture</code></slot>
         <slot name="skiaTexture"><a class="xref" href="xref:Zenith.NET.Extensions.Skia.SkiaTexture"><code>SkiaTexture</code></a></slot>
+        <slot name="skCanvas"><code>SKCanvas</code></slot>
     </resource>
 </p>
 
@@ -59,6 +60,7 @@ canvasTexture.Render(static canvas =>
         <slot name="skiaTexture"><a class="xref" href="xref:Zenith.NET.Extensions.Skia.SkiaTexture"><code>SkiaTexture</code></a></slot>
         <slot name="texture"><a class="xref" href="xref:Zenith.NET.Texture"><code>Texture</code></a></slot>
         <slot name="requiredLayout"><a class="xref" href="xref:Zenith.NET.Extensions.Skia.SkiaTexture.RequiredLayout"><code>RequiredLayout</code></a></slot>
+        <slot name="render"><a class="xref" href="xref:Zenith.NET.Extensions.Skia.SkiaTexture.Render(System.Action{SkiaSharp.SKCanvas})"><code>Render</code></a></slot>
     </resource>
 </p>
 

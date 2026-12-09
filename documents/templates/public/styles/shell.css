@@ -355,9 +355,13 @@ body.zenith-geist[data-section="api"] .channel-link[data-channel="api"]::after {
 }
 
 .language-options > a[aria-current="true"]::after {
-    content: "✓";
-    color: var(--geist-text);
-    font-size: 12px;
+    content: "";
+    flex-shrink: 0;
+    width: 13px;
+    height: 13px;
+    background-color: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.25 8.5 6.5 11.75 12.75 4.75'/%3E%3C/svg%3E") no-repeat center / contain;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.25 8.5 6.5 11.75 12.75 4.75'/%3E%3C/svg%3E") no-repeat center / contain;
 }
 
 /* Outer page frame */
@@ -1176,21 +1180,29 @@ body.zenith-geist[data-layout="split"] .geist-canvas > article {
 }
 
 .cell-arrow {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     color: var(--geist-muted);
-    font-size: 13px;
     flex-shrink: 0;
     transition: transform var(--geist-fast) var(--geist-ease), color var(--geist-fast) var(--geist-ease);
 }
 
 .related-card:hover .cell-arrow,
-.geist-pillar:hover .cell-arrow,
-.api-start-grid > a:hover .cell-arrow {
+.geist-pillar:hover .cell-arrow {
     color: var(--geist-text);
     transform: translate(2px, -2px);
 }
 
+.api-start-grid > a:hover .cell-arrow {
+    color: var(--geist-accent);
+    transform: translate(2px, -2px);
+}
+
 .btn-arrow {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     transition: transform var(--geist-fast) var(--geist-ease);
 }
 

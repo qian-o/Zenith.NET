@@ -28,85 +28,85 @@ description: '@samples.description'
             <article class="sample-card" data-sample-cat="core">
                 <div class="sample-card-top">
                     <span class="sample-index">01</span>
-                    <span class="sample-tag"><resource key="samples.filter.core"></resource></span>
+                    <a class="sample-tag sample-tag-link" href="~/guides/getting-started/quickstart.md"><resource key="samples.filter.core"></resource></a>
                 </div>
                 <h2>Hello Triangle</h2>
                 <p><resource key="samples.core.helloTriangle"></resource></p>
                 <div class="sample-links">
-                    <a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Renderers/HelloTriangleRenderer.cs" target="_blank" rel="noopener noreferrer">Renderer ↗</a>
-                    <a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Assets/Shaders/HelloTriangle.slang" target="_blank" rel="noopener noreferrer">Shader ↗</a>
+                    <a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Renderers/HelloTriangleRenderer.cs" target="_blank" rel="noopener noreferrer">Renderer<span class="cell-arrow" aria-hidden="true"><svg class="geist-icon" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 11.5 11.5 4.5M5.75 4.5h5.75v5.75"/></svg></span></a>
+                    <a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Assets/Shaders/HelloTriangle.slang" target="_blank" rel="noopener noreferrer">Shader<span class="cell-arrow" aria-hidden="true"><svg class="geist-icon" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 11.5 11.5 4.5M5.75 4.5h5.75v5.75"/></svg></span></a>
                 </div>
             </article>
             <article class="sample-card" data-sample-cat="core">
                 <div class="sample-card-top">
                     <span class="sample-index">02</span>
-                    <span class="sample-tag"><resource key="samples.filter.core"></resource></span>
+                    <a class="sample-tag sample-tag-link" href="~/guides/core/resources-and-memory.md"><resource key="samples.filter.core"></resource></a>
                 </div>
                 <h2>Spinning Cube</h2>
                 <p><resource key="samples.core.spinningCube"></resource></p>
                 <div class="sample-links">
-                    <a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Renderers/SpinningCubeRenderer.cs" target="_blank" rel="noopener noreferrer">Renderer ↗</a>
-                    <a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Assets/Shaders/SpinningCube.slang" target="_blank" rel="noopener noreferrer">Shader ↗</a>
+                    <a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Renderers/SpinningCubeRenderer.cs" target="_blank" rel="noopener noreferrer">Renderer<span class="cell-arrow" aria-hidden="true"><svg class="geist-icon" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 11.5 11.5 4.5M5.75 4.5h5.75v5.75"/></svg></span></a>
+                    <a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Assets/Shaders/SpinningCube.slang" target="_blank" rel="noopener noreferrer">Shader<span class="cell-arrow" aria-hidden="true"><svg class="geist-icon" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 11.5 11.5 4.5M5.75 4.5h5.75v5.75"/></svg></span></a>
                 </div>
             </article>
             <article class="sample-card" data-sample-cat="core">
                 <div class="sample-card-top">
                     <span class="sample-index">03</span>
-                    <span class="sample-tag"><resource key="samples.filter.core"></resource></span>
+                    <a class="sample-tag sample-tag-link" href="~/guides/core/shaders-and-bindless.md"><resource key="samples.filter.core"></resource></a>
                 </div>
                 <h2>Textured Quad</h2>
                 <p><resource key="samples.core.texturedQuad"></resource></p>
                 <div class="sample-links">
-                    <a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Renderers/TexturedQuadRenderer.cs" target="_blank" rel="noopener noreferrer">Renderer ↗</a>
-                    <a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Assets/Shaders/TexturedQuad.slang" target="_blank" rel="noopener noreferrer">Shader ↗</a>
+                    <a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Renderers/TexturedQuadRenderer.cs" target="_blank" rel="noopener noreferrer">Renderer<span class="cell-arrow" aria-hidden="true"><svg class="geist-icon" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 11.5 11.5 4.5M5.75 4.5h5.75v5.75"/></svg></span></a>
+                    <a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Assets/Shaders/TexturedQuad.slang" target="_blank" rel="noopener noreferrer">Shader<span class="cell-arrow" aria-hidden="true"><svg class="geist-icon" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 11.5 11.5 4.5M5.75 4.5h5.75v5.75"/></svg></span></a>
                 </div>
             </article>
             <article class="sample-card" data-sample-cat="core">
                 <div class="sample-card-top">
                     <span class="sample-index">04</span>
-                    <span class="sample-tag"><resource key="samples.filter.core"></resource></span>
+                    <a class="sample-tag sample-tag-link" href="~/guides/core/pipelines-and-workloads.md"><resource key="samples.filter.core"></resource></a>
                 </div>
                 <h2>Compute Shader</h2>
                 <p><resource key="samples.core.computeShader"></resource></p>
                 <div class="sample-links">
-                    <a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Renderers/ComputeShaderRenderer.cs" target="_blank" rel="noopener noreferrer">Renderer ↗</a>
-                    <a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Assets/Shaders/ComputeShader.slang" target="_blank" rel="noopener noreferrer">Shader ↗</a>
+                    <a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Renderers/ComputeShaderRenderer.cs" target="_blank" rel="noopener noreferrer">Renderer<span class="cell-arrow" aria-hidden="true"><svg class="geist-icon" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 11.5 11.5 4.5M5.75 4.5h5.75v5.75"/></svg></span></a>
+                    <a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Assets/Shaders/ComputeShader.slang" target="_blank" rel="noopener noreferrer">Shader<span class="cell-arrow" aria-hidden="true"><svg class="geist-icon" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 11.5 11.5 4.5M5.75 4.5h5.75v5.75"/></svg></span></a>
                 </div>
             </article>
             <article class="sample-card" data-sample-cat="core">
                 <div class="sample-card-top">
                     <span class="sample-index">05</span>
-                    <span class="sample-tag"><resource key="samples.filter.core"></resource></span>
+                    <a class="sample-tag sample-tag-link" href="~/guides/core/pipelines-and-workloads.md"><resource key="samples.filter.core"></resource></a>
                 </div>
                 <h2>Indirect Drawing</h2>
                 <p><resource key="samples.core.indirectDrawing"></resource></p>
                 <div class="sample-links">
-                    <a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Renderers/IndirectDrawingRenderer.cs" target="_blank" rel="noopener noreferrer">Renderer ↗</a>
-                    <a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Assets/Shaders/IndirectDrawing.slang" target="_blank" rel="noopener noreferrer">Shader ↗</a>
+                    <a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Renderers/IndirectDrawingRenderer.cs" target="_blank" rel="noopener noreferrer">Renderer<span class="cell-arrow" aria-hidden="true"><svg class="geist-icon" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 11.5 11.5 4.5M5.75 4.5h5.75v5.75"/></svg></span></a>
+                    <a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Assets/Shaders/IndirectDrawing.slang" target="_blank" rel="noopener noreferrer">Shader<span class="cell-arrow" aria-hidden="true"><svg class="geist-icon" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 11.5 11.5 4.5M5.75 4.5h5.75v5.75"/></svg></span></a>
                 </div>
             </article>
             <article class="sample-card" data-sample-cat="core">
                 <div class="sample-card-top">
                     <span class="sample-index">06</span>
-                    <span class="sample-tag"><resource key="samples.filter.core"></resource></span>
+                    <a class="sample-tag sample-tag-link" href="~/guides/core/pipelines-and-workloads.md"><resource key="samples.filter.core"></resource></a>
                 </div>
                 <h2>Ray Tracing</h2>
                 <p><resource key="samples.core.rayTracing"></resource></p>
                 <div class="sample-links">
-                    <a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Renderers/RayTracingRenderer.cs" target="_blank" rel="noopener noreferrer">Renderer ↗</a>
-                    <a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Assets/Shaders/RayTracing.slang" target="_blank" rel="noopener noreferrer">Shader ↗</a>
+                    <a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Renderers/RayTracingRenderer.cs" target="_blank" rel="noopener noreferrer">Renderer<span class="cell-arrow" aria-hidden="true"><svg class="geist-icon" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 11.5 11.5 4.5M5.75 4.5h5.75v5.75"/></svg></span></a>
+                    <a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Assets/Shaders/RayTracing.slang" target="_blank" rel="noopener noreferrer">Shader<span class="cell-arrow" aria-hidden="true"><svg class="geist-icon" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 11.5 11.5 4.5M5.75 4.5h5.75v5.75"/></svg></span></a>
                 </div>
             </article>
             <article class="sample-card" data-sample-cat="core">
                 <div class="sample-card-top">
                     <span class="sample-index">07</span>
-                    <span class="sample-tag"><resource key="samples.filter.core"></resource></span>
+                    <a class="sample-tag sample-tag-link" href="~/guides/core/pipelines-and-workloads.md"><resource key="samples.filter.core"></resource></a>
                 </div>
                 <h2>Mesh Shading</h2>
                 <p><resource key="samples.core.meshShading"></resource></p>
                 <div class="sample-links">
-                    <a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Renderers/MeshShadingRenderer.cs" target="_blank" rel="noopener noreferrer">Renderer ↗</a>
-                    <a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Assets/Shaders/MeshShading.slang" target="_blank" rel="noopener noreferrer">Shader ↗</a>
+                    <a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Renderers/MeshShadingRenderer.cs" target="_blank" rel="noopener noreferrer">Renderer<span class="cell-arrow" aria-hidden="true"><svg class="geist-icon" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 11.5 11.5 4.5M5.75 4.5h5.75v5.75"/></svg></span></a>
+                    <a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Assets/Shaders/MeshShading.slang" target="_blank" rel="noopener noreferrer">Shader<span class="cell-arrow" aria-hidden="true"><svg class="geist-icon" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 11.5 11.5 4.5M5.75 4.5h5.75v5.75"/></svg></span></a>
                 </div>
             </article>
             <article class="sample-card" data-sample-cat="ext">
@@ -117,7 +117,7 @@ description: '@samples.description'
                 <h2>ImGui</h2>
                 <p><resource key="samples.extensions.imGui"></resource></p>
                 <div class="sample-links">
-                    <a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Renderers/ImGuiRenderer.cs" target="_blank" rel="noopener noreferrer">Renderer ↗</a>
+                    <a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Renderers/ImGuiRenderer.cs" target="_blank" rel="noopener noreferrer">Renderer<span class="cell-arrow" aria-hidden="true"><svg class="geist-icon" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 11.5 11.5 4.5M5.75 4.5h5.75v5.75"/></svg></span></a>
                 </div>
             </article>
             <article class="sample-card" data-sample-cat="ext">
@@ -128,7 +128,7 @@ description: '@samples.description'
                 <h2>Skia</h2>
                 <p><resource key="samples.extensions.skia"></resource></p>
                 <div class="sample-links">
-                    <a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Renderers/SkiaRenderer.cs" target="_blank" rel="noopener noreferrer">Renderer ↗</a>
+                    <a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Renderers/SkiaRenderer.cs" target="_blank" rel="noopener noreferrer">Renderer<span class="cell-arrow" aria-hidden="true"><svg class="geist-icon" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 11.5 11.5 4.5M5.75 4.5h5.75v5.75"/></svg></span></a>
                 </div>
             </article>
             <article class="sample-card" data-sample-cat="ext">
@@ -139,8 +139,8 @@ description: '@samples.description'
                 <h2>Super Resolution</h2>
                 <p><resource key="samples.extensions.superResolution"></resource></p>
                 <div class="sample-links">
-                    <a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Renderers/SuperResolutionRenderer.cs" target="_blank" rel="noopener noreferrer">Renderer ↗</a>
-                    <a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Assets/Shaders/SuperResolution.slang" target="_blank" rel="noopener noreferrer">Shader ↗</a>
+                    <a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Renderers/SuperResolutionRenderer.cs" target="_blank" rel="noopener noreferrer">Renderer<span class="cell-arrow" aria-hidden="true"><svg class="geist-icon" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 11.5 11.5 4.5M5.75 4.5h5.75v5.75"/></svg></span></a>
+                    <a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Assets/Shaders/SuperResolution.slang" target="_blank" rel="noopener noreferrer">Shader<span class="cell-arrow" aria-hidden="true"><svg class="geist-icon" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 11.5 11.5 4.5M5.75 4.5h5.75v5.75"/></svg></span></a>
                 </div>
             </article>
             <article class="sample-card" data-sample-cat="ext">
@@ -151,8 +151,8 @@ description: '@samples.description'
                 <h2>Ray Reconstruction</h2>
                 <p><resource key="samples.extensions.rayReconstruction"></resource></p>
                 <div class="sample-links">
-                    <a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Renderers/RayReconstructionRenderer.cs" target="_blank" rel="noopener noreferrer">Renderer ↗</a>
-                    <a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Assets/Shaders/RayReconstruction.slang" target="_blank" rel="noopener noreferrer">Shader ↗</a>
+                    <a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Renderers/RayReconstructionRenderer.cs" target="_blank" rel="noopener noreferrer">Renderer<span class="cell-arrow" aria-hidden="true"><svg class="geist-icon" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 11.5 11.5 4.5M5.75 4.5h5.75v5.75"/></svg></span></a>
+                    <a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Assets/Shaders/RayReconstruction.slang" target="_blank" rel="noopener noreferrer">Shader<span class="cell-arrow" aria-hidden="true"><svg class="geist-icon" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 11.5 11.5 4.5M5.75 4.5h5.75v5.75"/></svg></span></a>
                 </div>
             </article>
             <article class="sample-card" data-sample-cat="ext">
@@ -163,30 +163,30 @@ description: '@samples.description'
                 <h2>Frame Generation</h2>
                 <p><resource key="samples.extensions.frameGeneration"></resource></p>
                 <div class="sample-links">
-                    <a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Renderers/FrameGenerationRenderer.cs" target="_blank" rel="noopener noreferrer">Renderer ↗</a>
-                    <a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Assets/Shaders/FrameGeneration.slang" target="_blank" rel="noopener noreferrer">Shader ↗</a>
+                    <a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Renderers/FrameGenerationRenderer.cs" target="_blank" rel="noopener noreferrer">Renderer<span class="cell-arrow" aria-hidden="true"><svg class="geist-icon" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 11.5 11.5 4.5M5.75 4.5h5.75v5.75"/></svg></span></a>
+                    <a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Assets/Shaders/FrameGeneration.slang" target="_blank" rel="noopener noreferrer">Shader<span class="cell-arrow" aria-hidden="true"><svg class="geist-icon" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 11.5 11.5 4.5M5.75 4.5h5.75v5.75"/></svg></span></a>
                 </div>
             </article>
             <article class="sample-card" data-sample-cat="exp">
                 <div class="sample-card-top">
                     <span class="sample-index">EXP</span>
-                    <span class="sample-tag"><resource key="samples.filter.experiments"></resource></span>
+                    <a class="sample-tag sample-tag-link" href="https://github.com/qian-o/Zenith.NET/tree/master/sources/Experiments" target="_blank" rel="noopener noreferrer"><resource key="samples.filter.experiments"></resource></a>
                 </div>
                 <h2>CornellBox</h2>
                 <p><resource key="samples.experiments.table.cornellBox"></resource></p>
                 <div class="sample-links">
-                    <a href="https://github.com/qian-o/Zenith.NET/tree/master/sources/Experiments/CornellBox" target="_blank" rel="noopener noreferrer">sources/Experiments/CornellBox ↗</a>
+                    <a href="https://github.com/qian-o/Zenith.NET/tree/master/sources/Experiments/CornellBox" target="_blank" rel="noopener noreferrer">sources/Experiments/CornellBox<span class="cell-arrow" aria-hidden="true"><svg class="geist-icon" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 11.5 11.5 4.5M5.75 4.5h5.75v5.75"/></svg></span></a>
                 </div>
             </article>
             <article class="sample-card" data-sample-cat="exp">
                 <div class="sample-card-top">
                     <span class="sample-index">EXP</span>
-                    <span class="sample-tag"><resource key="samples.filter.experiments"></resource></span>
+                    <a class="sample-tag sample-tag-link" href="https://github.com/qian-o/Zenith.NET/tree/master/sources/Experiments" target="_blank" rel="noopener noreferrer"><resource key="samples.filter.experiments"></resource></a>
                 </div>
                 <h2>InkCanvas</h2>
                 <p><resource key="samples.experiments.table.inkCanvas"></resource></p>
                 <div class="sample-links">
-                    <a href="https://github.com/qian-o/Zenith.NET/tree/master/sources/Experiments/InkCanvas" target="_blank" rel="noopener noreferrer">sources/Experiments/InkCanvas ↗</a>
+                    <a href="https://github.com/qian-o/Zenith.NET/tree/master/sources/Experiments/InkCanvas" target="_blank" rel="noopener noreferrer">sources/Experiments/InkCanvas<span class="cell-arrow" aria-hidden="true"><svg class="geist-icon" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 11.5 11.5 4.5M5.75 4.5h5.75v5.75"/></svg></span></a>
                 </div>
             </article>
         </div>

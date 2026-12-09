@@ -15,7 +15,9 @@ description: '@quickstart.description'
 </h2>
 <p>
     <resource key="quickstart.setup.body">
+        <slot name="csproj"><code>Quickstart.csproj</code></slot>
         <slot name="cocoaHelper"><a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Helpers/CocoaHelper.cs"><code>CocoaHelper.cs</code></a></slot>
+        <slot name="metalLayer"><code>CAMetalLayer</code></slot>
     </resource>
 </p>
 
@@ -40,6 +42,7 @@ dotnet add package Zenith.NET.Vulkan
 </h2>
 <p>
     <resource key="quickstart.code.body">
+        <slot name="program"><code>Program.cs</code></slot>
         <slot name="compileFromSource"><a class="xref" href="xref:Zenith.NET.ZenithCompiler.CompileFromSource(Zenith.NET.GraphicsApi,System.String,System.String,System.Collections.Generic.Dictionary{System.String,System.String},System.String[])"><code>ZenithCompiler.CompileFromSource</code></a></slot>
     </resource>
 </p>
@@ -282,6 +285,7 @@ file readonly struct Vertex(Vector3 position, Vector4 color)
             <slot name="drawable"><a class="xref" href="xref:Zenith.NET.SwapChain.Drawable"><code>SwapChain.Drawable</code></a></slot>
             <slot name="transition"><a class="xref" href="xref:Zenith.NET.CommandBuffer.Transition(Zenith.NET.Texture,Zenith.NET.TextureSubresource,Zenith.NET.TextureLayout,Zenith.NET.TextureLayout)"><code>Transition</code></a></slot>
             <slot name="beginRenderPass"><a class="xref" href="xref:Zenith.NET.CommandBuffer.BeginRenderPass(System.ReadOnlySpan{Zenith.NET.ColorAttachment},System.Nullable{Zenith.NET.DepthStencilAttachment})"><code>BeginRenderPass</code></a></slot>
+            <slot name="present"><a class="xref" href="xref:Zenith.NET.TextureLayout.Present"><code>TextureLayout.Present</code></a></slot>
         </resource>
     </li>
     <li>

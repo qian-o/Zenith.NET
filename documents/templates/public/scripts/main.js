@@ -2,7 +2,9 @@
 import { attachCodeCopyButtons, highlightCodeBlocks, renderMermaid } from './code.js';
 import { initializeI18n, t } from './i18n.js';
 import { initializeSearch } from './search.js';
-import { initializeShell } from './shell.js';
+import { initializeShell, syncPlatformShortcut } from './shell.js';
+
+const mermaidFontFamily = '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", "PingFang SC", "Hiragino Sans", "Hiragino Sans GB", "Apple SD Gothic Neo", "Microsoft YaHei UI", "Microsoft YaHei", "Yu Gothic UI", "Malgun Gothic", "Noto Sans SC", "Noto Sans JP", "Noto Sans KR", sans-serif';
 
 function getMermaidConfig() {
     const dark = document.documentElement.getAttribute('data-theme') === 'dark';
@@ -36,7 +38,7 @@ function getMermaidConfig() {
                 noteBkgColor: '#1c1708',
                 noteBorderColor: '#f5a623',
                 noteTextColor: '#ededed',
-                fontFamily: '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif'
+                fontFamily: mermaidFontFamily
             }
             : {
                 darkMode: false,
@@ -65,12 +67,13 @@ function getMermaidConfig() {
                 noteBkgColor: '#fffbeb',
                 noteBorderColor: '#d97706',
                 noteTextColor: '#171717',
-                fontFamily: '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif'
+                fontFamily: mermaidFontFamily
             }
     };
 }
 
 async function start() {
+    syncPlatformShortcut();
     await initializeI18n();
     initializeShell({ onThemeChange: () => renderMermaid(getMermaidConfig).catch(console.error) });
     attachCodeCopyButtons(t('ui.action.copy'));

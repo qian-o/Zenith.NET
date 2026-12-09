@@ -86,6 +86,7 @@ commandBuffer.DrawIndexedIndirect(indirectBuffer, 0, 1);
         <slot name="blas"><a class="xref" href="xref:Zenith.NET.BottomLevelAccelerationStructure"><code>BottomLevelAccelerationStructure</code></a></slot>
         <slot name="tlas"><a class="xref" href="xref:Zenith.NET.TopLevelAccelerationStructure"><code>TopLevelAccelerationStructure</code></a></slot>
         <slot name="update"><a class="xref" href="xref:Zenith.NET.CommandBuffer.UpdateAccelerationStructure*"><code>UpdateAccelerationStructure</code></a></slot>
+        <slot name="rayQuery"><code>RayQuery</code></slot>
     </resource>
 </p>
 

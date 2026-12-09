@@ -78,6 +78,8 @@ context.EndImGuiFrame(commandBuffer, ColorAttachment.Load(drawable));
         <slot name="binding"><code>ImGuiBinding</code></slot>
         <slot name="texture"><a class="xref" href="xref:Zenith.NET.Texture"><code>Texture</code></a></slot>
         <slot name="textureView"><a class="xref" href="xref:Zenith.NET.TextureView"><code>TextureView</code></a></slot>
+        <slot name="textureRef"><code>ImTextureRef</code></slot>
+        <slot name="image"><code>ImGui.Image</code></slot>
         <slot name="sampled"><a class="xref" href="xref:Zenith.NET.TextureLayout.Sampled"><code>TextureLayout.Sampled</code></a></slot>
     </resource>
 </p>
