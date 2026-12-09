@@ -65,10 +65,14 @@ description: '@viewsFrameworks.description'
     </resource>
 </p>
 
+<p><code>AppRenderer.cs</code></p>
+
 ```csharp
 using System.Numerics;
 using Zenith.NET;
 using Zenith.NET.Views;
+
+namespace MyApp;
 
 public class AppRenderer(GraphicsContext context) : DisposableObject
 {
@@ -106,6 +110,12 @@ public class AppRenderer(GraphicsContext context) : DisposableObject
 <h2 id="host-setup">
     <resource key="viewsFrameworks.hosts.title"></resource>
 </h2>
+<p>
+    <resource key="viewsFrameworks.hosts.body">
+        <slot name="zenithView"><code>ZenithView</code></slot>
+        <slot name="appRenderer"><code>AppRenderer</code></slot>
+    </resource>
+</p>
 
 # [Avalonia](#tab/avalonia)
 
@@ -129,6 +139,8 @@ using Zenith.NET;
 using Zenith.NET.DirectX12;
 using Zenith.NET.Metal;
 using Zenith.NET.Vulkan;
+
+namespace MyApp;
 
 public partial class MainWindow : Window
 {
@@ -171,6 +183,8 @@ public partial class MainWindow : Window
 ```csharp
 using Zenith.NET.Views.Maui;
 
+namespace MyApp;
+
 public static class MauiProgram
 {
     public static MauiApp CreateMauiApp()
@@ -205,6 +219,8 @@ using Zenith.NET.Metal;
 #else
 using Zenith.NET.DirectX12;
 #endif
+
+namespace MyApp;
 
 public partial class MainPage : ContentPage
 {
@@ -250,6 +266,8 @@ using Zenith.NET.DirectX12;
 using Zenith.NET.Metal;
 using Zenith.NET.Vulkan;
 
+namespace MyApp;
+
 public partial class MainPage : Page
 {
     private readonly AppRenderer renderer;
@@ -286,6 +304,8 @@ public partial class MainPage : Page
 using Zenith.NET;
 using Zenith.NET.DirectX12;
 using Zenith.NET.Views.WinForms;
+
+namespace MyApp;
 
 public class MainForm : Form
 {
@@ -334,6 +354,8 @@ using Microsoft.UI.Xaml;
 using Zenith.NET;
 using Zenith.NET.DirectX12;
 
+namespace MyApp;
+
 public partial class MainWindow : Window
 {
     private readonly AppRenderer renderer;
@@ -376,6 +398,8 @@ public partial class MainWindow : Window
 using System.Windows;
 using Zenith.NET;
 using Zenith.NET.DirectX12;
+
+namespace MyApp;
 
 public partial class MainWindow : Window
 {

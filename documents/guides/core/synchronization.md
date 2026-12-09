@@ -18,10 +18,10 @@ description: '@coreSync.description'
 </p>
 
 ```mermaid
-flowchart TD
-    Dep["GPU Dependency"] -->|"Same Queue: Buffer / Stage"| Barrier["CommandBuffer.Barrier(before, after)"]
-    Dep -->|"Same Queue: Texture Layout"| Transition["CommandBuffer.Transition(texture, subresource, before, after)"]
-    Dep -->|"Cross-Queue / CPU"| Timeline["TimelineValue · Submit(waits) / Wait()"]
+flowchart LR
+    Dep["GPU Dependency"] -->|"Same Queue (Stages)"| Barrier["CommandBuffer.Barrier"]
+    Dep -->|"Same Queue (Layout)"| Transition["CommandBuffer.Transition"]
+    Dep -->|"Cross-Queue / CPU"| Timeline["TimelineValue"]
 ```
 
 <table>
@@ -46,7 +46,7 @@ flowchart TD
         </tr>
         <tr>
             <td><resource key="coreSync.primitives.table.cpuWait"></resource></td>
-            <td><a class="xref" href="xref:Zenith.NET.TimelineValue.Wait"><code>TimelineValue.Wait()</code></a> / <code>queue.<a class="xref" href="xref:Zenith.NET.CommandQueue.Timeline">Timeline</a>.<a class="xref" href="xref:Zenith.NET.Timeline.Signal">Signal</a>().<a class="xref" href="xref:Zenith.NET.TimelineValue.Wait">Wait</a>()</code></td>
+            <td><a class="xref" href="xref:Zenith.NET.TimelineValue.Wait"><code>TimelineValue.Wait</code></a> / <code>queue.<a class="xref" href="xref:Zenith.NET.CommandQueue.Timeline">Timeline</a>.<a class="xref" href="xref:Zenith.NET.Timeline.Signal">Signal</a>().<a class="xref" href="xref:Zenith.NET.TimelineValue.Wait">Wait</a>()</code></td>
         </tr>
     </tbody>
 </table>
@@ -83,6 +83,8 @@ commandBuffer.Transition(outputTexture, default, TextureLayout.Storage, TextureL
 <p>
     <resource key="coreSync.timelines.body">
         <slot name="timelineValue"><a class="xref" href="xref:Zenith.NET.TimelineValue"><code>TimelineValue</code></a></slot>
+        <slot name="submit"><a class="xref" href="xref:Zenith.NET.CommandBuffer.Submit(System.ReadOnlySpan{Zenith.NET.TimelineValue})"><code>Submit</code></a></slot>
+        <slot name="wait"><a class="xref" href="xref:Zenith.NET.TimelineValue.Wait"><code>Wait</code></a></slot>
     </resource>
 </p>
 
@@ -141,16 +143,37 @@ rendered.Wait();
     </tbody>
 </table>
 
-<p>
-    <resource key="coreSync.presentation.presentQueue">
-        <slot name="flag"><a class="xref" href="xref:Zenith.NET.SwapChainDesc.IsPresentQueueEnabled"><code>SwapChainDesc.IsPresentQueueEnabled</code></a></slot>
-        <slot name="swapChainQueue"><a class="xref" href="xref:Zenith.NET.SwapChain.Queue"><code>SwapChain.Queue</code></a></slot>
-        <slot name="resize"><a class="xref" href="xref:Zenith.NET.SwapChain.Resize(System.UInt32,System.UInt32)"><code>SwapChain.Resize</code></a></slot>
-        <slot name="refresh"><a class="xref" href="xref:Zenith.NET.SwapChain.Refresh(Zenith.NET.Surface)"><code>SwapChain.Refresh</code></a></slot>
-    </resource>
-</p>
+<ul>
+    <li>
+        <resource key="coreSync.presentation.drawable">
+            <slot name="drawable"><a class="xref" href="xref:Zenith.NET.SwapChain.Drawable"><code>SwapChain.Drawable</code></a></slot>
+            <slot name="presentLayout"><a class="xref" href="xref:Zenith.NET.TextureLayout.Present"><code>TextureLayout.Present</code></a></slot>
+            <slot name="present"><a class="xref" href="xref:Zenith.NET.SwapChain.Present"><code>SwapChain.Present</code></a></slot>
+        </resource>
+    </li>
+    <li>
+        <resource key="coreSync.presentation.queue">
+            <slot name="swapChainQueue"><a class="xref" href="xref:Zenith.NET.SwapChain.Queue"><code>SwapChain.Queue</code></a></slot>
+            <slot name="flag"><a class="xref" href="xref:Zenith.NET.SwapChainDesc.IsPresentQueueEnabled"><code>SwapChainDesc.IsPresentQueueEnabled</code></a></slot>
+        </resource>
+    </li>
+    <li>
+        <resource key="coreSync.presentation.resize">
+            <slot name="resize"><a class="xref" href="xref:Zenith.NET.SwapChain.Resize(System.UInt32,System.UInt32)"><code>SwapChain.Resize</code></a></slot>
+            <slot name="refresh"><a class="xref" href="xref:Zenith.NET.SwapChain.Refresh(Zenith.NET.Surface)"><code>SwapChain.Refresh</code></a></slot>
+        </resource>
+    </li>
+</ul>
 
 ```csharp
+CommandBuffer commandBuffer = swapChain.Queue.CommandBuffer();
+commandBuffer.Transition(swapChain.Drawable, default, TextureLayout.Undefined, TextureLayout.ColorAttachment);
+commandBuffer.BeginRenderPass([ColorAttachment.Clear(swapChain.Drawable, clearColor)], null);
+commandBuffer.EndRenderPass();
+commandBuffer.Transition(swapChain.Drawable, default, TextureLayout.ColorAttachment, TextureLayout.Present);
+commandBuffer.Submit().Wait();
+swapChain.Present();
+
 swapChain.Queue.Timeline.Signal().Wait();
-swapChain.Resize(physicalWidth, physicalHeight);
+swapChain.Resize(width, height);
 ```

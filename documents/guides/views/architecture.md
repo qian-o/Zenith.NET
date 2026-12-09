@@ -25,13 +25,13 @@ description: '@viewsArch.description'
 ```mermaid
 sequenceDiagram
     participant Scheduler as FrameScheduler
-    participant View as ZenithView (IZenithView)
+    participant View as IZenithView
     participant App as Application
     Scheduler->>View: UI(Frame)
     Note over View: EnsureResources() & Transition(Undefined, ColorAttachment)
     View->>App: UpdateRequested(UpdateEventArgs)
     View->>App: RenderRequested(RenderEventArgs)
-    Note over View: Flush / Submit & Present()
+    Note over View: Submit() & Present()
 ```
 
 <h2 id="handler-contract">
@@ -41,6 +41,7 @@ sequenceDiagram
     <li>
         <resource key="viewsArch.contract.dimensions">
             <slot name="drawableDesc"><code>args.<a class="xref" href="xref:Zenith.NET.Views.RenderEventArgs.Drawable">Drawable</a>.<a class="xref" href="xref:Zenith.NET.Texture.Desc">Desc</a></code></slot>
+            <slot name="drawableFormat"><a class="xref" href="xref:Zenith.NET.Views.ZenithViewHelper.DrawableFormat"><code>ZenithViewHelper.DrawableFormat</code></a></slot>
         </resource>
     </li>
     <li>
@@ -55,15 +56,12 @@ sequenceDiagram
             <slot name="drawable"><a class="xref" href="xref:Zenith.NET.Views.RenderEventArgs.Drawable"><code>args.Drawable</code></a></slot>
         </resource>
     </li>
-</ul>
-
-<aside class="geist-callout geist-callout-warn">
-    <p>
+    <li>
         <resource key="viewsArch.contract.dispatcher">
             <slot name="ui"><a class="xref" href="xref:Zenith.NET.Views.IZenithView.UI(System.Action)"><code>IZenithView.UI</code></a></slot>
         </resource>
-    </p>
-</aside>
+    </li>
+</ul>
 
 <h2 id="views-vs-swapchain">
     <resource key="viewsArch.comparison.title"></resource>

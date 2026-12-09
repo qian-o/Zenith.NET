@@ -192,6 +192,6 @@ description: '@samples.description'
         </div>
     </div>
     <footer class="samples-footer">
-        <p><resource key="samples.host.body"><slot name="app"><a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/App.cs" target="_blank" rel="noopener noreferrer"><code>App.cs</code></a></slot><slot name="renderer"><a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Renderer.cs" target="_blank" rel="noopener noreferrer"><code>Renderer.cs</code></a></slot><slot name="imgui"><a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Handlers/ImGuiHandler.cs" target="_blank" rel="noopener noreferrer"><code>ImGuiHandler.cs</code></a></slot><slot name="cocoa"><a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Helpers/CocoaHelper.cs" target="_blank" rel="noopener noreferrer"><code>CocoaHelper.cs</code></a></slot></resource></p>
+        <p><resource key="samples.host.body"><slot name="app"><a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/App.cs" target="_blank" rel="noopener noreferrer"><code>App.cs</code></a></slot><slot name="renderer"><a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Renderer.cs" target="_blank" rel="noopener noreferrer"><code>Renderer.cs</code></a></slot></resource></p>
     </footer>
 </div>

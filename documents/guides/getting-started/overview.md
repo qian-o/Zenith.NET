@@ -20,10 +20,10 @@ description: '@overview.description'
 ```mermaid
 flowchart TD
     App["Application"]
-    App --> Views["Zenith.NET.Views.* (Avalonia / MAUI / Uno Platform / WinForms / WinUI 3 / WPF)"]
-    App --> Ext["Zenith.NET.Extensions.* (ImageSharp / ImGui / Skia / Upscaling)"]
-    App --> Core["Zenith.NET (Core RHI)"]
-    App --> Compiler["Zenith.NET.Compiler (DXIL / MetalLib / SPIR-V)"]
+    App --> Views["Zenith.NET.Views.*"]
+    App --> Ext["Zenith.NET.Extensions.*"]
+    App --> Core["Zenith.NET"]
+    App --> Compiler["Zenith.NET.Compiler"]
     Views --> Core
     Ext --> Core
     Core --> DX12["Zenith.NET.DirectX12"]
@@ -35,7 +35,9 @@ flowchart TD
     <resource key="overview.packages.title"></resource>
 </h2>
 <p>
-    <resource key="overview.packages.intro"></resource>
+    <resource key="overview.packages.intro">
+        <slot name="core"><a href="~/api/Zenith.NET.yml"><code>Zenith.NET</code></a></slot>
+    </resource>
 </p>
 
 <h3 id="core-and-graphics-apis">
@@ -149,25 +151,25 @@ flowchart TD
 <table>
     <thead>
         <tr>
-            <th><resource key="overview.requirements.platform"></resource></th>
             <th><resource key="overview.requirements.graphicsApi"></resource></th>
+            <th><resource key="overview.requirements.platform"></resource></th>
             <th><resource key="overview.requirements.minimum"></resource></th>
         </tr>
     </thead>
     <tbody>
         <tr>
+            <td>DirectX 12</td>
             <td>Windows</td>
-            <td>DirectX 12, Vulkan 1.4</td>
             <td><resource key="overview.requirements.windows"></resource></td>
         </tr>
         <tr>
-            <td>macOS, iOS, Mac Catalyst</td>
             <td>Metal 4</td>
+            <td>macOS, iOS, Mac Catalyst</td>
             <td><resource key="overview.requirements.apple"></resource></td>
         </tr>
         <tr>
-            <td>Linux, Android</td>
             <td>Vulkan 1.4</td>
+            <td>Windows, Linux, Android</td>
             <td><resource key="overview.requirements.vulkan"></resource></td>
         </tr>
     </tbody>

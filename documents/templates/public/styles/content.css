@@ -328,6 +328,8 @@ article pre.mermaid {
     background: var(--geist-code-bg);
     box-shadow: none;
     overflow-x: auto;
+    overflow-wrap: normal;
+    word-break: normal;
 }
 
 article pre.mermaid > svg {

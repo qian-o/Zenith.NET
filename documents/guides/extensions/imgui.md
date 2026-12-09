@@ -18,8 +18,9 @@ description: '@extImGui.description'
         <slot name="package"><a href="~/api/Zenith.NET.Extensions.ImGui.yml"><code>Zenith.NET.Extensions.ImGui</code></a></slot>
         <slot name="platform"><a class="xref" href="xref:Zenith.NET.Extensions.ImGui.IImGuiPlatform"><code>IImGuiPlatform</code></a></slot>
         <slot name="inputArgs"><a class="xref" href="xref:Zenith.NET.Extensions.ImGui.ImGuiInputArgs"><code>ImGuiInputArgs</code></a></slot>
+        <slot name="attachmentFormats"><a class="xref" href="xref:Zenith.NET.AttachmentFormats"><code>AttachmentFormats</code></a></slot>
         <slot name="colorSpace"><a class="xref" href="xref:Zenith.NET.Extensions.ImGui.ImGuiColorSpace"><code>ImGuiColorSpace</code></a></slot>
-        <slot name="handler"><a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Handlers/ImGuiHandler.cs"><code>ImGuiHandler.cs</code></a></slot>
+        <slot name="init"><code>InitializeImGui</code></slot>
     </resource>
 </p>
 
@@ -42,6 +43,7 @@ context.InitializeImGui(platform, new()
     <resource key="extImGui.frame.body">
         <slot name="begin"><code>BeginImGuiFrame</code></slot>
         <slot name="end"><code>EndImGuiFrame</code></slot>
+        <slot name="colorAttachment"><a class="xref" href="xref:Zenith.NET.TextureLayout.ColorAttachment"><code>TextureLayout.ColorAttachment</code></a></slot>
         <slot name="load"><a class="xref" href="xref:Zenith.NET.ColorAttachment.Load(Zenith.NET.Texture)"><code>ColorAttachment.Load</code></a></slot>
         <slot name="clear"><a class="xref" href="xref:Zenith.NET.ColorAttachment.Clear(Zenith.NET.Texture,System.Numerics.Vector4)"><code>ColorAttachment.Clear</code></a></slot>
     </resource>
@@ -61,15 +63,6 @@ ImGui.End();
 context.EndImGuiFrame(commandBuffer, ColorAttachment.Load(drawable));
 ```
 
-<aside class="geist-callout geist-callout-warn">
-    <p>
-        <resource key="extImGui.frame.passRule">
-            <slot name="end"><code>EndImGuiFrame</code></slot>
-            <slot name="colorAttachment"><a class="xref" href="xref:Zenith.NET.TextureLayout.ColorAttachment"><code>TextureLayout.ColorAttachment</code></a></slot>
-        </resource>
-    </p>
-</aside>
-
 <h2 id="texture-bindings">
     <resource key="extImGui.textures.title"></resource>
 </h2>
@@ -80,6 +73,7 @@ context.EndImGuiFrame(commandBuffer, ColorAttachment.Load(drawable));
         <slot name="textureView"><a class="xref" href="xref:Zenith.NET.TextureView"><code>TextureView</code></a></slot>
         <slot name="textureRef"><code>ImTextureRef</code></slot>
         <slot name="image"><code>ImGui.Image</code></slot>
+        <slot name="end"><code>EndImGuiFrame</code></slot>
         <slot name="sampled"><a class="xref" href="xref:Zenith.NET.TextureLayout.Sampled"><code>TextureLayout.Sampled</code></a></slot>
     </resource>
 </p>
@@ -87,9 +81,3 @@ context.EndImGuiFrame(commandBuffer, ColorAttachment.Load(drawable));
 ```csharp
 ImGui.Image(previewTexture.ImGuiBinding, new(256.0f, 256.0f));
 ```
-
-<p>
-    <resource key="extImGui.textures.sampleLink">
-        <slot name="renderer"><a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Renderers/ImGuiRenderer.cs"><code>ImGuiRenderer.cs</code></a></slot>
-    </resource>
-</p>

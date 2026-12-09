@@ -14,7 +14,8 @@ description: '@coreShaders.description'
     <resource key="coreShaders.compilation.title"></resource>
 </h2>
 <p>
-    <resource key="coreShaders.compilation.body">
+    <resource key="coreShaders.compilation.runtime">
+        <slot name="compilerPackage"><code>Zenith.NET.Compiler</code></slot>
         <slot name="zenithCompiler"><a class="xref" href="xref:Zenith.NET.ZenithCompiler"><code>ZenithCompiler</code></a></slot>
         <slot name="shaderDesc"><a class="xref" href="xref:Zenith.NET.ShaderDesc"><code>ShaderDesc</code></a></slot>
         <slot name="threadGroup"><a class="xref" href="xref:Zenith.NET.ShaderDesc.ThreadGroup"><code>ThreadGroup</code></a></slot>
@@ -29,10 +30,27 @@ using Shader vertexShader = context.CreateShader(vertexShaderDesc);
 ```
 
 <p>
-    <resource key="coreShaders.compilation.offline">
-        <slot name="compileShaders"><a href="https://github.com/qian-o/Zenith.NET/blob/master/CompileShaders.cs"><code>CompileShaders.cs</code></a></slot>
+    <resource key="coreShaders.compilation.precompiled">
+        <slot name="compilerPackage"><code>Zenith.NET.Compiler</code></slot>
+        <slot name="shaderDesc"><a class="xref" href="xref:Zenith.NET.ShaderDesc"><code>ShaderDesc</code></a></slot>
+        <slot name="threadGroup"><a class="xref" href="xref:Zenith.NET.ShaderDesc.ThreadGroup"><code>ThreadGroup</code></a></slot>
+        <slot name="createShader"><a class="xref" href="xref:Zenith.NET.GraphicsContext.CreateShader(Zenith.NET.ShaderDesc)"><code>CreateShader</code></a></slot>
     </resource>
 </p>
+
+```csharp
+using Shader computeShader = context.CreateShader(new()
+{
+    Bytecode = precompiledBytecode,
+    EntryPoint = "MainCS",
+    ThreadGroup = new()
+    {
+        X = 8,
+        Y = 8,
+        Z = 1
+    }
+});
+```
 
 <h2 id="bindless-model">
     <resource key="coreShaders.bindless.title"></resource>
@@ -41,50 +59,53 @@ using Shader vertexShader = context.CreateShader(vertexShaderDesc);
     <resource key="coreShaders.bindless.body">
         <slot name="resourceHandle"><a class="xref" href="xref:Zenith.NET.ResourceHandle"><code>ResourceHandle</code></a></slot>
         <slot name="setConstantBuffer"><a class="xref" href="xref:Zenith.NET.CommandBuffer.SetConstantBuffer(Zenith.NET.Buffer,System.UInt32)"><code>SetConstantBuffer</code></a></slot>
+        <slot name="descriptorHandle"><code>DescriptorHandle&lt;T&gt;</code></slot>
+    </resource>
+</p>
+<p>
+    <resource key="coreShaders.bindless.binding">
+        <slot name="setPipeline"><a class="xref" href="xref:Zenith.NET.CommandBuffer.SetPipeline*"><code>SetPipeline</code></a></slot>
+        <slot name="setConstantBuffer"><a class="xref" href="xref:Zenith.NET.CommandBuffer.SetConstantBuffer(Zenith.NET.Buffer,System.UInt32)"><code>SetConstantBuffer</code></a></slot>
     </resource>
 </p>
 
 ```mermaid
 flowchart LR
-    Res["Resource / View / Sampler / TLAS"] -->|"64-bit ResourceHandle"| CB["Constant Buffer"]
-    CB -->|"SetConstantBuffer(constantBuffer, offsetInBytes)"| Slang["Slang DescriptorHandle"]
+    Res["Buffer / Texture / View / Sampler"] -->|"64-bit ResourceHandle"| CB["Constant Buffer"]
+    CB -->|"SetConstantBuffer"| Slang["Slang DescriptorHandle"]
 ```
 
 # [C#](#tab/csharp)
 
 ```csharp
-[StructLayout(LayoutKind.Explicit, Size = 160)]
-file struct Constants
+[StructLayout(LayoutKind.Explicit, Size = 96)]
+file struct DrawConstants
 {
     [FieldOffset(0)]
-    public Matrix4x4 Model;
+    public Matrix4x4 WorldViewProjection;
 
     [FieldOffset(64)]
-    public Matrix4x4 ViewProjection;
+    public Vector4 Tint;
 
-    [FieldOffset(128)]
-    public Vector3 CameraPosition;
+    [FieldOffset(80)]
+    public ResourceHandle Albedo;
 
-    [FieldOffset(144)]
-    public ResourceHandle Texture;
-
-    [FieldOffset(152)]
-    public ResourceHandle Sampler;
+    [FieldOffset(88)]
+    public ResourceHandle LinearSampler;
 }
 
-Constants constants = new()
+DrawConstants constants = new()
 {
-    Model = model,
-    ViewProjection = view * projection,
-    CameraPosition = cameraPosition,
-    Texture = texture.SampledHandle,
-    Sampler = sampler.Handle
+    WorldViewProjection = worldViewProjection,
+    Tint = Vector4.One,
+    Albedo = albedoTexture.SampledHandle,
+    LinearSampler = linearSampler.Handle
 };
 
 constantBuffer.Upload(0, new()
 {
     Pointer = (nint)(&constants),
-    SizeInBytes = (uint)sizeof(Constants)
+    SizeInBytes = (uint)sizeof(DrawConstants)
 });
 
 commandBuffer.SetPipeline(pipeline);
@@ -94,33 +115,23 @@ commandBuffer.SetConstantBuffer(constantBuffer, 0);
 # [Slang](#tab/slang)
 
 ```slang
-struct Constants
+struct DrawConstants
 {
-    float4x4 Model;
+    float4x4 WorldViewProjection;
 
-    float4x4 ViewProjection;
+    float4 Tint;
 
-    private float4 CameraPositionAndPadding;
+    DescriptorHandle<Texture2D<float4>> Albedo;
 
-    DescriptorHandle<Texture2D<float4>> Texture;
-
-    DescriptorHandle<SamplerState> Sampler;
-
-    property float3 CameraPosition
-    {
-        get
-        {
-            return CameraPositionAndPadding.xyz;
-        }
-    }
+    DescriptorHandle<SamplerState> LinearSampler;
 };
 
-ConstantBuffer<Constants> constants;
+ConstantBuffer<DrawConstants> draw;
 
 [shader("fragment")]
 float4 MainFS(float2 uv : TEXCOORD0) : SV_TARGET
 {
-    return constants.Texture.Sample(constants.Sampler, uv);
+    return draw.Albedo.Sample(draw.LinearSampler, uv) * draw.Tint;
 }
 ```
 
@@ -129,6 +140,12 @@ float4 MainFS(float2 uv : TEXCOORD0) : SV_TARGET
 <h2 id="handle-mapping">
     <resource key="coreShaders.mapping.title"></resource>
 </h2>
+<p>
+    <resource key="coreShaders.mapping.body">
+        <slot name="bufferView"><a class="xref" href="xref:Zenith.NET.BufferView"><code>BufferView</code></a></slot>
+        <slot name="textureView"><a class="xref" href="xref:Zenith.NET.TextureView"><code>TextureView</code></a></slot>
+    </resource>
+</p>
 <table>
     <thead>
         <tr>
@@ -192,17 +209,8 @@ float4 MainFS(float2 uv : TEXCOORD0) : SV_TARGET
     </li>
     <li>
         <resource key="coreShaders.layout.matrices">
-            <slot name="matrix4x4"><code>System.Numerics.Matrix4x4</code></slot>
-            <slot name="mul"><code>mul(vector, matrix)</code></slot>
+            <slot name="zenithCompiler"><a class="xref" href="xref:Zenith.NET.ZenithCompiler"><code>ZenithCompiler</code></a></slot>
+            <slot name="flag"><code>-matrix-layout-row-major</code></slot>
         </resource>
     </li>
 </ul>
-
-<aside class="geist-callout geist-callout-warn">
-    <p>
-        <resource key="coreShaders.layout.alignment">
-            <slot name="setPipeline"><a class="xref" href="xref:Zenith.NET.CommandBuffer.SetPipeline*"><code>SetPipeline</code></a></slot>
-            <slot name="setConstantBuffer"><a class="xref" href="xref:Zenith.NET.CommandBuffer.SetConstantBuffer(Zenith.NET.Buffer,System.UInt32)"><code>SetConstantBuffer</code></a></slot>
-        </resource>
-    </p>
-</aside>

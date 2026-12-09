@@ -34,7 +34,7 @@ description: '@home.meta.description'
     </section>
     <div class="geist-hairline-wrap">
         <section class="geist-pillars-grid">
-            <a class="geist-pillar" href="~/guides/getting-started/overview.md">
+            <a class="geist-pillar" href="~/guides/core/context-and-queues.md">
                 <div class="geist-pillar-head">
                     <h2><resource key="home.capabilities.rhi.title"></resource></h2>
                     <span class="cell-arrow" aria-hidden="true"><svg class="geist-icon" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 11.5 11.5 4.5M5.75 4.5h5.75v5.75"/></svg></span>

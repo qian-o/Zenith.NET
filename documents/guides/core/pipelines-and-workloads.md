@@ -18,10 +18,32 @@ description: '@corePipelines.description'
         <slot name="graphicsPipeline"><a class="xref" href="xref:Zenith.NET.GraphicsPipeline"><code>GraphicsPipeline</code></a></slot>
         <slot name="attachmentFormats"><a class="xref" href="xref:Zenith.NET.AttachmentFormats"><code>AttachmentFormats</code></a></slot>
         <slot name="renderState"><a class="xref" href="xref:Zenith.NET.RenderState"><code>RenderState</code></a></slot>
+        <slot name="beginRenderPass"><a class="xref" href="xref:Zenith.NET.CommandBuffer.BeginRenderPass(System.ReadOnlySpan{Zenith.NET.ColorAttachment},System.Nullable{Zenith.NET.DepthStencilAttachment})"><code>BeginRenderPass</code></a></slot>
+        <slot name="setPipeline"><a class="xref" href="xref:Zenith.NET.CommandBuffer.SetPipeline*"><code>SetPipeline</code></a></slot>
     </resource>
 </p>
 
 ```csharp
+GraphicsPipeline graphicsPipeline = context.CreateGraphicsPipeline(new()
+{
+    VertexShader = vertexShader,
+    FragmentShader = fragmentShader,
+    InputLayouts = [inputLayout],
+    PrimitiveTopology = PrimitiveTopology.TriangleList,
+    AttachmentFormats = new()
+    {
+        ColorFormats = [colorTarget.Desc.Format],
+        DepthStencilFormat = depthTarget.Desc.Format,
+        SampleCount = SampleCount.Count1
+    },
+    RenderState = new()
+    {
+        Rasterizer = RasterizerState.CullBack(),
+        DepthStencil = DepthStencilState.DepthReadWrite(),
+        Blend = BlendState.Opaque()
+    }
+});
+
 commandBuffer.BeginRenderPass([ColorAttachment.Clear(colorTarget, clearColor)], DepthStencilAttachment.Clear(depthTarget, 1.0f, 0));
 
 commandBuffer.SetPipeline(graphicsPipeline);
@@ -33,7 +55,7 @@ commandBuffer.DrawIndexed(indexCount, instanceCount, 0, 0, 0);
 commandBuffer.EndRenderPass();
 ```
 
-<h2 id="compute-and-indirect">
+<h2 id="compute-pipelines">
     <resource key="corePipelines.compute.title"></resource>
 </h2>
 <p>
@@ -45,6 +67,11 @@ commandBuffer.EndRenderPass();
 </p>
 
 ```csharp
+ComputePipeline computePipeline = context.CreateComputePipeline(new()
+{
+    ComputeShader = computeShader
+});
+
 uint groupCountX = (width + computeShaderDesc.ThreadGroup.X - 1) / computeShaderDesc.ThreadGroup.X;
 uint groupCountY = (height + computeShaderDesc.ThreadGroup.Y - 1) / computeShaderDesc.ThreadGroup.Y;
 
@@ -53,15 +80,22 @@ commandBuffer.SetConstantBuffer(constantBuffer, 0);
 commandBuffer.Dispatch(groupCountX, groupCountY, 1);
 ```
 
+<h2 id="indirect-workloads">
+    <resource key="corePipelines.indirect.title"></resource>
+</h2>
 <p>
-    <resource key="corePipelines.compute.indirect">
+    <resource key="corePipelines.indirect.body">
         <slot name="indirectUsage"><a class="xref" href="xref:Zenith.NET.BufferUsages.Indirect"><code>BufferUsages.Indirect</code></a></slot>
+        <slot name="drawIndirect"><a class="xref" href="xref:Zenith.NET.CommandBuffer.DrawIndirect(Zenith.NET.Buffer,System.UInt32,System.UInt32)"><code>DrawIndirect</code></a></slot>
         <slot name="drawIndexedIndirect"><a class="xref" href="xref:Zenith.NET.CommandBuffer.DrawIndexedIndirect(Zenith.NET.Buffer,System.UInt32,System.UInt32)"><code>DrawIndexedIndirect</code></a></slot>
         <slot name="dispatchIndirect"><a class="xref" href="xref:Zenith.NET.CommandBuffer.DispatchIndirect(Zenith.NET.Buffer,System.UInt32)"><code>DispatchIndirect</code></a></slot>
+        <slot name="dispatchMeshIndirect"><a class="xref" href="xref:Zenith.NET.CommandBuffer.DispatchMeshIndirect(Zenith.NET.Buffer,System.UInt32,System.UInt32)"><code>DispatchMeshIndirect</code></a></slot>
     </resource>
 </p>
 
 ```csharp
+Buffer indirectBuffer = context.CreateBuffer(BufferDesc.Indirect((uint)sizeof(IndirectDrawIndexedArgs)));
+
 IndirectDrawIndexedArgs args = new()
 {
     IndexCount = indexCount,
@@ -85,6 +119,7 @@ commandBuffer.DrawIndexedIndirect(indirectBuffer, 0, 1);
         <slot name="supported"><a class="xref" href="xref:Zenith.NET.Capabilities.RayTracingSupported"><code>Capabilities.RayTracingSupported</code></a></slot>
         <slot name="blas"><a class="xref" href="xref:Zenith.NET.BottomLevelAccelerationStructure"><code>BottomLevelAccelerationStructure</code></a></slot>
         <slot name="tlas"><a class="xref" href="xref:Zenith.NET.TopLevelAccelerationStructure"><code>TopLevelAccelerationStructure</code></a></slot>
+        <slot name="allowUpdate"><a class="xref" href="xref:Zenith.NET.AccelerationStructureBuildFlags.AllowUpdate"><code>AllowUpdate</code></a></slot>
         <slot name="update"><a class="xref" href="xref:Zenith.NET.CommandBuffer.UpdateAccelerationStructure*"><code>UpdateAccelerationStructure</code></a></slot>
         <slot name="rayQuery"><code>RayQuery</code></slot>
     </resource>
@@ -125,7 +160,7 @@ TopLevelAccelerationStructure tlas = commandBuffer.BuildAccelerationStructure(ne
             Transform = Matrix4x4.Identity
         }
     ],
-    BuildFlags = AccelerationStructureBuildFlags.PreferFastTrace
+    BuildFlags = AccelerationStructureBuildFlags.PreferFastTrace | AccelerationStructureBuildFlags.AllowUpdate
 });
 
 commandBuffer.Submit().Wait();
@@ -137,8 +172,6 @@ commandBuffer.Submit().Wait();
 struct Constants
 {
     DescriptorHandle<RaytracingAccelerationStructure> Scene;
-
-    DescriptorHandle<RWTexture2D<float4>> Output;
 };
 
 ConstantBuffer<Constants> constants;
@@ -214,7 +247,11 @@ commandBuffer.DispatchMesh(taskGroupCount, 1, 1);
 <p>
     <resource key="corePipelines.queries.body">
         <slot name="queryHeap"><a class="xref" href="xref:Zenith.NET.QueryHeap"><code>QueryHeap</code></a></slot>
+        <slot name="beginQuery"><a class="xref" href="xref:Zenith.NET.CommandBuffer.BeginQuery(Zenith.NET.QueryHeap,System.UInt32)"><code>BeginQuery</code></a></slot>
+        <slot name="endQuery"><a class="xref" href="xref:Zenith.NET.CommandBuffer.EndQuery(Zenith.NET.QueryHeap,System.UInt32)"><code>EndQuery</code></a></slot>
+        <slot name="writeTimestamp"><a class="xref" href="xref:Zenith.NET.CommandBuffer.WriteTimestamp(Zenith.NET.QueryHeap,System.UInt32)"><code>WriteTimestamp</code></a></slot>
         <slot name="getResults"><a class="xref" href="xref:Zenith.NET.QueryHeap.GetResults(System.Span{System.UInt64},System.UInt32)"><code>GetResults</code></a></slot>
+        <slot name="getElapsed"><a class="xref" href="xref:Zenith.NET.CommandQueue.GetElapsedNanoseconds(System.UInt64,System.UInt64)"><code>GetElapsedNanoseconds</code></a></slot>
     </resource>
 </p>
 
@@ -232,4 +269,6 @@ commandBuffer.Submit().Wait();
 
 Span<ulong> results = stackalloc ulong[2];
 timestamps.GetResults(results, 0);
+
+double elapsedNanoseconds = context.GraphicsQueue.GetElapsedNanoseconds(results[0], results[1]);
 ```

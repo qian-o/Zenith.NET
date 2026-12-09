@@ -16,6 +16,7 @@ description: '@extImageSharp.description'
 <p>
     <resource key="extImageSharp.usage.body">
         <slot name="package"><a href="~/api/Zenith.NET.Extensions.ImageSharp.yml"><code>Zenith.NET.Extensions.ImageSharp</code></a></slot>
+        <slot name="graphicsContext"><a class="xref" href="xref:Zenith.NET.GraphicsContext"><code>GraphicsContext</code></a></slot>
         <slot name="loadFile"><code>LoadTextureFromFile</code></slot>
         <slot name="loadStream"><code>LoadTextureFromStream</code></slot>
     </resource>
@@ -34,29 +35,45 @@ Texture normalMap = context.LoadTextureFromStream(stream, srgb: false, mipmaps: 
 <h2 id="behavior-and-layout">
     <resource key="extImageSharp.details.title"></resource>
 </h2>
-<ul>
-    <li>
-        <resource key="extImageSharp.details.format">
-            <slot name="srgb"><a class="xref" href="xref:Zenith.NET.PixelFormat.R8G8B8A8SRgb"><code>R8G8B8A8SRgb</code></a></slot>
-            <slot name="srgbFalse"><code>srgb: false</code></slot>
-            <slot name="unorm"><a class="xref" href="xref:Zenith.NET.PixelFormat.R8G8B8A8UNorm"><code>R8G8B8A8UNorm</code></a></slot>
-        </resource>
-    </li>
-    <li>
-        <resource key="extImageSharp.details.mipmaps">
-            <slot name="mipmapsFalse"><code>mipmaps: false</code></slot>
-        </resource>
-    </li>
-    <li>
-        <resource key="extImageSharp.details.layout">
-            <slot name="sampled"><a class="xref" href="xref:Zenith.NET.TextureLayout.Sampled"><code>TextureLayout.Sampled</code></a></slot>
-            <slot name="sampledHandle"><a class="xref" href="xref:Zenith.NET.Texture.SampledHandle"><code>SampledHandle</code></a></slot>
-        </resource>
-    </li>
-</ul>
-
-<p>
-    <resource key="extImageSharp.details.sampleLink">
-        <slot name="renderer"><a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Renderers/TexturedQuadRenderer.cs"><code>TexturedQuadRenderer.cs</code></a></slot>
-    </resource>
-</p>
+<table>
+    <thead>
+        <tr>
+            <th><resource key="extImageSharp.details.table.item"></resource></th>
+            <th><resource key="extImageSharp.details.table.defaultValue"></resource></th>
+            <th><resource key="extImageSharp.details.table.behavior"></resource></th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td><code>srgb</code></td>
+            <td><code>true</code></td>
+            <td>
+                <resource key="extImageSharp.details.table.srgbBehavior">
+                    <slot name="trueVal"><code>true</code></slot>
+                    <slot name="falseVal"><code>false</code></slot>
+                    <slot name="srgb"><a class="xref" href="xref:Zenith.NET.PixelFormat.R8G8B8A8SRgb"><code>R8G8B8A8SRgb</code></a></slot>
+                    <slot name="unorm"><a class="xref" href="xref:Zenith.NET.PixelFormat.R8G8B8A8UNorm"><code>R8G8B8A8UNorm</code></a></slot>
+                </resource>
+            </td>
+        </tr>
+        <tr>
+            <td><code>mipmaps</code></td>
+            <td><code>true</code></td>
+            <td>
+                <resource key="extImageSharp.details.table.mipmapsBehavior">
+                    <slot name="trueVal"><code>true</code></slot>
+                    <slot name="falseVal"><code>false</code></slot>
+                </resource>
+            </td>
+        </tr>
+        <tr>
+            <td><resource key="extImageSharp.details.table.outputItem"></resource></td>
+            <td><a class="xref" href="xref:Zenith.NET.TextureLayout.Sampled"><code>TextureLayout.Sampled</code></a></td>
+            <td>
+                <resource key="extImageSharp.details.table.outputBehavior">
+                    <slot name="sampledHandle"><a class="xref" href="xref:Zenith.NET.Texture.SampledHandle"><code>SampledHandle</code></a></slot>
+                </resource>
+            </td>
+        </tr>
+    </tbody>
+</table>

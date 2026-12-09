@@ -20,25 +20,25 @@ Cross-platform graphics and compute RHI for .NET across DirectX 12, Metal 4, and
 Zenith.NET exposes an explicit, bindless C# API over DirectX 12, Metal 4, and Vulkan 1.4, paired with Slang shader compilation, rendering extensions, and UI rendering controls.
 
 - **Bindless resource model**: Buffers, textures, views, samplers, and acceleration structures expose 64-bit handles passed through constant buffers to `DescriptorHandle<T>` in Slang.
-- **Explicit multi-queue execution**: Record work across graphics, compute, transfer, and presentation queues with explicit residency, layout transitions, timeline synchronization, ray queries, and mesh shading.
-- **Runtime or offline Slang**: Compile Slang shaders at runtime with `Zenith.NET.Compiler` or load precompiled DXIL, MetalLib, and SPIR-V bytecode.
+- **Explicit multi-queue execution**: Record work across graphics, compute, transfer, and presentation queues with explicit memory residency, layout transitions, timeline synchronization, ray queries, and mesh shading.
+- **Slang shader pipeline**: Compile row-major Slang shaders at runtime with `Zenith.NET.Compiler` or load precompiled DXIL, MetalLib, and SPIR-V bytecode.
 - **Direct or hosted presentation**: Present directly to native window surfaces or embed rendering controls inside Avalonia, MAUI, Uno Platform, WinForms, WinUI 3, and WPF.
 
 ## Quick Start
 
-Install a graphics API package (`Zenith.NET` is included transitively) and `Zenith.NET.Compiler` for runtime Slang compilation:
+Install a graphics API implementation package (`Zenith.NET` is included automatically) and `Zenith.NET.Compiler` for runtime Slang compilation:
 
 ```sh
 dotnet add package Zenith.NET.DirectX12
 dotnet add package Zenith.NET.Compiler
 ```
 
-Slang shader indexing bindless resources through `DescriptorHandle<T>`:
+Define bindless resources in Slang with `DescriptorHandle<T>`:
 
 ```slang
 struct DrawConstants
 {
-    float4x4 WorldViewProjection;
+    float4 Tint;
 
     DescriptorHandle<Texture2D<float4>> Albedo;
 
@@ -50,18 +50,18 @@ ConstantBuffer<DrawConstants> draw;
 [shader("fragment")]
 float4 MainFS(float2 uv : TEXCOORD0) : SV_TARGET
 {
-    return draw.Albedo.Sample(draw.LinearSampler, uv);
+    return draw.Albedo.Sample(draw.LinearSampler, uv) * draw.Tint;
 }
 ```
 
-C# host uploading resource handles, recording a render pass, and presenting:
+Upload resource handles to a constant buffer, record a render pass, and present in C#:
 
 ```csharp
 using GraphicsContext context = GraphicsContext.CreateDirectX12(useValidationLayer: true);
 
 DrawConstants constants = new()
 {
-    WorldViewProjection = world * view * projection,
+    Tint = Vector4.One,
     Albedo = albedoTexture.SampledHandle,
     LinearSampler = linearSampler.Handle
 };
@@ -101,8 +101,8 @@ swapChain.Present();
 | [Zenith.NET.Extensions.ImageSharp](https://www.nuget.org/packages/Zenith.NET.Extensions.ImageSharp) | Image decoding, texture loading, and mipmap generation |
 | [Zenith.NET.Extensions.ImGui](https://www.nuget.org/packages/Zenith.NET.Extensions.ImGui) | Dear ImGui rendering and input integration |
 | [Zenith.NET.Extensions.Skia](https://www.nuget.org/packages/Zenith.NET.Extensions.Skia) | SkiaSharp 2D vector drawing on GPU textures |
-| [Zenith.NET.Extensions.Upscaling](https://www.nuget.org/packages/Zenith.NET.Extensions.Upscaling) | Super resolution, ray reconstruction, and frame generation |
-| [Zenith.NET.Views](https://www.nuget.org/packages/Zenith.NET.Views) | Shared view contract and frame scheduler for rendering controls |
+| [Zenith.NET.Extensions.Upscaling](https://www.nuget.org/packages/Zenith.NET.Extensions.Upscaling) | Super resolution, ray reconstruction, and frame generation via DLSS, FSR, and MetalFX |
+| [Zenith.NET.Views](https://www.nuget.org/packages/Zenith.NET.Views) | Shared view interface and frame scheduler for UI rendering controls |
 | [Zenith.NET.Views.Avalonia](https://www.nuget.org/packages/Zenith.NET.Views.Avalonia) | Rendering control for Avalonia |
 | [Zenith.NET.Views.Maui](https://www.nuget.org/packages/Zenith.NET.Views.Maui) | Rendering control for MAUI |
 | [Zenith.NET.Views.WinForms](https://www.nuget.org/packages/Zenith.NET.Views.WinForms) | Rendering control for WinForms |

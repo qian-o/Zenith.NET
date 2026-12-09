@@ -10,6 +10,9 @@ function getMermaidConfig() {
     const dark = document.documentElement.getAttribute('data-theme') === 'dark';
     return {
         theme: 'base',
+        flowchart: {
+            wrappingWidth: 420
+        },
         themeVariables: dark
             ? {
                 darkMode: true,

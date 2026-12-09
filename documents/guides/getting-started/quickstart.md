@@ -16,8 +16,7 @@ description: '@quickstart.description'
 <p>
     <resource key="quickstart.setup.body">
         <slot name="csproj"><code>Quickstart.csproj</code></slot>
-        <slot name="cocoaHelper"><a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Helpers/CocoaHelper.cs"><code>CocoaHelper.cs</code></a></slot>
-        <slot name="metalLayer"><code>CAMetalLayer</code></slot>
+        <slot name="allowUnsafe"><code>AllowUnsafeBlocks</code></slot>
     </resource>
 </p>
 
@@ -36,6 +35,14 @@ dotnet add package Zenith.NET.Vulkan
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 </PropertyGroup>
 ```
+
+<p>
+    <resource key="quickstart.setup.macos">
+        <slot name="cocoaHelper"><a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Helpers/CocoaHelper.cs"><code>CocoaHelper.cs</code></a></slot>
+        <slot name="metalLayer"><code>CAMetalLayer</code></slot>
+        <slot name="surfaceApple"><a class="xref" href="xref:Zenith.NET.Surface.Apple(System.IntPtr,System.UInt32,System.UInt32)"><code>Surface.Apple</code></a></slot>
+    </resource>
+</p>
 
 <h2 id="minimal-application">
     <resource key="quickstart.code.title"></resource>
@@ -264,34 +271,37 @@ file readonly struct Vertex(Vector3 position, Vector4 color)
 }
 ```
 
-<h2 id="frame-contract">
-    <resource key="quickstart.contract.title"></resource>
+<h2 id="how-it-works">
+    <resource key="quickstart.walkthrough.title"></resource>
 </h2>
 <ul>
     <li>
-        <resource key="quickstart.contract.context">
+        <resource key="quickstart.walkthrough.context">
             <slot name="graphicsContext"><a class="xref" href="xref:Zenith.NET.GraphicsContext"><code>GraphicsContext</code></a></slot>
             <slot name="validationMessage"><a class="xref" href="xref:Zenith.NET.GraphicsContext.ValidationMessage"><code>ValidationMessage</code></a></slot>
+            <slot name="surface"><a class="xref" href="xref:Zenith.NET.Surface"><code>Surface</code></a></slot>
+            <slot name="swapChain"><a class="xref" href="xref:Zenith.NET.SwapChain"><code>SwapChain</code></a></slot>
         </resource>
     </li>
     <li>
-        <resource key="quickstart.contract.shaders">
-            <slot name="shader"><a class="xref" href="xref:Zenith.NET.Shader"><code>Shader</code></a></slot>
+        <resource key="quickstart.walkthrough.pipeline">
+            <slot name="compileFromSource"><a class="xref" href="xref:Zenith.NET.ZenithCompiler.CompileFromSource(Zenith.NET.GraphicsApi,System.String,System.String,System.Collections.Generic.Dictionary{System.String,System.String},System.String[])"><code>ZenithCompiler.CompileFromSource</code></a></slot>
             <slot name="graphicsPipeline"><a class="xref" href="xref:Zenith.NET.GraphicsPipeline"><code>GraphicsPipeline</code></a></slot>
+            <slot name="shader"><a class="xref" href="xref:Zenith.NET.Shader"><code>Shader</code></a></slot>
         </resource>
     </li>
     <li>
-        <resource key="quickstart.contract.renderPass">
+        <resource key="quickstart.walkthrough.frame">
+            <slot name="commandBuffer"><a class="xref" href="xref:Zenith.NET.CommandBuffer"><code>CommandBuffer</code></a></slot>
             <slot name="drawable"><a class="xref" href="xref:Zenith.NET.SwapChain.Drawable"><code>SwapChain.Drawable</code></a></slot>
-            <slot name="transition"><a class="xref" href="xref:Zenith.NET.CommandBuffer.Transition(Zenith.NET.Texture,Zenith.NET.TextureSubresource,Zenith.NET.TextureLayout,Zenith.NET.TextureLayout)"><code>Transition</code></a></slot>
-            <slot name="beginRenderPass"><a class="xref" href="xref:Zenith.NET.CommandBuffer.BeginRenderPass(System.ReadOnlySpan{Zenith.NET.ColorAttachment},System.Nullable{Zenith.NET.DepthStencilAttachment})"><code>BeginRenderPass</code></a></slot>
+            <slot name="colorAttachment"><a class="xref" href="xref:Zenith.NET.TextureLayout.ColorAttachment"><code>TextureLayout.ColorAttachment</code></a></slot>
             <slot name="present"><a class="xref" href="xref:Zenith.NET.TextureLayout.Present"><code>TextureLayout.Present</code></a></slot>
         </resource>
     </li>
     <li>
-        <resource key="quickstart.contract.commandBuffer">
-            <slot name="commandBuffer"><a class="xref" href="xref:Zenith.NET.CommandBuffer"><code>CommandBuffer</code></a></slot>
-            <slot name="submit"><a class="xref" href="xref:Zenith.NET.CommandBuffer.Submit(System.ReadOnlySpan{Zenith.NET.TimelineValue})"><code>Submit()</code></a></slot>
+        <resource key="quickstart.walkthrough.cleanup">
+            <slot name="wait"><code><a class="xref" href="xref:Zenith.NET.Timeline.Signal">Timeline.Signal</a>().<a class="xref" href="xref:Zenith.NET.TimelineValue.Wait">Wait</a>()</code></slot>
+            <slot name="resize"><a class="xref" href="xref:Zenith.NET.SwapChain.Resize(System.UInt32,System.UInt32)"><code>SwapChain.Resize</code></a></slot>
         </resource>
     </li>
 </ul>
@@ -301,14 +311,14 @@ file readonly struct Vertex(Vector3 position, Vector4 color)
 </h2>
 <ul>
     <li>
-        <resource key="quickstart.next.views">
-            <slot name="link"><a href="~/guides/views/architecture.md"><resource key="views.title"></resource></a></slot>
-            <slot name="zenithView"><a class="xref" href="xref:Zenith.NET.Views.IZenithView"><code>IZenithView</code></a></slot>
+        <resource key="quickstart.next.core">
+            <slot name="link"><a href="~/guides/core/context-and-queues.md"><resource key="coreContext.title"></resource></a></slot>
         </resource>
     </li>
     <li>
-        <resource key="quickstart.next.bindless">
-            <slot name="link"><a href="~/guides/core/shaders-and-bindless.md"><resource key="coreShaders.title"></resource></a></slot>
+        <resource key="quickstart.next.views">
+            <slot name="link"><a href="~/guides/views/architecture.md"><resource key="views.title"></resource></a></slot>
+            <slot name="zenithView"><a class="xref" href="xref:Zenith.NET.Views.IZenithView"><code>IZenithView</code></a></slot>
         </resource>
     </li>
     <li>

@@ -85,34 +85,30 @@ Console.WriteLine($"Mesh Shading: {context.Capabilities.MeshShadingSupported}");
 <p>
     <resource key="coreContext.recording.body">
         <slot name="commandBuffer"><a class="xref" href="xref:Zenith.NET.CommandBuffer"><code>CommandBuffer</code></a></slot>
-        <slot name="submit"><a class="xref" href="xref:Zenith.NET.CommandBuffer.Submit(System.ReadOnlySpan{Zenith.NET.TimelineValue})"><code>Submit()</code></a></slot>
+        <slot name="submit"><a class="xref" href="xref:Zenith.NET.CommandBuffer.Submit(System.ReadOnlySpan{Zenith.NET.TimelineValue})"><code>Submit</code></a></slot>
         <slot name="timelineValue"><a class="xref" href="xref:Zenith.NET.TimelineValue"><code>TimelineValue</code></a></slot>
+    </resource>
+</p>
+<p>
+    <resource key="coreContext.recording.pooling">
+        <slot name="commandBuffer"><a class="xref" href="xref:Zenith.NET.CommandBuffer"><code>CommandBuffer</code></a></slot>
+        <slot name="submit"><a class="xref" href="xref:Zenith.NET.CommandBuffer.Submit(System.ReadOnlySpan{Zenith.NET.TimelineValue})"><code>Submit</code></a></slot>
     </resource>
 </p>
 
 ```mermaid
 flowchart LR
-    Pool["CommandQueue"] -->|"CommandBuffer()"| Record["Record Commands"]
-    Record -->|"Submit(waits)"| Execute["TimelineValue"]
-    Execute -->|"GPU Complete"| Pool
+    Queue["CommandQueue"] -->|"CommandBuffer()"| Buffer["CommandBuffer"]
+    Buffer -->|"Submit()"| GPU["GPU Execution"]
+    GPU -->|"Recycle"| Queue
 ```
 
 ```csharp
 CommandBuffer commandBuffer = context.GraphicsQueue.CommandBuffer();
-commandBuffer.Transition(texture, default, TextureLayout.Undefined, TextureLayout.Sampled);
 
 TimelineValue submitted = commandBuffer.Submit();
 submitted.Wait();
 ```
-
-<aside class="geist-callout geist-callout-warn">
-    <p>
-        <resource key="coreContext.recording.ownership">
-            <slot name="commandBuffer"><a class="xref" href="xref:Zenith.NET.CommandBuffer"><code>CommandBuffer</code></a></slot>
-            <slot name="drawable"><a class="xref" href="xref:Zenith.NET.SwapChain.Drawable"><code>SwapChain.Drawable</code></a></slot>
-        </resource>
-    </p>
-</aside>
 
 <h2 id="debug-markers">
     <resource key="coreContext.debug.title"></resource>
@@ -121,15 +117,17 @@ submitted.Wait();
     <resource key="coreContext.debug.body">
         <slot name="name"><a class="xref" href="xref:Zenith.NET.GraphicsResource.Name"><code>Name</code></a></slot>
         <slot name="beginDebugEvent"><a class="xref" href="xref:Zenith.NET.CommandBuffer.BeginDebugEvent(System.String)"><code>BeginDebugEvent</code></a></slot>
+        <slot name="endDebugEvent"><a class="xref" href="xref:Zenith.NET.CommandBuffer.EndDebugEvent"><code>EndDebugEvent</code></a></slot>
         <slot name="insertDebugMarker"><a class="xref" href="xref:Zenith.NET.CommandBuffer.InsertDebugMarker(System.String)"><code>InsertDebugMarker</code></a></slot>
     </resource>
 </p>
 
 ```csharp
-vertexBuffer.Name = "Scene Vertices";
+context.GraphicsQueue.Name = "Main Graphics";
 
-commandBuffer.BeginDebugEvent("Geometry Pass");
-commandBuffer.InsertDebugMarker("Draw Meshes");
-commandBuffer.Draw(vertexCount, 1, 0, 0);
+CommandBuffer commandBuffer = context.GraphicsQueue.CommandBuffer();
+commandBuffer.BeginDebugEvent("Frame Initialization");
+commandBuffer.InsertDebugMarker("Warmup");
 commandBuffer.EndDebugEvent();
+commandBuffer.Submit().Wait();
 ```

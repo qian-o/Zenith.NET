@@ -24,6 +24,8 @@ flowchart LR
     <resource key="extUpscaling.setup.body">
         <slot name="package"><a href="~/api/Zenith.NET.Extensions.Upscaling.yml"><code>Zenith.NET.Extensions.Upscaling</code></a></slot>
         <slot name="csproj"><code>.csproj</code></slot>
+        <slot name="ngxRuntime"><code>NGXRuntime</code></slot>
+        <slot name="fsrRuntime"><code>FSRRuntime</code></slot>
         <slot name="init"><code>InitializeUpscaling</code></slot>
         <slot name="upscalingInput"><code>TextureUsages.UpscalingInput</code></slot>
     </resource>
@@ -58,6 +60,8 @@ Texture colorTexture = context.CreateTexture(colorDesc with { Usages = colorDesc
         <slot name="superResolution"><a class="xref" href="xref:Zenith.NET.Extensions.Upscaling.SuperResolution"><code>SuperResolution</code></a></slot>
         <slot name="preset"><a class="xref" href="xref:Zenith.NET.Extensions.Upscaling.SuperResolutionDesc.Preset(Zenith.NET.PixelFormat,System.UInt32,System.UInt32,Zenith.NET.Extensions.Upscaling.UpscalingQuality)"><code>SuperResolutionDesc.Preset</code></a></slot>
         <slot name="helper"><a class="xref" href="xref:Zenith.NET.Extensions.Upscaling.UpscalingHelper"><code>UpscalingHelper</code></a></slot>
+        <slot name="sampled"><a class="xref" href="xref:Zenith.NET.TextureLayout.Sampled"><code>TextureLayout.Sampled</code></a></slot>
+        <slot name="output"><a class="xref" href="xref:Zenith.NET.Extensions.Upscaling.SuperResolution.Output"><code>Output</code></a></slot>
     </resource>
 </p>
 
@@ -89,12 +93,17 @@ Texture upscaled = superResolution.Output;
     <resource key="extUpscaling.rayReconstruction.body">
         <slot name="rayReconstruction"><a class="xref" href="xref:Zenith.NET.Extensions.Upscaling.RayReconstruction"><code>RayReconstruction</code></a></slot>
         <slot name="args"><a class="xref" href="xref:Zenith.NET.Extensions.Upscaling.RayReconstructionArgs"><code>RayReconstructionArgs</code></a></slot>
+        <slot name="sampled"><a class="xref" href="xref:Zenith.NET.TextureLayout.Sampled"><code>TextureLayout.Sampled</code></a></slot>
+        <slot name="output"><a class="xref" href="xref:Zenith.NET.Extensions.Upscaling.RayReconstruction.Output"><code>Output</code></a></slot>
     </resource>
 </p>
 
 ```csharp
 RayReconstructionDesc desc = RayReconstructionDesc.Preset(PixelFormat.R16G16B16A16Float, outputWidth, outputHeight, UpscalingQuality.Quality);
 using RayReconstruction rayReconstruction = context.CreateRayReconstruction(desc);
+
+Vector2 jitterOffset = UpscalingHelper.JitterOffset(frameIndex, rayReconstruction.Desc);
+Matrix4x4 jitteredProjection = UpscalingHelper.JitterProjection(projection, jitterOffset, rayReconstruction.Desc);
 
 rayReconstruction.Dispatch(commandBuffer, new()
 {
@@ -111,6 +120,8 @@ rayReconstruction.Dispatch(commandBuffer, new()
     DeltaTimeInSeconds = (float)deltaSeconds,
     Reset = frameIndex is 0
 });
+
+Texture upscaled = rayReconstruction.Output;
 ```
 
 <h2 id="frame-generation">
@@ -119,6 +130,7 @@ rayReconstruction.Dispatch(commandBuffer, new()
 <p>
     <resource key="extUpscaling.frameGeneration.body">
         <slot name="swapChain"><a class="xref" href="xref:Zenith.NET.Extensions.Upscaling.FrameGenerationSwapChain"><code>FrameGenerationSwapChain</code></a></slot>
+        <slot name="drawable"><a class="xref" href="xref:Zenith.NET.Extensions.Upscaling.FrameGenerationSwapChain.Drawable"><code>Drawable</code></a></slot>
         <slot name="sampled"><a class="xref" href="xref:Zenith.NET.TextureLayout.Sampled"><code>TextureLayout.Sampled</code></a></slot>
         <slot name="args"><a class="xref" href="xref:Zenith.NET.Extensions.Upscaling.FrameGenerationSwapChainArgs"><code>FrameGenerationSwapChainArgs</code></a></slot>
         <slot name="frameGeneration"><a class="xref" href="xref:Zenith.NET.Extensions.Upscaling.FrameGeneration"><code>FrameGeneration</code></a></slot>
@@ -155,11 +167,3 @@ else
     swapChain.Present();
 }
 ```
-
-<p>
-    <resource key="extUpscaling.sampleLink">
-        <slot name="sr"><a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Renderers/SuperResolutionRenderer.cs"><code>SuperResolutionRenderer.cs</code></a></slot>
-        <slot name="rr"><a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Renderers/RayReconstructionRenderer.cs"><code>RayReconstructionRenderer.cs</code></a></slot>
-        <slot name="fg"><a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Renderers/FrameGenerationRenderer.cs"><code>FrameGenerationRenderer.cs</code></a></slot>
-    </resource>
-</p>

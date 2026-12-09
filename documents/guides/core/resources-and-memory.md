@@ -18,6 +18,7 @@ description: '@coreResources.description'
         <slot name="residency"><a class="xref" href="xref:Zenith.NET.MemoryResidency"><code>MemoryResidency</code></a></slot>
         <slot name="bufferDesc"><a class="xref" href="xref:Zenith.NET.BufferDesc"><code>BufferDesc</code></a></slot>
         <slot name="heapDesc"><a class="xref" href="xref:Zenith.NET.HeapDesc"><code>HeapDesc</code></a></slot>
+        <slot name="gpuOnly"><a class="xref" href="xref:Zenith.NET.MemoryResidency.GpuOnly"><code>GpuOnly</code></a></slot>
     </resource>
 </p>
 
@@ -48,67 +49,67 @@ description: '@coreResources.description'
     </tbody>
 </table>
 
-<h2 id="buffers-and-transfers">
+<h2 id="buffers">
     <resource key="coreResources.buffers.title"></resource>
 </h2>
 <p>
     <resource key="coreResources.buffers.body">
+        <slot name="createBuffer"><a class="xref" href="xref:Zenith.NET.GraphicsContext.CreateBuffer(Zenith.NET.BufferDesc)"><code>CreateBuffer</code></a></slot>
         <slot name="bufferUsages"><a class="xref" href="xref:Zenith.NET.BufferUsages"><code>BufferUsages</code></a></slot>
-        <slot name="upload"><a class="xref" href="xref:Zenith.NET.CommandBuffer.Upload*"><code>CommandBuffer.Upload</code></a></slot>
+        <slot name="bufferDesc"><a class="xref" href="xref:Zenith.NET.BufferDesc"><code>BufferDesc</code></a></slot>
+    </resource>
+</p>
+<p>
+    <resource key="coreResources.buffers.syncTransfers">
+        <slot name="bufferUpload"><a class="xref" href="xref:Zenith.NET.Buffer.Upload(System.UInt32,Zenith.NET.BufferData)"><code>Buffer.Upload</code></a></slot>
+        <slot name="bufferDownload"><a class="xref" href="xref:Zenith.NET.Buffer.Download(System.UInt32,Zenith.NET.BufferData)"><code>Buffer.Download</code></a></slot>
+        <slot name="gpuOnly"><a class="xref" href="xref:Zenith.NET.MemoryResidency.GpuOnly"><code>GpuOnly</code></a></slot>
+        <slot name="map"><a class="xref" href="xref:Zenith.NET.Buffer.Map"><code>Map</code></a></slot>
+        <slot name="unmap"><a class="xref" href="xref:Zenith.NET.Buffer.Unmap"><code>Unmap</code></a></slot>
+    </resource>
+</p>
+<p>
+    <resource key="coreResources.buffers.batchedTransfers">
+        <slot name="commandUpload"><a class="xref" href="xref:Zenith.NET.CommandBuffer.Upload(Zenith.NET.Buffer,System.UInt32,Zenith.NET.BufferData)"><code>CommandBuffer.Upload</code></a></slot>
+        <slot name="commandDownload"><a class="xref" href="xref:Zenith.NET.CommandBuffer.Download(Zenith.NET.Buffer,System.UInt32,Zenith.NET.BufferData)"><code>CommandBuffer.Download</code></a></slot>
+        <slot name="wait"><a class="xref" href="xref:Zenith.NET.TimelineValue.Wait"><code>Wait</code></a></slot>
     </resource>
 </p>
 
 ```csharp
-static unsafe Buffer CreateStaticBuffer<T>(GraphicsContext context, ReadOnlySpan<T> data, BufferUsages usages) where T : unmanaged
-{
-    uint sizeInBytes = (uint)(sizeof(T) * data.Length);
-
-    Buffer buffer = context.CreateBuffer(new()
-    {
-        SizeInBytes = sizeInBytes,
-        StrideInBytes = (uint)sizeof(T),
-        Usages = usages | BufferUsages.TransferDst,
-        Residency = MemoryResidency.GpuOnly
-    });
-
-    CommandBuffer commandBuffer = context.TransferQueue.CommandBuffer();
-    fixed (T* pointer = data)
-    {
-        commandBuffer.Upload(buffer, 0, new()
-        {
-            Pointer = (nint)pointer,
-            SizeInBytes = sizeInBytes
-        });
-    }
-
-    commandBuffer.Submit().Wait();
-
-    return buffer;
-}
-
 Buffer constantBuffer = context.CreateBuffer(new()
 {
-    SizeInBytes = (uint)sizeof(Constants),
+    SizeInBytes = (uint)sizeof(Vector4),
     Usages = BufferUsages.Constant,
     Residency = MemoryResidency.CpuWriteOnly
 });
+
+Vector4 tint = Vector4.One;
+constantBuffer.Upload(0, new()
+{
+    Pointer = (nint)(&tint),
+    SizeInBytes = (uint)sizeof(Vector4)
+});
+
+Buffer vertexBuffer = context.CreateBuffer(BufferDesc.Vertex(vertexDataSizeInBytes));
+
+CommandBuffer commandBuffer = context.TransferQueue.CommandBuffer();
+commandBuffer.Upload(vertexBuffer, 0, new()
+{
+    Pointer = vertexDataPointer,
+    SizeInBytes = vertexDataSizeInBytes
+});
+commandBuffer.Submit().Wait();
 ```
 
-<p>
-    <resource key="coreResources.buffers.transferNote">
-        <slot name="commandUpload"><a class="xref" href="xref:Zenith.NET.CommandBuffer.Upload*"><code>CommandBuffer.Upload</code></a></slot>
-        <slot name="commandDownload"><a class="xref" href="xref:Zenith.NET.CommandBuffer.Download*"><code>CommandBuffer.Download</code></a></slot>
-        <slot name="wait"><a class="xref" href="xref:Zenith.NET.TimelineValue.Wait"><code>Wait()</code></a></slot>
-    </resource>
-</p>
-
-<h2 id="textures-and-samplers">
+<h2 id="textures">
     <resource key="coreResources.textures.title"></resource>
 </h2>
 <p>
     <resource key="coreResources.textures.body">
         <slot name="textureDesc"><a class="xref" href="xref:Zenith.NET.TextureDesc"><code>TextureDesc</code></a></slot>
-        <slot name="samplerDesc"><a class="xref" href="xref:Zenith.NET.SamplerDesc"><code>SamplerDesc</code></a></slot>
+        <slot name="textureUpload"><a class="xref" href="xref:Zenith.NET.Texture.Upload(Zenith.NET.TextureSubresource,Zenith.NET.TextureLayout,Zenith.NET.TextureLayout,Zenith.NET.Offset3D,Zenith.NET.Extent3D,Zenith.NET.TextureData)"><code>Texture.Upload</code></a></slot>
+        <slot name="commandUpload"><a class="xref" href="xref:Zenith.NET.CommandBuffer.Upload(Zenith.NET.Texture,Zenith.NET.TextureSubresource,Zenith.NET.Offset3D,Zenith.NET.Extent3D,Zenith.NET.TextureData)"><code>CommandBuffer.Upload</code></a></slot>
         <slot name="imageSharp"><a href="~/guides/extensions/imagesharp.md"><code>Zenith.NET.Extensions.ImageSharp</code></a></slot>
     </resource>
 </p>
@@ -129,21 +130,36 @@ Texture computeOutput = context.CreateTexture(new()
     SampleCount = SampleCount.Count1,
     Usages = TextureUsages.Sampled | TextureUsages.Storage
 });
-
-Sampler linearClamp = context.CreateSampler(SamplerDesc.LinearClamp());
 ```
 
-<h2 id="views-and-heaps">
-    <resource key="coreResources.viewsHeaps.title"></resource>
+<h2 id="samplers">
+    <resource key="coreResources.samplers.title"></resource>
 </h2>
 <p>
-    <resource key="coreResources.viewsHeaps.viewsBody">
+    <resource key="coreResources.samplers.body">
+        <slot name="sampler"><a class="xref" href="xref:Zenith.NET.Sampler"><code>Sampler</code></a></slot>
+        <slot name="samplerDesc"><a class="xref" href="xref:Zenith.NET.SamplerDesc"><code>SamplerDesc</code></a></slot>
+    </resource>
+</p>
+
+```csharp
+Sampler linearClamp = context.CreateSampler(SamplerDesc.LinearClamp());
+Sampler anisotropic = context.CreateSampler(SamplerDesc.Anisotropic(16));
+```
+
+<h2 id="resource-views">
+    <resource key="coreResources.views.title"></resource>
+</h2>
+<p>
+    <resource key="coreResources.views.body">
         <slot name="bufferView"><a class="xref" href="xref:Zenith.NET.BufferView"><code>BufferView</code></a></slot>
         <slot name="textureView"><a class="xref" href="xref:Zenith.NET.TextureView"><code>TextureView</code></a></slot>
     </resource>
 </p>
 
 ```csharp
+BufferView storageView = context.CreateBufferView(BufferViewDesc.StorageReadOnly(storageBuffer, 0, sliceSizeInBytes, elementStrideInBytes));
+
 TextureView mipView = context.CreateTextureView(new()
 {
     Texture = texture,
@@ -159,10 +175,15 @@ TextureView mipView = context.CreateTextureView(new()
 });
 ```
 
+<h2 id="heaps-and-lifetime">
+    <resource key="coreResources.heaps.title"></resource>
+</h2>
 <p>
-    <resource key="coreResources.viewsHeaps.heapsBody">
-        <slot name="heap"><a class="xref" href="xref:Zenith.NET.Heap"><code>Heap</code></a></slot>
+    <resource key="coreResources.heaps.body">
         <slot name="getSizeAndAlignment"><a class="xref" href="xref:Zenith.NET.GraphicsContext.GetSizeAndAlignment*"><code>GetSizeAndAlignment</code></a></slot>
+        <slot name="heap"><a class="xref" href="xref:Zenith.NET.Heap"><code>Heap</code></a></slot>
+        <slot name="createBuffer"><a class="xref" href="xref:Zenith.NET.Heap.CreateBuffer(System.UInt64,Zenith.NET.BufferDesc)"><code>CreateBuffer</code></a></slot>
+        <slot name="createTexture"><a class="xref" href="xref:Zenith.NET.Heap.CreateTexture(System.UInt64,Zenith.NET.TextureDesc)"><code>CreateTexture</code></a></slot>
     </resource>
 </p>
 
@@ -176,13 +197,12 @@ using Heap heap = context.CreateHeap(new()
     Residency = MemoryResidency.GpuOnly
 });
 
-using Texture placedTexture = heap.CreateTexture(desc, 0);
+using Texture placedTexture = heap.CreateTexture(0, desc);
 ```
 
 <aside class="geist-callout geist-callout-warn">
     <p>
-        <resource key="coreResources.viewsHeaps.lifetime">
-            <slot name="resourceHandle"><a class="xref" href="xref:Zenith.NET.ResourceHandle"><code>ResourceHandle</code></a></slot>
+        <resource key="coreResources.heaps.lifetime">
             <slot name="heap"><a class="xref" href="xref:Zenith.NET.Heap"><code>Heap</code></a></slot>
         </resource>
     </p>

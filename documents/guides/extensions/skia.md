@@ -19,6 +19,8 @@ description: '@extSkia.description'
         <slot name="init"><code>InitializeSkia</code></slot>
         <slot name="create"><code>CreateSkiaTexture</code></slot>
         <slot name="skiaTexture"><a class="xref" href="xref:Zenith.NET.Extensions.Skia.SkiaTexture"><code>SkiaTexture</code></a></slot>
+        <slot name="msaa"><a class="xref" href="xref:Zenith.NET.Extensions.Skia.SkiaTextureDesc.IsMultisamplingEnabled"><code>IsMultisamplingEnabled</code></a></slot>
+        <slot name="render"><a class="xref" href="xref:Zenith.NET.Extensions.Skia.SkiaTexture.Render(System.Action{SkiaSharp.SKCanvas})"><code>Render</code></a></slot>
         <slot name="skCanvas"><code>SKCanvas</code></slot>
     </resource>
 </p>
@@ -61,6 +63,8 @@ canvasTexture.Render(static canvas =>
         <slot name="texture"><a class="xref" href="xref:Zenith.NET.Texture"><code>Texture</code></a></slot>
         <slot name="requiredLayout"><a class="xref" href="xref:Zenith.NET.Extensions.Skia.SkiaTexture.RequiredLayout"><code>RequiredLayout</code></a></slot>
         <slot name="render"><a class="xref" href="xref:Zenith.NET.Extensions.Skia.SkiaTexture.Render(System.Action{SkiaSharp.SKCanvas})"><code>Render</code></a></slot>
+        <slot name="resolveDst"><a class="xref" href="xref:Zenith.NET.TextureLayout.ResolveDst"><code>TextureLayout.ResolveDst</code></a></slot>
+        <slot name="colorAttachment"><a class="xref" href="xref:Zenith.NET.TextureLayout.ColorAttachment"><code>TextureLayout.ColorAttachment</code></a></slot>
     </resource>
 </p>
 
@@ -78,20 +82,3 @@ commandBuffer.CopyTexture(canvasTexture, default, default, drawable, default, de
 commandBuffer.Transition(drawable, default, TextureLayout.CopyDst, TextureLayout.ColorAttachment);
 commandBuffer.Transition(canvasTexture, default, TextureLayout.CopySrc, canvasTexture.RequiredLayout);
 ```
-
-<aside class="geist-callout geist-callout-warn">
-    <p>
-        <resource key="extSkia.layout.warning">
-            <slot name="requiredLayout"><a class="xref" href="xref:Zenith.NET.Extensions.Skia.SkiaTexture.RequiredLayout"><code>RequiredLayout</code></a></slot>
-            <slot name="resolveDst"><a class="xref" href="xref:Zenith.NET.TextureLayout.ResolveDst"><code>TextureLayout.ResolveDst</code></a></slot>
-            <slot name="colorAttachment"><a class="xref" href="xref:Zenith.NET.TextureLayout.ColorAttachment"><code>TextureLayout.ColorAttachment</code></a></slot>
-        </resource>
-    </p>
-</aside>
-
-<p>
-    <resource key="extSkia.layout.sampleLink">
-        <slot name="renderer"><a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Renderers/SkiaRenderer.cs"><code>SkiaRenderer.cs</code></a></slot>
-        <slot name="inkCanvas"><a href="https://github.com/qian-o/Zenith.NET/tree/master/sources/Experiments/InkCanvas"><code>InkCanvas</code></a></slot>
-    </resource>
-</p>
