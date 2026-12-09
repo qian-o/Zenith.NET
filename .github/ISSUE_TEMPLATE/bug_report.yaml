@@ -14,8 +14,8 @@ body:
   - type: textarea
     attributes:
       label: Environment
-      description: OS, graphics backend, package version, or GPU model (if relevant).
+      description: OS, graphics API, package version, or GPU model (if relevant).
       placeholder: |
         - OS & GPU:
-        - Backend: DirectX 12 / Metal 4 / Vulkan 1.4
+        - Graphics API: DirectX 12 / Metal 4 / Vulkan 1.4
         - Version:

@@ -116,27 +116,27 @@ rendered.Wait();
         <tr>
             <td><a class="xref" href="xref:Zenith.NET.Surface.Win32(System.IntPtr,System.UInt32,System.UInt32)"><code>Surface.Win32</code></a></td>
             <td><code>HWND</code></td>
-            <td>Windows (DirectX 12 / Vulkan)</td>
+            <td>Windows (DirectX 12, Vulkan 1.4)</td>
         </tr>
         <tr>
             <td><a class="xref" href="xref:Zenith.NET.Surface.Apple(System.IntPtr,System.UInt32,System.UInt32)"><code>Surface.Apple</code></a></td>
             <td><code>CAMetalLayer</code></td>
-            <td>macOS / iOS / MacCatalyst (Metal)</td>
+            <td>macOS, iOS, Mac Catalyst (Metal 4)</td>
         </tr>
         <tr>
             <td><a class="xref" href="xref:Zenith.NET.Surface.Wayland(System.IntPtr,System.IntPtr,System.UInt32,System.UInt32)"><code>Surface.Wayland</code></a></td>
             <td><code>wl_display</code>, <code>wl_surface</code></td>
-            <td>Linux Wayland (Vulkan)</td>
+            <td>Linux Wayland (Vulkan 1.4)</td>
         </tr>
         <tr>
             <td><a class="xref" href="xref:Zenith.NET.Surface.Xlib(System.IntPtr,System.IntPtr,System.UInt32,System.UInt32)"><code>Surface.Xlib</code></a></td>
             <td><code>Display*</code>, <code>Window</code></td>
-            <td>Linux X11 / XWayland (Vulkan)</td>
+            <td>Linux X11 / XWayland (Vulkan 1.4)</td>
         </tr>
         <tr>
             <td><a class="xref" href="xref:Zenith.NET.Surface.Android(System.IntPtr,System.UInt32,System.UInt32)"><code>Surface.Android</code></a></td>
             <td><code>ANativeWindow</code></td>
-            <td>Android (Vulkan)</td>
+            <td>Android (Vulkan 1.4)</td>
         </tr>
     </tbody>
 </table>

@@ -20,7 +20,7 @@ description: '@overview.description'
 ```mermaid
 flowchart TD
     App["Application"]
-    App --> Views["Zenith.NET.Views.* (Avalonia / MAUI / Uno / WinForms / WinUI / WPF)"]
+    App --> Views["Zenith.NET.Views.* (Avalonia / MAUI / Uno Platform / WinForms / WinUI 3 / WPF)"]
     App --> Ext["Zenith.NET.Extensions.* (ImageSharp / ImGui / Skia / Upscaling)"]
     App --> Core["Zenith.NET (Core RHI)"]
     App --> Compiler["Zenith.NET.Compiler (Slang -> DXIL / MetalLib / SPIR-V)"]
@@ -38,7 +38,7 @@ flowchart TD
     <resource key="overview.packages.intro"></resource>
 </p>
 
-<h3 id="core-and-backends">
+<h3 id="core-and-graphics-apis">
     <resource key="overview.packages.core.title"></resource>
 </h3>
 <table>
@@ -157,16 +157,16 @@ flowchart TD
     <tbody>
         <tr>
             <td>Windows</td>
-            <td>DirectX 12 / Vulkan 1.4</td>
+            <td>DirectX 12, Vulkan 1.4</td>
             <td><resource key="overview.requirements.windows"></resource></td>
         </tr>
         <tr>
-            <td>macOS / iOS / MacCatalyst</td>
+            <td>macOS, iOS, Mac Catalyst</td>
             <td>Metal 4</td>
             <td><resource key="overview.requirements.apple"></resource></td>
         </tr>
         <tr>
-            <td>Linux (Wayland / X11) / Android</td>
+            <td>Linux, Android</td>
             <td>Vulkan 1.4</td>
             <td><resource key="overview.requirements.vulkan"></resource></td>
         </tr>

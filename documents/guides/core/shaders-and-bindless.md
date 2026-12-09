@@ -47,7 +47,7 @@ using Shader vertexShader = context.CreateShader(vertexShaderDesc);
 ```mermaid
 flowchart LR
     Res["Resource / View / Sampler / TLAS"] -->|"64-bit ResourceHandle"| CB["Constant Buffer"]
-    CB -->|"SetConstantBuffer(cb, offset)"| Slang["Slang DescriptorHandle"]
+    CB -->|"SetConstantBuffer(constantBuffer, offset)"| Slang["Slang DescriptorHandle"]
 ```
 
 # [C#](#tab/csharp)

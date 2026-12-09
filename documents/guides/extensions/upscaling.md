@@ -12,8 +12,8 @@ description: '@extUpscaling.description'
 
 ```mermaid
 flowchart LR
-    API["Zenith.NET.Extensions.Upscaling"] --> DLSS["NVIDIA DLSS (DirectX 12 / Vulkan)"]
-    API --> FSR["AMD FSR (DirectX 12 / Vulkan)"]
+    API["Zenith.NET.Extensions.Upscaling"] --> DLSS["NVIDIA DLSS (DirectX 12, Vulkan 1.4)"]
+    API --> FSR["AMD FSR (DirectX 12, Vulkan 1.4)"]
     API --> MetalFX["Apple MetalFX (Metal 4)"]
 ```
 

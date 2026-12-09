@@ -17,7 +17,7 @@ description: '@coreResources.description'
     <resource key="coreResources.residency.body">
         <slot name="residency"><a class="xref" href="xref:Zenith.NET.MemoryResidency"><code>MemoryResidency</code></a></slot>
         <slot name="bufferDesc"><a class="xref" href="xref:Zenith.NET.BufferDesc"><code>BufferDesc</code></a></slot>
-        <slot name="textureDesc"><a class="xref" href="xref:Zenith.NET.TextureDesc"><code>TextureDesc</code></a></slot>
+        <slot name="heapDesc"><a class="xref" href="xref:Zenith.NET.HeapDesc"><code>HeapDesc</code></a></slot>
     </resource>
 </p>
 
