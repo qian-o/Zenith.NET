@@ -1,5 +1,20 @@
 ﻿const resources = require('./resources.common.js');
-const relationshipKeys = ['inheritance', 'implements', 'derivedClasses', 'inheritedMembers', 'extensionMethods'];
+const trivialBases = new Set(['System.Object', 'System.ValueType', 'System.Enum', 'System.Delegate', 'System.MulticastDelegate']);
+const isZenithMember = entry => String(entry?.definition || entry?.uid || '').startsWith('Zenith.NET.');
+
+function normalizeSourceUrl(entry, branch) {
+    if (!entry?.sourceurl) return;
+    let url = entry.sourceurl;
+    const remoteBranch = entry.source?.remote?.branch;
+    if (branch) {
+        if (remoteBranch && remoteBranch !== branch) {
+            url = url.replace(`/blob/${remoteBranch}/`, `/blob/${branch}/`);
+        } else {
+            url = url.replace(/\/blob\/.+?\/(sources\/)/, `/blob/${branch}/$1`);
+        }
+    }
+    entry.sourceurl = url.replace(/\/(#L\d+)$/, '$1');
+}
 
 function prepareSignature(syntax, strings) {
     if (!syntax) return;
@@ -17,6 +32,7 @@ function prepareSignature(syntax, strings) {
     }
     syntax.apiParameterDescriptions = (syntax.parameters || []).filter(parameter => parameter.description?.trim());
     syntax.apiTypeParameterDescriptions = (syntax.typeParameters || []).filter(parameter => parameter.description?.trim());
+    syntax.apiHasReferences = Boolean(syntax.apiValueReference || syntax.parameters?.length || syntax.apiBaseReferences?.length);
 }
 
 function uidSuffix(uid) {
@@ -27,20 +43,26 @@ function uidSuffix(uid) {
 
 exports.postTransform = function (model) {
     const strings = resources.prepare(model);
+    const branch = model._gitContribute?.branch || 'master';
+    normalizeSourceUrl(model, branch);
     model.apiName = model.name?.[0]?.value || model.uid;
     model.title = model.apiName;
     model.apiKind = (model.type || (model.isNamespace ? 'Namespace' : 'Type')).toLowerCase();
     model.apiNamespaceUid = !model.isNamespace ? model.namespace?.uid : null;
     model.apiAssembly = !model.isNamespace && model.assemblies?.[0] ? `${model.assemblies[0]}.dll` : null;
     model.apiSeeAlsoId = 'seealso';
-    const hasRelationships = relationshipKeys.some(key => model[key]?.length > 0);
-    model.apiHasTypeDetails = !model.isNamespace && (hasRelationships || !!model.namespace?.uid || !!model.assemblies?.length);
-    model.apiTypeDetailsKey = 'ui.reference.' + (hasRelationships ? 'relationships' : 'metadata');
-    model.apiTypeDetailsLabel = resources.get(strings, model.apiTypeDetailsKey);
+    if (model.inheritedMembers) model.inheritedMembers = model.inheritedMembers.filter(isZenithMember);
+    if (model.extensionMethods) model.extensionMethods = model.extensionMethods.filter(isZenithMember);
+    model.apiShowInheritance = (model.inheritance || []).some(item => !trivialBases.has(item.uid));
+    model.apiHasRelationships = !model.isNamespace && Boolean(
+        model.apiShowInheritance || model.implements?.length || model.derivedClasses?.length
+        || model.inheritedMembers?.length || model.extensionMethods?.length
+    );
     prepareSignature(model.syntax, strings);
     if (model.syntax) {
         model.syntax.apiBaseReferences = [...(model.inheritance || []), ...(model.implements || [])]
             .map(type => ({ type: type.specName?.[0]?.value })).filter(reference => reference.type);
+        model.syntax.apiHasReferences = Boolean(model.syntax.apiValueReference || model.syntax.parameters?.length || model.syntax.apiBaseReferences?.length);
     }
 
     const anchors = new Set([model.id]);
@@ -50,6 +72,7 @@ exports.postTransform = function (model) {
         group.apiTitle = resources.get(strings, group.apiTitleKey);
         group.apiCount = (group.children || []).length;
         for (const item of group.children || []) {
+            normalizeSourceUrl(item, branch);
             item.apiName = item.name?.[0]?.value || item.uid;
             // DocFX normalizes pointer/by-ref UIDs to identical IDs in some overloads.
             // Keep the first canonical anchor; later members get stable local anchors.

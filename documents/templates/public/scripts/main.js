@@ -87,7 +87,12 @@ async function start() {
     }
     await Promise.all([
         highlightCodeBlocks().catch(console.error),
-        renderMermaid(getMermaidConfig).catch(console.error)
+        renderMermaid(getMermaidConfig).catch(error => {
+            console.error(error);
+            for (const code of document.querySelectorAll('article pre > code.lang-mermaid')) {
+                code.classList.remove('lang-mermaid');
+            }
+        })
     ]);
 }
 

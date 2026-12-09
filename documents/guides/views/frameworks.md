@@ -30,12 +30,12 @@ description: '@viewsFrameworks.description'
         <tr>
             <td>MAUI</td>
             <td><a class="xref" href="xref:Zenith.NET.Views.Maui.ZenithView"><code>Zenith.NET.Views.Maui</code></a></td>
-            <td>Android, iOS, Mac Catalyst, Windows</td>
+            <td>Windows, iOS, Mac Catalyst, Android</td>
         </tr>
         <tr>
             <td>Uno Platform</td>
             <td><a class="xref" href="xref:Zenith.NET.Views.WinUI.ZenithView"><code>Zenith.NET.Views.WinUI</code></a></td>
-            <td>Windows, macOS, Linux, Android, iOS</td>
+            <td>Windows, macOS, Linux, iOS, Android</td>
         </tr>
         <tr>
             <td>WinForms</td>

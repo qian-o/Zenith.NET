@@ -56,7 +56,7 @@ export function initializeSearch() {
     const normalize = text => String(text || '').normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
 
     const currentMembers = [...document.querySelectorAll('.api-reference > .api-group')].flatMap(section => {
-        const groupName = section.querySelector('.api-group-heading h2')?.textContent.trim() || 'API';
+        const groupName = section.querySelector('.api-group-heading h2')?.textContent.trim() || t('ui.navigation.api');
         return [...section.querySelectorAll('.api-member-heading h3[id], .api-enum-value h3[id]')].map(heading => {
             const name = heading.textContent.trim();
             const signature = heading.closest('.api-member')?.querySelector(':scope > pre > code')?.textContent?.replace(/\s+/g, ' ').trim() || '';
@@ -126,8 +126,13 @@ export function initializeSearch() {
             const terms = normalizedQuery.split(/\s+/).filter(Boolean);
             const matches = localEntries
                 .filter(item => terms.every(term => item.body.includes(term)))
-                .map(item => ({ page: item.page, score: item.title === normalizedQuery ? terms.length + 1 : terms.filter(term => item.title.includes(term)).length }))
-                .sort((a, b) => b.score - a.score)
+                .map(item => {
+                    let score = terms.filter(term => item.title.includes(term)).length;
+                    if (item.title === normalizedQuery) score += 4;
+                    else if (item.title.startsWith(normalizedQuery)) score += 2;
+                    return { page: item.page, title: item.title, score };
+                })
+                .sort((a, b) => b.score - a.score || a.title.localeCompare(b.title, 'en', { sensitivity: 'base', numeric: true }))
                 .map(item => item.page);
             showResults(query, matches);
             return;
@@ -189,7 +194,7 @@ export function initializeSearch() {
                         : segments[0] === 'guides'
                             ? guideGroupKeys[segments[1]] || 'ui.navigation.guides'
                             : 'ui.navigation.guides';
-                category.textContent = apiResult ? 'API' : t(categoryKey);
+                category.textContent = apiResult ? t('ui.navigation.api') : t(categoryKey);
                 heading.append(title, category);
                 link.append(heading);
                 if (apiResult || hit.summary) {

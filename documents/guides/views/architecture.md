@@ -28,7 +28,7 @@ sequenceDiagram
     participant View as ZenithView (IZenithView)
     participant App as Application
     Scheduler->>View: UI(Frame)
-    Note over View: EnsureResources() & Transition(Undefined -> ColorAttachment)
+    Note over View: EnsureResources() & Transition(Undefined, ColorAttachment)
     View->>App: UpdateRequested(UpdateEventArgs)
     View->>App: RenderRequested(RenderEventArgs)
     Note over View: Flush / Submit & Present()

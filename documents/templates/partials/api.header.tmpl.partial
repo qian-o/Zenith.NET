@@ -26,6 +26,6 @@
 {{#syntax}}
     {{>partials/api.signature}}
 {{/syntax}}
-{{#apiHasTypeDetails}}
+{{#apiHasRelationships}}
     {{>partials/api.relationships}}
-{{/apiHasTypeDetails}}
+{{/apiHasRelationships}}

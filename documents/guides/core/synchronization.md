@@ -21,7 +21,7 @@ description: '@coreSync.description'
 flowchart TD
     Dep["GPU Dependency"] -->|"Same Queue: Buffer / Stage"| Barrier["CommandBuffer.Barrier(before, after)"]
     Dep -->|"Same Queue: Texture Layout"| Transition["CommandBuffer.Transition(texture, subresource, before, after)"]
-    Dep -->|"Cross-Queue / CPU"| Timeline["TimelineValue -> Submit(waits) / Wait()"]
+    Dep -->|"Cross-Queue / CPU"| Timeline["TimelineValue · Submit(waits) / Wait()"]
 ```
 
 <table>
@@ -130,7 +130,7 @@ rendered.Wait();
         </tr>
         <tr>
             <td><a class="xref" href="xref:Zenith.NET.Surface.Xlib(System.IntPtr,System.IntPtr,System.UInt32,System.UInt32)"><code>Surface.Xlib</code></a></td>
-            <td><code>Display*</code>, <code>Window</code></td>
+            <td><code>Display</code>, <code>Window</code></td>
             <td>Linux X11 / XWayland (Vulkan 1.4)</td>
         </tr>
         <tr>

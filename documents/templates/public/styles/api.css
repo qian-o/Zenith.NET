@@ -263,32 +263,6 @@
     animation: geistItemIn 160ms var(--geist-ease);
 }
 
-.api-metadata {
-    display: grid;
-    gap: 6px;
-    margin: 0;
-}
-
-.api-metadata:empty {
-    display: none;
-}
-
-.api-metadata > div {
-    display: grid;
-    grid-template-columns: 92px minmax(0, 1fr);
-    gap: 12px;
-}
-
-.api-metadata dt {
-    color: var(--geist-muted);
-    font-weight: 400;
-}
-
-.api-metadata dd {
-    margin: 0;
-    overflow-wrap: anywhere;
-}
-
 .api-relation h4 {
     margin: 0 0 8px;
     color: var(--geist-muted);
@@ -586,6 +560,12 @@
     background: var(--geist-surface);
     color: var(--geist-muted);
     font: 500 11.5px/1.2 var(--geist-font-mono);
+    transition: background-color var(--geist-fast) var(--geist-ease), border-color var(--geist-fast) var(--geist-ease);
+}
+
+.api-namespace-card:hover .api-ns-count {
+    background: var(--geist-bg);
+    border-color: var(--geist-border-strong);
 }
 
 .api-type-grid,

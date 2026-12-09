@@ -23,7 +23,7 @@ flowchart TD
     App --> Views["Zenith.NET.Views.* (Avalonia / MAUI / Uno Platform / WinForms / WinUI 3 / WPF)"]
     App --> Ext["Zenith.NET.Extensions.* (ImageSharp / ImGui / Skia / Upscaling)"]
     App --> Core["Zenith.NET (Core RHI)"]
-    App --> Compiler["Zenith.NET.Compiler (Slang -> DXIL / MetalLib / SPIR-V)"]
+    App --> Compiler["Zenith.NET.Compiler (DXIL / MetalLib / SPIR-V)"]
     Views --> Core
     Ext --> Core
     Core --> DX12["Zenith.NET.DirectX12"]

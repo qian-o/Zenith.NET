@@ -22,7 +22,7 @@ flowchart LR
 </h2>
 <p>
     <resource key="extUpscaling.setup.body">
-        <slot name="package"><code>Zenith.NET.Extensions.Upscaling</code></slot>
+        <slot name="package"><a href="~/api/Zenith.NET.Extensions.Upscaling.yml"><code>Zenith.NET.Extensions.Upscaling</code></a></slot>
         <slot name="csproj"><code>.csproj</code></slot>
         <slot name="init"><code>InitializeUpscaling</code></slot>
         <slot name="upscalingInput"><code>TextureUsages.UpscalingInput</code></slot>
@@ -56,7 +56,7 @@ Texture colorTexture = context.CreateTexture(colorDesc with { Usages = colorDesc
 <p>
     <resource key="extUpscaling.superResolution.body">
         <slot name="superResolution"><a class="xref" href="xref:Zenith.NET.Extensions.Upscaling.SuperResolution"><code>SuperResolution</code></a></slot>
-        <slot name="preset"><a class="xref" href="xref:Zenith.NET.Extensions.Upscaling.SuperResolutionDesc"><code>SuperResolutionDesc</code></a></slot>
+        <slot name="preset"><a class="xref" href="xref:Zenith.NET.Extensions.Upscaling.SuperResolutionDesc.Preset(Zenith.NET.PixelFormat,System.UInt32,System.UInt32,Zenith.NET.Extensions.Upscaling.UpscalingQuality)"><code>SuperResolutionDesc.Preset</code></a></slot>
         <slot name="helper"><a class="xref" href="xref:Zenith.NET.Extensions.Upscaling.UpscalingHelper"><code>UpscalingHelper</code></a></slot>
     </resource>
 </p>
@@ -119,6 +119,7 @@ rayReconstruction.Dispatch(commandBuffer, new()
 <p>
     <resource key="extUpscaling.frameGeneration.body">
         <slot name="swapChain"><a class="xref" href="xref:Zenith.NET.Extensions.Upscaling.FrameGenerationSwapChain"><code>FrameGenerationSwapChain</code></a></slot>
+        <slot name="sampled"><a class="xref" href="xref:Zenith.NET.TextureLayout.Sampled"><code>TextureLayout.Sampled</code></a></slot>
         <slot name="args"><a class="xref" href="xref:Zenith.NET.Extensions.Upscaling.FrameGenerationSwapChainArgs"><code>FrameGenerationSwapChainArgs</code></a></slot>
         <slot name="frameGeneration"><a class="xref" href="xref:Zenith.NET.Extensions.Upscaling.FrameGeneration"><code>FrameGeneration</code></a></slot>
     </resource>

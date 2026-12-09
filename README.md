@@ -93,21 +93,21 @@ swapChain.Present();
 
 | Package | Description |
 | --- | --- |
-| [Zenith.NET](https://www.nuget.org/packages/Zenith.NET) | Shared RHI types, resources, pipelines, queues, and synchronization. |
-| [Zenith.NET.Compiler](https://www.nuget.org/packages/Zenith.NET.Compiler) | Slang shader compilation to DXIL, MetalLib, and SPIR-V. |
-| [Zenith.NET.DirectX12](https://www.nuget.org/packages/Zenith.NET.DirectX12) | DirectX 12 implementation for Windows. |
-| [Zenith.NET.Metal](https://www.nuget.org/packages/Zenith.NET.Metal) | Metal 4 implementation for macOS, iOS, and Mac Catalyst. |
-| [Zenith.NET.Vulkan](https://www.nuget.org/packages/Zenith.NET.Vulkan) | Vulkan 1.4 implementation for Windows, Linux, and Android. |
-| [Zenith.NET.Extensions.ImageSharp](https://www.nuget.org/packages/Zenith.NET.Extensions.ImageSharp) | Image decoding, texture loading, and mipmap generation. |
-| [Zenith.NET.Extensions.ImGui](https://www.nuget.org/packages/Zenith.NET.Extensions.ImGui) | Dear ImGui rendering and input integration. |
-| [Zenith.NET.Extensions.Skia](https://www.nuget.org/packages/Zenith.NET.Extensions.Skia) | SkiaSharp 2D vector drawing on GPU textures. |
-| [Zenith.NET.Extensions.Upscaling](https://www.nuget.org/packages/Zenith.NET.Extensions.Upscaling) | Super resolution, ray reconstruction, and frame generation. |
-| [Zenith.NET.Views](https://www.nuget.org/packages/Zenith.NET.Views) | Shared view contract and frame scheduler for rendering controls. |
-| [Zenith.NET.Views.Avalonia](https://www.nuget.org/packages/Zenith.NET.Views.Avalonia) | Rendering control for Avalonia. |
-| [Zenith.NET.Views.Maui](https://www.nuget.org/packages/Zenith.NET.Views.Maui) | Rendering control for MAUI. |
-| [Zenith.NET.Views.WinForms](https://www.nuget.org/packages/Zenith.NET.Views.WinForms) | Rendering control for WinForms. |
-| [Zenith.NET.Views.WinUI](https://www.nuget.org/packages/Zenith.NET.Views.WinUI) | Rendering control for WinUI 3 and Uno Platform. |
-| [Zenith.NET.Views.WPF](https://www.nuget.org/packages/Zenith.NET.Views.WPF) | Rendering control for WPF. |
+| [Zenith.NET](https://www.nuget.org/packages/Zenith.NET) | Shared RHI types, resources, pipelines, queues, and synchronization |
+| [Zenith.NET.Compiler](https://www.nuget.org/packages/Zenith.NET.Compiler) | Slang shader compilation to DXIL, MetalLib, and SPIR-V |
+| [Zenith.NET.DirectX12](https://www.nuget.org/packages/Zenith.NET.DirectX12) | DirectX 12 implementation for Windows |
+| [Zenith.NET.Metal](https://www.nuget.org/packages/Zenith.NET.Metal) | Metal 4 implementation for macOS, iOS, and Mac Catalyst |
+| [Zenith.NET.Vulkan](https://www.nuget.org/packages/Zenith.NET.Vulkan) | Vulkan 1.4 implementation for Windows, Linux, and Android |
+| [Zenith.NET.Extensions.ImageSharp](https://www.nuget.org/packages/Zenith.NET.Extensions.ImageSharp) | Image decoding, texture loading, and mipmap generation |
+| [Zenith.NET.Extensions.ImGui](https://www.nuget.org/packages/Zenith.NET.Extensions.ImGui) | Dear ImGui rendering and input integration |
+| [Zenith.NET.Extensions.Skia](https://www.nuget.org/packages/Zenith.NET.Extensions.Skia) | SkiaSharp 2D vector drawing on GPU textures |
+| [Zenith.NET.Extensions.Upscaling](https://www.nuget.org/packages/Zenith.NET.Extensions.Upscaling) | Super resolution, ray reconstruction, and frame generation |
+| [Zenith.NET.Views](https://www.nuget.org/packages/Zenith.NET.Views) | Shared view contract and frame scheduler for rendering controls |
+| [Zenith.NET.Views.Avalonia](https://www.nuget.org/packages/Zenith.NET.Views.Avalonia) | Rendering control for Avalonia |
+| [Zenith.NET.Views.Maui](https://www.nuget.org/packages/Zenith.NET.Views.Maui) | Rendering control for MAUI |
+| [Zenith.NET.Views.WinForms](https://www.nuget.org/packages/Zenith.NET.Views.WinForms) | Rendering control for WinForms |
+| [Zenith.NET.Views.WinUI](https://www.nuget.org/packages/Zenith.NET.Views.WinUI) | Rendering control for WinUI 3 and Uno Platform |
+| [Zenith.NET.Views.WPF](https://www.nuget.org/packages/Zenith.NET.Views.WPF) | Rendering control for WPF |
 
 ## Platform Requirements
 

@@ -14,6 +14,7 @@
                 const resolved = stored === 'light' || stored === 'dark'
                     ? stored
                     : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+                document.documentElement.dataset.js = 'true';
                 document.documentElement.setAttribute('data-theme', resolved);
                 document.documentElement.style.colorScheme = resolved;
             })();

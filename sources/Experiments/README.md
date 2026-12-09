@@ -6,8 +6,8 @@ Experimental desktop applications built with Zenith.NET across Windows (DirectX 
 
 | Project | Description |
 | --- | --- |
-| [CornellBox](CornellBox) | Interactive ray-traced Cornell Box scene (requires a ray-tracing-capable GPU). |
-| [InkCanvas](InkCanvas) | Interactive 2D vector drawing canvas. |
+| [CornellBox](CornellBox) | Interactive ray-traced Cornell Box scene (requires a ray-tracing-capable GPU) |
+| [InkCanvas](InkCanvas) | Interactive 2D vector drawing canvas |
 
 ## Running
 

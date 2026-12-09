@@ -311,9 +311,15 @@ article .tabGroup > section[role="tabpanel"] pre {
 }
 
 /* Mermaid diagrams */
+html[data-js="true"] article pre:has(> code.lang-mermaid) {
+    min-height: 120px;
+    color: transparent;
+    user-select: none;
+}
+
 article pre.mermaid {
     display: flex;
-    justify-content: center;
+    justify-content: safe center;
     align-items: center;
     margin-block: 24px;
     padding: 28px 22px;
@@ -322,6 +328,13 @@ article pre.mermaid {
     background: var(--geist-code-bg);
     box-shadow: none;
     overflow-x: auto;
+}
+
+article pre.mermaid > svg {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin-inline: auto;
 }
 
 article pre.mermaid :is(.node rect, .node polygon, .actor) {
@@ -890,7 +903,11 @@ article a.geist-pillar:hover > code {
     color: var(--geist-secondary);
     font: 500 11.5px/1.2 var(--geist-font-mono);
     text-decoration: none;
-    transition: border-color var(--geist-fast) var(--geist-ease), color var(--geist-fast) var(--geist-ease);
+    transition: background-color var(--geist-fast) var(--geist-ease), border-color var(--geist-fast) var(--geist-ease), color var(--geist-fast) var(--geist-ease);
+}
+
+.sample-card:hover .sample-tag {
+    background: var(--geist-bg);
 }
 
 .sample-tag-link:hover {
@@ -960,7 +977,9 @@ article a.geist-pillar:hover > code {
     .geist-pillar:hover,
     .sample-card:hover,
     .related-card:hover,
-    .api-start-grid > a:hover {
+    .api-start-grid > a:hover,
+    .api-namespace-card:hover,
+    .api-type-entry:hover {
         background-image: radial-gradient(300px circle at var(--spot-x, -999px) var(--spot-y, -999px), var(--geist-spotlight), transparent 70%);
     }
 }

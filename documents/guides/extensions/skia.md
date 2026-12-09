@@ -15,7 +15,7 @@ description: '@extSkia.description'
 </h2>
 <p>
     <resource key="extSkia.setup.body">
-        <slot name="package"><code>Zenith.NET.Extensions.Skia</code></slot>
+        <slot name="package"><a href="~/api/Zenith.NET.Extensions.Skia.yml"><code>Zenith.NET.Extensions.Skia</code></a></slot>
         <slot name="init"><code>InitializeSkia</code></slot>
         <slot name="create"><code>CreateSkiaTexture</code></slot>
         <slot name="skiaTexture"><a class="xref" href="xref:Zenith.NET.Extensions.Skia.SkiaTexture"><code>SkiaTexture</code></a></slot>

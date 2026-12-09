@@ -527,7 +527,7 @@ function initializeTabsAndTables() {
 
 function initializeSpotlights() {
     if (!supportsHover()) return;
-    const selector = '.geist-pillar, .sample-card, .related-card, .api-start-grid > a';
+    const selector = '.geist-pillar, .sample-card, .related-card, .api-start-grid > a, .api-namespace-card, .api-type-entry';
     document.addEventListener('pointermove', event => {
         const cell = event.target?.closest?.(selector);
         if (!cell) return;
@@ -653,9 +653,17 @@ function enhanceArticleElements() {
             ?.replace(/^(?:lang|language)-/, '') || 'text';
         if (language === 'mermaid') continue;
         const baseLabel = labels[language] || language;
-        const firstLine = (code.textContent || '').split('\n', 1)[0].trim();
-        const fileMatch = /^(?:\/\/|<!--)\s*([A-Za-z0-9_./-]+\.(?:cs|xaml|axaml|csproj|slang|xml|json|yml|yaml))\b/.exec(firstLine);
-        code.parentElement.dataset.language = fileMatch ? `${fileMatch[1]} · ${baseLabel}` : baseLabel;
+        const pre = code.parentElement;
+        const prev = pre.previousElementSibling;
+        let fileLabel = '';
+        if (prev?.tagName === 'P' && prev.children.length === 1 && prev.firstElementChild?.tagName === 'CODE') {
+            const candidate = prev.firstElementChild.textContent.trim();
+            if (prev.textContent.trim() === candidate && /^[A-Za-z0-9_./-]+\.[A-Za-z0-9]+$/.test(candidate)) {
+                fileLabel = candidate;
+                prev.remove();
+            }
+        }
+        pre.dataset.language = fileLabel ? `${fileLabel} · ${baseLabel}` : baseLabel;
         if (!code.hasAttribute('data-api-symbol')) code.tabIndex = 0;
     }
 
@@ -838,7 +846,6 @@ function hydrateNavigation(items, initialApi) {
     if (tree && scroller && document.body.dataset.layout === 'split') {
         const updateScrollEdges = () => {
             if (!sidebar) return;
-            sidebar.classList.toggle('has-scroll-top', scroller.scrollTop > 4);
             sidebar.classList.toggle('has-scroll-bottom', scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop > 6);
         };
 
@@ -1213,7 +1220,6 @@ function hydrateNavigation(items, initialApi) {
                 let activeLink = null;
                 for (const entry of group.articles) {
                     const itemLi = document.createElement('li');
-                    itemLi.className = 'nav-item';
                     const link = document.createElement('a');
                     link.href = entry.href;
                     link.textContent = entry.title;

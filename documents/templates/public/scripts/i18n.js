@@ -60,7 +60,8 @@ function preferredLanguage() {
 
 export function pageUrl(path) {
     const url = new URL(path, siteRoot);
-    if (url.origin === siteRoot.origin && url.pathname.startsWith(siteRoot.pathname) && (url.pathname.endsWith('.html') || url.pathname.endsWith('/'))) {
+    const keepLang = edition.code !== sourceLanguage || new URL(location.href).searchParams.has('lang');
+    if (keepLang && url.origin === siteRoot.origin && url.pathname.startsWith(siteRoot.pathname) && (url.pathname.endsWith('.html') || url.pathname.endsWith('/'))) {
         url.searchParams.set('lang', edition.code);
     }
     return url.href;

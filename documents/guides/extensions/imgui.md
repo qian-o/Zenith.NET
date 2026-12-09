@@ -15,7 +15,7 @@ description: '@extImGui.description'
 </h2>
 <p>
     <resource key="extImGui.setup.body">
-        <slot name="package"><code>Zenith.NET.Extensions.ImGui</code></slot>
+        <slot name="package"><a href="~/api/Zenith.NET.Extensions.ImGui.yml"><code>Zenith.NET.Extensions.ImGui</code></a></slot>
         <slot name="platform"><a class="xref" href="xref:Zenith.NET.Extensions.ImGui.IImGuiPlatform"><code>IImGuiPlatform</code></a></slot>
         <slot name="inputArgs"><a class="xref" href="xref:Zenith.NET.Extensions.ImGui.ImGuiInputArgs"><code>ImGuiInputArgs</code></a></slot>
         <slot name="colorSpace"><a class="xref" href="xref:Zenith.NET.Extensions.ImGui.ImGuiColorSpace"><code>ImGuiColorSpace</code></a></slot>

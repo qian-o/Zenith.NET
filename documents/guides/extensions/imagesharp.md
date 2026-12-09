@@ -15,7 +15,7 @@ description: '@extImageSharp.description'
 </h2>
 <p>
     <resource key="extImageSharp.usage.body">
-        <slot name="package"><code>Zenith.NET.Extensions.ImageSharp</code></slot>
+        <slot name="package"><a href="~/api/Zenith.NET.Extensions.ImageSharp.yml"><code>Zenith.NET.Extensions.ImageSharp</code></a></slot>
         <slot name="loadFile"><code>LoadTextureFromFile</code></slot>
         <slot name="loadStream"><code>LoadTextureFromStream</code></slot>
     </resource>

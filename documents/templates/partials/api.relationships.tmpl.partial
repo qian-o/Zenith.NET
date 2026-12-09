@@ -1,22 +1,8 @@
 ﻿{{!Based on the .NET Foundation DocFX templates, licensed under the MIT license.}}
 <details class="api-relationships">
-    <summary data-resource="{{apiTypeDetailsKey}}">{{apiTypeDetailsLabel}}</summary>
+    <summary data-resource="ui.reference.relationships">{{r.ui.reference.relationships}}</summary>
     <div class="api-relationships-body">
-        <dl class="api-metadata">
-            {{#namespace.uid}}
-                <div>
-                    <dt data-resource="ui.reference.namespace">{{r.ui.reference.namespace}}</dt>
-                    <dd>{{{namespace.specName.0.value}}}</dd>
-                </div>
-            {{/namespace.uid}}
-            {{#assemblies.0}}
-                <div>
-                    <dt data-resource="ui.reference.assembly">{{r.ui.reference.assembly}}</dt>
-                    <dd>{{assemblies.0}}.dll</dd>
-                </div>
-            {{/assemblies.0}}
-        </dl>
-        {{#inheritance.0}}
+        {{#apiShowInheritance}}
             <div class="api-relation">
                 <h4 data-resource="ui.reference.inheritance">{{r.ui.reference.inheritance}}</h4>
                 <ul class="api-inheritance">
@@ -26,7 +12,7 @@
                     <li>{{apiName}}</li>
                 </ul>
             </div>
-        {{/inheritance.0}}
+        {{/apiShowInheritance}}
         {{#implements.0}}
             <div class="api-relation">
                 <h4 data-resource="ui.reference.interfaces">{{r.ui.reference.interfaces}}</h4>
