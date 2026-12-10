@@ -28,17 +28,18 @@ internal unsafe class VKSemaphore : DisposableObject
 
     public void Wait(ulong value)
     {
-        VkSemaphore semaphore = Semaphore;
-
-        SemaphoreWaitInfo waitInfo = new()
+        fixed (VkSemaphore* pSemaphores = &Semaphore)
         {
-            SType = StructureType.SemaphoreWaitInfo,
-            SemaphoreCount = 1,
-            PSemaphores = &semaphore,
-            PValues = &value
-        };
+            SemaphoreWaitInfo waitInfo = new()
+            {
+                SType = StructureType.SemaphoreWaitInfo,
+                SemaphoreCount = 1,
+                PSemaphores = pSemaphores,
+                PValues = &value
+            };
 
-        Context.Vk.WaitSemaphores(Context.Device, &waitInfo, ulong.MaxValue).Success();
+            Context.Vk.WaitSemaphores(Context.Device, &waitInfo, ulong.MaxValue).Success();
+        }
     }
 
     protected override void Destroy()

@@ -92,7 +92,7 @@ internal unsafe class VKCommandQueue : CommandQueue
             WaitSemaphoreInfoCount = (uint)waits.Length,
             PWaitSemaphoreInfos = waitSemaphoreInfos,
             CommandBufferInfoCount = commandBuffer is not null ? 1u : 0u,
-            PCommandBufferInfos = commandBuffer is not null ? &commandBufferInfo : null,
+            PCommandBufferInfos = &commandBufferInfo,
             SignalSemaphoreInfoCount = 1,
             PSignalSemaphoreInfos = &signalSemaphoreInfo
         };
