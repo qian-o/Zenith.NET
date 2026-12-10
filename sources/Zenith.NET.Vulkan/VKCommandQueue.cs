@@ -30,11 +30,6 @@ internal unsafe class VKCommandQueue : CommandQueue
         };
     }
 
-    protected override CommandBuffer CreateCommandBuffer()
-    {
-        return new VKCommandBuffer(Context, this);
-    }
-
     protected override double GetTimestampPeriod(out uint validBits)
     {
         PhysicalDeviceProperties properties;
@@ -51,7 +46,12 @@ internal unsafe class VKCommandQueue : CommandQueue
         return properties.Limits.TimestampPeriod;
     }
 
-    protected override void SubmitImpl(CommandBuffer? commandBuffer, ReadOnlySpan<Submission> waits, ulong signalValue)
+    protected override CommandBuffer CreateCommandBuffer()
+    {
+        return new VKCommandBuffer(Context, this);
+    }
+
+    protected override void SubmitImpl(ReadOnlySpan<Submission> waits, CommandBuffer? commandBuffer, ulong signalValue)
     {
         SemaphoreSubmitInfo* waitSemaphoreInfos = stackalloc SemaphoreSubmitInfo[waits.Length];
         for (int i = 0; i < waits.Length; i++)

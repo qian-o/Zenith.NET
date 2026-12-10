@@ -28,11 +28,6 @@ internal unsafe class DXCommandQueue : CommandQueue
         };
     }
 
-    protected override CommandBuffer CreateCommandBuffer()
-    {
-        return new DXCommandBuffer(Context, this);
-    }
-
     protected override double GetTimestampPeriod(out uint validBits)
     {
         validBits = 64;
@@ -43,7 +38,12 @@ internal unsafe class DXCommandQueue : CommandQueue
         return 1_000_000_000.0 / frequency;
     }
 
-    protected override void SubmitImpl(CommandBuffer? commandBuffer, ReadOnlySpan<Submission> waits, ulong signalValue)
+    protected override CommandBuffer CreateCommandBuffer()
+    {
+        return new DXCommandBuffer(Context, this);
+    }
+
+    protected override void SubmitImpl(ReadOnlySpan<Submission> waits, CommandBuffer? commandBuffer, ulong signalValue)
     {
         foreach (Submission wait in waits)
         {

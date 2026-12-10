@@ -10,7 +10,7 @@ public abstract class CommandBuffer(GraphicsContext context, CommandQueue queue)
 
     public Submission Submit(params ReadOnlySpan<Submission> waits)
     {
-        return queue.Submit(this, waits);
+        return queue.Submit(waits, this);
     }
 
     public void Barrier(BarrierStages before, BarrierStages after)
