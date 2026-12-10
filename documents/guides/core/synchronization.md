@@ -58,12 +58,21 @@ flowchart LR
     <resource key="coreSync.barriers.body">
         <slot name="barrier"><a class="xref" href="xref:Zenith.NET.CommandBuffer.Barrier(Zenith.NET.BarrierStages,Zenith.NET.BarrierStages)"><code>Barrier</code></a></slot>
         <slot name="transition"><a class="xref" href="xref:Zenith.NET.CommandBuffer.Transition(Zenith.NET.Texture,Zenith.NET.TextureSubresource,Zenith.NET.TextureLayout,Zenith.NET.TextureLayout)"><code>Transition</code></a></slot>
+        <slot name="undefined"><a class="xref" href="xref:Zenith.NET.TextureLayout.Undefined"><code>TextureLayout.Undefined</code></a></slot>
     </resource>
 </p>
 
 ```csharp
+commandBuffer.Transition(outputTexture, default, TextureLayout.Undefined, TextureLayout.Storage);
+
+commandBuffer.SetPipeline(writePipeline);
+commandBuffer.SetConstantBuffer(constantBuffer, 0);
 commandBuffer.Dispatch(groupCountX, groupCountY, 1);
+
 commandBuffer.Barrier(BarrierStages.ComputeShading, BarrierStages.ComputeShading);
+
+commandBuffer.SetPipeline(filterPipeline);
+commandBuffer.SetConstantBuffer(constantBuffer, 0);
 commandBuffer.Dispatch(groupCountX, groupCountY, 1);
 
 commandBuffer.Transition(outputTexture, default, TextureLayout.Storage, TextureLayout.Sampled);

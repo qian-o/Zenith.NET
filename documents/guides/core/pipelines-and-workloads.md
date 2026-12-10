@@ -44,6 +44,8 @@ GraphicsPipeline graphicsPipeline = context.CreateGraphicsPipeline(new()
     }
 });
 
+commandBuffer.Transition(colorTarget, default, TextureLayout.Undefined, TextureLayout.ColorAttachment);
+commandBuffer.Transition(depthTarget, default, TextureLayout.Undefined, TextureLayout.DepthStencilAttachment);
 commandBuffer.BeginRenderPass([ColorAttachment.Clear(colorTarget, clearColor)], DepthStencilAttachment.Clear(depthTarget, 1.0f, 0));
 
 commandBuffer.SetPipeline(graphicsPipeline);
@@ -108,7 +110,13 @@ indirectBuffer.Upload(0, new()
     SizeInBytes = (uint)sizeof(IndirectDrawIndexedArgs)
 });
 
+commandBuffer.BeginRenderPass([ColorAttachment.Clear(colorTarget, clearColor)], DepthStencilAttachment.Clear(depthTarget, 1.0f, 0));
+commandBuffer.SetPipeline(graphicsPipeline);
+commandBuffer.SetVertexBuffer(vertexBuffer, 0, 0);
+commandBuffer.SetIndexBuffer(indexBuffer, 0, IndexFormat.UInt32);
+commandBuffer.SetConstantBuffer(constantBuffer, 0);
 commandBuffer.DrawIndexedIndirect(indirectBuffer, 0, 1);
+commandBuffer.EndRenderPass();
 ```
 
 <h2 id="ray-tracing">
@@ -119,6 +127,7 @@ commandBuffer.DrawIndexedIndirect(indirectBuffer, 0, 1);
         <slot name="supported"><a class="xref" href="xref:Zenith.NET.Capabilities.RayTracingSupported"><code>Capabilities.RayTracingSupported</code></a></slot>
         <slot name="blas"><a class="xref" href="xref:Zenith.NET.BottomLevelAccelerationStructure"><code>BottomLevelAccelerationStructure</code></a></slot>
         <slot name="tlas"><a class="xref" href="xref:Zenith.NET.TopLevelAccelerationStructure"><code>TopLevelAccelerationStructure</code></a></slot>
+        <slot name="handle"><a class="xref" href="xref:Zenith.NET.TopLevelAccelerationStructure.Handle"><code>Handle</code></a></slot>
         <slot name="allowUpdate"><a class="xref" href="xref:Zenith.NET.AccelerationStructureBuildFlags.AllowUpdate"><code>AllowUpdate</code></a></slot>
         <slot name="update"><a class="xref" href="xref:Zenith.NET.CommandBuffer.UpdateAccelerationStructure*"><code>UpdateAccelerationStructure</code></a></slot>
         <slot name="rayQuery"><code>RayQuery</code></slot>
@@ -128,6 +137,13 @@ commandBuffer.DrawIndexedIndirect(indirectBuffer, 0, 1);
 # [C#](#tab/rt-csharp)
 
 ```csharp
+[StructLayout(LayoutKind.Explicit, Size = 16)]
+file struct Constants
+{
+    [FieldOffset(0)]
+    public ResourceHandle Scene;
+}
+
 CommandBuffer commandBuffer = context.GraphicsQueue.CommandBuffer();
 
 BottomLevelAccelerationStructure blas = commandBuffer.BuildAccelerationStructure(new BottomLevelAccelerationStructureDesc
@@ -164,6 +180,17 @@ TopLevelAccelerationStructure tlas = commandBuffer.BuildAccelerationStructure(ne
 });
 
 commandBuffer.Submit().Wait();
+
+Constants constants = new()
+{
+    Scene = tlas.Handle
+};
+
+constantBuffer.Upload(0, new()
+{
+    Pointer = (nint)(&constants),
+    SizeInBytes = (uint)sizeof(Constants)
+});
 ```
 
 # [Slang](#tab/rt-slang)
@@ -224,8 +251,8 @@ MeshShadingPipeline meshPipeline = context.CreateMeshShadingPipeline(new()
     PrimitiveTopology = PrimitiveTopology.TriangleList,
     AttachmentFormats = new()
     {
-        ColorFormats = [colorFormat],
-        DepthStencilFormat = PixelFormat.D32Float,
+        ColorFormats = [colorTarget.Desc.Format],
+        DepthStencilFormat = depthTarget.Desc.Format,
         SampleCount = SampleCount.Count1
     },
     RenderState = new()
@@ -236,9 +263,11 @@ MeshShadingPipeline meshPipeline = context.CreateMeshShadingPipeline(new()
     }
 });
 
+commandBuffer.BeginRenderPass([ColorAttachment.Clear(colorTarget, clearColor)], DepthStencilAttachment.Clear(depthTarget, 1.0f, 0));
 commandBuffer.SetPipeline(meshPipeline);
 commandBuffer.SetConstantBuffer(constantBuffer, 0);
 commandBuffer.DispatchMesh(taskGroupCount, 1, 1);
+commandBuffer.EndRenderPass();
 ```
 
 <h2 id="queries">
@@ -262,7 +291,10 @@ using QueryHeap timestamps = context.CreateQueryHeap(new()
     Count = 2
 });
 
+CommandBuffer commandBuffer = context.GraphicsQueue.CommandBuffer();
 commandBuffer.WriteTimestamp(timestamps, 0);
+commandBuffer.SetPipeline(computePipeline);
+commandBuffer.SetConstantBuffer(constantBuffer, 0);
 commandBuffer.Dispatch(groupCountX, groupCountY, 1);
 commandBuffer.WriteTimestamp(timestamps, 1);
 commandBuffer.Submit().Wait();

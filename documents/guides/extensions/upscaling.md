@@ -91,7 +91,9 @@ Texture upscaled = superResolution.Output;
 </h2>
 <p>
     <resource key="extUpscaling.rayReconstruction.body">
+        <slot name="preset"><a class="xref" href="xref:Zenith.NET.Extensions.Upscaling.RayReconstructionDesc.Preset(Zenith.NET.PixelFormat,System.UInt32,System.UInt32,Zenith.NET.Extensions.Upscaling.UpscalingQuality)"><code>RayReconstructionDesc.Preset</code></a></slot>
         <slot name="rayReconstruction"><a class="xref" href="xref:Zenith.NET.Extensions.Upscaling.RayReconstruction"><code>RayReconstruction</code></a></slot>
+        <slot name="helper"><a class="xref" href="xref:Zenith.NET.Extensions.Upscaling.UpscalingHelper"><code>UpscalingHelper</code></a></slot>
         <slot name="args"><a class="xref" href="xref:Zenith.NET.Extensions.Upscaling.RayReconstructionArgs"><code>RayReconstructionArgs</code></a></slot>
         <slot name="sampled"><a class="xref" href="xref:Zenith.NET.TextureLayout.Sampled"><code>TextureLayout.Sampled</code></a></slot>
         <slot name="output"><a class="xref" href="xref:Zenith.NET.Extensions.Upscaling.RayReconstruction.Output"><code>Output</code></a></slot>
@@ -130,6 +132,7 @@ Texture upscaled = rayReconstruction.Output;
 <p>
     <resource key="extUpscaling.frameGeneration.body">
         <slot name="swapChain"><a class="xref" href="xref:Zenith.NET.Extensions.Upscaling.FrameGenerationSwapChain"><code>FrameGenerationSwapChain</code></a></slot>
+        <slot name="graphicsQueue"><a class="xref" href="xref:Zenith.NET.GraphicsContext.GraphicsQueue"><code>GraphicsQueue</code></a></slot>
         <slot name="drawable"><a class="xref" href="xref:Zenith.NET.Extensions.Upscaling.FrameGenerationSwapChain.Drawable"><code>Drawable</code></a></slot>
         <slot name="sampled"><a class="xref" href="xref:Zenith.NET.TextureLayout.Sampled"><code>TextureLayout.Sampled</code></a></slot>
         <slot name="args"><a class="xref" href="xref:Zenith.NET.Extensions.Upscaling.FrameGenerationSwapChainArgs"><code>FrameGenerationSwapChainArgs</code></a></slot>
@@ -145,6 +148,10 @@ using FrameGenerationSwapChain swapChain = context.CreateFrameGenerationSwapChai
     IsVerticalSyncEnabled = true
 });
 
+CommandBuffer commandBuffer = context.GraphicsQueue.CommandBuffer();
+commandBuffer.Transition(swapChain.Drawable, default, TextureLayout.Undefined, TextureLayout.ColorAttachment);
+commandBuffer.BeginRenderPass([ColorAttachment.Clear(swapChain.Drawable, clearColor)], null);
+commandBuffer.EndRenderPass();
 commandBuffer.Transition(swapChain.Drawable, default, TextureLayout.ColorAttachment, TextureLayout.Sampled);
 commandBuffer.Submit();
 

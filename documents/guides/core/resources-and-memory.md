@@ -57,12 +57,16 @@ description: '@coreResources.description'
         <slot name="createBuffer"><a class="xref" href="xref:Zenith.NET.GraphicsContext.CreateBuffer(Zenith.NET.BufferDesc)"><code>CreateBuffer</code></a></slot>
         <slot name="bufferUsages"><a class="xref" href="xref:Zenith.NET.BufferUsages"><code>BufferUsages</code></a></slot>
         <slot name="bufferDesc"><a class="xref" href="xref:Zenith.NET.BufferDesc"><code>BufferDesc</code></a></slot>
+        <slot name="transferDst"><a class="xref" href="xref:Zenith.NET.BufferUsages.TransferDst"><code>BufferUsages.TransferDst</code></a></slot>
+        <slot name="transferSrc"><a class="xref" href="xref:Zenith.NET.BufferUsages.TransferSrc"><code>BufferUsages.TransferSrc</code></a></slot>
     </resource>
 </p>
 <p>
     <resource key="coreResources.buffers.syncTransfers">
         <slot name="bufferUpload"><a class="xref" href="xref:Zenith.NET.Buffer.Upload(System.UInt32,Zenith.NET.BufferData)"><code>Buffer.Upload</code></a></slot>
         <slot name="bufferDownload"><a class="xref" href="xref:Zenith.NET.Buffer.Download(System.UInt32,Zenith.NET.BufferData)"><code>Buffer.Download</code></a></slot>
+        <slot name="cpuWriteOnly"><a class="xref" href="xref:Zenith.NET.MemoryResidency.CpuWriteOnly"><code>CpuWriteOnly</code></a></slot>
+        <slot name="cpuReadOnly"><a class="xref" href="xref:Zenith.NET.MemoryResidency.CpuReadOnly"><code>CpuReadOnly</code></a></slot>
         <slot name="gpuOnly"><a class="xref" href="xref:Zenith.NET.MemoryResidency.GpuOnly"><code>GpuOnly</code></a></slot>
         <slot name="map"><a class="xref" href="xref:Zenith.NET.Buffer.Map"><code>Map</code></a></slot>
         <slot name="unmap"><a class="xref" href="xref:Zenith.NET.Buffer.Unmap"><code>Unmap</code></a></slot>
@@ -92,12 +96,18 @@ constantBuffer.Upload(0, new()
 });
 
 Buffer vertexBuffer = context.CreateBuffer(BufferDesc.Vertex(vertexDataSizeInBytes));
+Buffer indexBuffer = context.CreateBuffer(BufferDesc.Index(indexDataSizeInBytes));
 
 CommandBuffer commandBuffer = context.TransferQueue.CommandBuffer();
 commandBuffer.Upload(vertexBuffer, 0, new()
 {
     Pointer = vertexDataPointer,
     SizeInBytes = vertexDataSizeInBytes
+});
+commandBuffer.Upload(indexBuffer, 0, new()
+{
+    Pointer = indexDataPointer,
+    SizeInBytes = indexDataSizeInBytes
 });
 commandBuffer.Submit().Wait();
 ```
@@ -110,11 +120,30 @@ commandBuffer.Submit().Wait();
         <slot name="textureDesc"><a class="xref" href="xref:Zenith.NET.TextureDesc"><code>TextureDesc</code></a></slot>
         <slot name="textureUpload"><a class="xref" href="xref:Zenith.NET.Texture.Upload(Zenith.NET.TextureSubresource,Zenith.NET.TextureLayout,Zenith.NET.TextureLayout,Zenith.NET.Offset3D,Zenith.NET.Extent3D,Zenith.NET.TextureData)"><code>Texture.Upload</code></a></slot>
         <slot name="commandUpload"><a class="xref" href="xref:Zenith.NET.CommandBuffer.Upload(Zenith.NET.Texture,Zenith.NET.TextureSubresource,Zenith.NET.Offset3D,Zenith.NET.Extent3D,Zenith.NET.TextureData)"><code>CommandBuffer.Upload</code></a></slot>
+        <slot name="transferDst"><a class="xref" href="xref:Zenith.NET.TextureUsages.TransferDst"><code>TextureUsages.TransferDst</code></a></slot>
+        <slot name="copyDst"><a class="xref" href="xref:Zenith.NET.TextureLayout.CopyDst"><code>TextureLayout.CopyDst</code></a></slot>
+        <slot name="sampled"><a class="xref" href="xref:Zenith.NET.TextureLayout.Sampled"><code>TextureLayout.Sampled</code></a></slot>
         <slot name="imageSharp"><a href="~/guides/extensions/imagesharp.md"><code>Zenith.NET.Extensions.ImageSharp</code></a></slot>
     </resource>
 </p>
 
 ```csharp
+Texture albedo = context.CreateTexture(TextureDesc.Texture2D(PixelFormat.R8G8B8A8UNorm, width, height, 1, SampleCount.Count1));
+Extent3D extent = new()
+{
+    Width = width,
+    Height = height,
+    Depth = 1
+};
+TextureData textureData = new()
+{
+    Pointer = pixelDataPointer,
+    SizeInBytes = width * height * 4,
+    RowStrideInBytes = width * 4,
+    SliceStrideInBytes = width * height * 4
+};
+albedo.Upload(default, TextureLayout.Undefined, TextureLayout.Sampled, default, extent, textureData);
+
 Texture colorTarget = context.CreateTexture(TextureDesc.ColorAttachment(PixelFormat.R16G16B16A16Float, width, height, 1, SampleCount.Count1));
 Texture depthTarget = context.CreateTexture(TextureDesc.DepthStencilAttachment(PixelFormat.D32Float, width, height, SampleCount.Count1));
 
