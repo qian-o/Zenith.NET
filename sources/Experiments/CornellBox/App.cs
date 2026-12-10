@@ -274,8 +274,6 @@ internal static unsafe class App
 
         if (hasRenderChanged)
         {
-            Context.WaitIdle();
-
             renderer.Resize(isFrameGenerationEnabled);
         }
     }

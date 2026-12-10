@@ -12,10 +12,10 @@ public readonly struct Submission
         Value = value;
     }
 
-    public bool IsCompleted => Queue?.IsCompleted(Value) ?? true;
+    public bool IsCompleted => Queue.IsCompleted(Value);
 
     public void Wait()
     {
-        Queue?.Wait(Value);
+        Queue.Wait(Value);
     }
 }

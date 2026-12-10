@@ -16,7 +16,6 @@ internal unsafe class DXCommandQueue : CommandQueue
         CommandQueueDesc commandQueueDesc = new() { Type = DXFormats.DirectX12(type) };
 
         context.Device.CreateCommandQueue(&commandQueueDesc, SilkMarshal.GuidPtrOf<ID3D12CommandQueue>(), (void**)CommandQueue.GetAddressOf()).Success();
-
         context.Device.CreateFence(0, FenceFlags.None, SilkMarshal.GuidPtrOf<ID3D12Fence>(), (void**)Fence.GetAddressOf()).Success();
     }
 
@@ -39,8 +38,8 @@ internal unsafe class DXCommandQueue : CommandQueue
     protected override void WaitIdleImpl()
     {
         ulong value = ++nextValue;
-
         CommandQueue.Signal(Fence, value).Success();
+
         WaitImpl(value);
     }
 
@@ -76,7 +75,7 @@ internal unsafe class DXCommandQueue : CommandQueue
 
     protected override void WaitImpl(ulong value)
     {
-        Fence.SetEventOnCompletion(value, default(void*)).Success();
+        Fence.SetEventOnCompletion(value, default).Success();
     }
 
     protected override void SetResourceName(string name)

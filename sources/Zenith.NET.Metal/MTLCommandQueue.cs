@@ -37,8 +37,8 @@ internal class MTLCommandQueue : CommandQueue
     protected override void WaitIdleImpl()
     {
         ulong value = ++nextValue;
-
         CommandQueue.SignalEvent(Event, value);
+
         WaitImpl(value);
     }
 
