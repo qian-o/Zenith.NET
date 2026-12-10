@@ -8,6 +8,8 @@ public abstract class CommandQueue(GraphicsContext context, CommandQueueType typ
 
     public CommandQueueType Type { get; } = type;
 
+    protected internal abstract QueueFence Fence { get; }
+
     public CommandBuffer CommandBuffer()
     {
         using Lock.Scope _ = @lock.EnterScope();
@@ -52,26 +54,13 @@ public abstract class CommandQueue(GraphicsContext context, CommandQueueType typ
 
         commandBuffer.End();
 
-        ulong value = SubmitImpl(waits, commandBuffer);
+        ulong value = Fence.NextValue();
+
+        SubmitImpl(waits, commandBuffer, value);
 
         pending.Enqueue(new(commandBuffer, value));
 
         return new(this, value);
-    }
-
-    internal bool IsCompleted(ulong value)
-    {
-        return GetCompletedValue() >= value;
-    }
-
-    internal void Wait(ulong value)
-    {
-        if (!IsCompleted(value))
-        {
-            WaitImpl(value);
-        }
-
-        Poll();
     }
 
     internal void Poll()
@@ -83,7 +72,7 @@ public abstract class CommandQueue(GraphicsContext context, CommandQueueType typ
             return;
         }
 
-        ulong completedValue = GetCompletedValue();
+        ulong completedValue = Fence.CompletedValue;
 
         while (pending.TryPeek(out Entry entry) && entry.Value <= completedValue)
         {
@@ -106,6 +95,8 @@ public abstract class CommandQueue(GraphicsContext context, CommandQueueType typ
         {
             entry.CommandBuffer.Dispose();
         }
+
+        Fence.Dispose();
     }
 
     protected abstract CommandBuffer CreateCommandBuffer();
@@ -114,11 +105,7 @@ public abstract class CommandQueue(GraphicsContext context, CommandQueueType typ
 
     protected abstract double GetTimestampPeriod(out uint validBits);
 
-    protected abstract ulong SubmitImpl(ReadOnlySpan<Submission> waits, CommandBuffer commandBuffer);
-
-    protected abstract ulong GetCompletedValue();
-
-    protected abstract void WaitImpl(ulong value);
+    protected abstract void SubmitImpl(ReadOnlySpan<Submission> waits, CommandBuffer commandBuffer, ulong signalValue);
 
     private readonly struct Entry(CommandBuffer commandBuffer, ulong value)
     {

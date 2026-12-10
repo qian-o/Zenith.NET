@@ -6,19 +6,17 @@ internal class MTLCommandQueue : CommandQueue
 {
     public MTL4CommandQueue CommandQueue;
 
-    public MTLSharedEvent Event;
-
-    private ulong nextValue;
-
     public MTLCommandQueue(MTLGraphicsContext context, CommandQueueType type) : base(context, type)
     {
         CommandQueue = context.Device.MakeMTL4CommandQueue();
         CommandQueue.AddResidencySet(context.ResidencySet);
 
-        Event = context.Device.MakeSharedEvent();
+        Fence = new(context);
     }
 
     public new MTLGraphicsContext Context => (MTLGraphicsContext)base.Context;
+
+    protected override MTLQueueFence Fence { get; }
 
     public override nint GetNativeObject(NativeObjectType type)
     {
@@ -36,10 +34,7 @@ internal class MTLCommandQueue : CommandQueue
 
     protected override void WaitIdleImpl()
     {
-        ulong value = ++nextValue;
-        CommandQueue.SignalEvent(Event, value);
-
-        WaitImpl(value);
+        Fence.WaitIdle(CommandQueue);
     }
 
     protected override double GetTimestampPeriod(out uint validBits)
@@ -49,29 +44,15 @@ internal class MTLCommandQueue : CommandQueue
         return 1_000_000_000.0 / Context.Device.QueryTimestampFrequency();
     }
 
-    protected override ulong SubmitImpl(ReadOnlySpan<Submission> waits, CommandBuffer commandBuffer)
+    protected override void SubmitImpl(ReadOnlySpan<Submission> waits, CommandBuffer commandBuffer, ulong signalValue)
     {
         foreach (Submission wait in waits)
         {
-            CommandQueue.WaitForEvent(wait.Queue.Metal().Event, wait.Value);
+            CommandQueue.WaitForEvent(wait.Queue.Metal().Fence.Event, wait.Value);
         }
 
         CommandQueue.Commit([commandBuffer.Metal().CommandBuffer]);
-
-        ulong value = ++nextValue;
-        CommandQueue.SignalEvent(Event, value);
-
-        return value;
-    }
-
-    protected override ulong GetCompletedValue()
-    {
-        return Event.SignaledValue;
-    }
-
-    protected override void WaitImpl(ulong value)
-    {
-        Event.Wait(value, ulong.MaxValue);
+        CommandQueue.SignalEvent(Fence.Event, signalValue);
     }
 
     protected override void SetResourceName(string name)
@@ -81,8 +62,6 @@ internal class MTLCommandQueue : CommandQueue
     protected override void Destroy()
     {
         base.Destroy();
-
-        Event.Dispose();
 
         CommandQueue.RemoveResidencySet(Context.ResidencySet);
         CommandQueue.Dispose();
