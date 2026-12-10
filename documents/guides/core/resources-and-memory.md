@@ -55,10 +55,8 @@ description: '@coreResources.description'
 <p>
     <resource key="coreResources.buffers.body">
         <slot name="createBuffer"><a class="xref" href="xref:Zenith.NET.GraphicsContext.CreateBuffer(Zenith.NET.BufferDesc)"><code>CreateBuffer</code></a></slot>
-        <slot name="bufferUsages"><a class="xref" href="xref:Zenith.NET.BufferUsages"><code>BufferUsages</code></a></slot>
         <slot name="bufferDesc"><a class="xref" href="xref:Zenith.NET.BufferDesc"><code>BufferDesc</code></a></slot>
-        <slot name="transferDst"><a class="xref" href="xref:Zenith.NET.BufferUsages.TransferDst"><code>BufferUsages.TransferDst</code></a></slot>
-        <slot name="transferSrc"><a class="xref" href="xref:Zenith.NET.BufferUsages.TransferSrc"><code>BufferUsages.TransferSrc</code></a></slot>
+        <slot name="bufferUsages"><a class="xref" href="xref:Zenith.NET.BufferUsages"><code>BufferUsages</code></a></slot>
     </resource>
 </p>
 <p>
@@ -67,7 +65,6 @@ description: '@coreResources.description'
         <slot name="bufferDownload"><a class="xref" href="xref:Zenith.NET.Buffer.Download(System.UInt32,Zenith.NET.BufferData)"><code>Buffer.Download</code></a></slot>
         <slot name="cpuWriteOnly"><a class="xref" href="xref:Zenith.NET.MemoryResidency.CpuWriteOnly"><code>CpuWriteOnly</code></a></slot>
         <slot name="cpuReadOnly"><a class="xref" href="xref:Zenith.NET.MemoryResidency.CpuReadOnly"><code>CpuReadOnly</code></a></slot>
-        <slot name="gpuOnly"><a class="xref" href="xref:Zenith.NET.MemoryResidency.GpuOnly"><code>GpuOnly</code></a></slot>
         <slot name="map"><a class="xref" href="xref:Zenith.NET.Buffer.Map"><code>Map</code></a></slot>
         <slot name="unmap"><a class="xref" href="xref:Zenith.NET.Buffer.Unmap"><code>Unmap</code></a></slot>
     </resource>
@@ -76,6 +73,8 @@ description: '@coreResources.description'
     <resource key="coreResources.buffers.batchedTransfers">
         <slot name="commandUpload"><a class="xref" href="xref:Zenith.NET.CommandBuffer.Upload(Zenith.NET.Buffer,System.UInt32,Zenith.NET.BufferData)"><code>CommandBuffer.Upload</code></a></slot>
         <slot name="commandDownload"><a class="xref" href="xref:Zenith.NET.CommandBuffer.Download(Zenith.NET.Buffer,System.UInt32,Zenith.NET.BufferData)"><code>CommandBuffer.Download</code></a></slot>
+        <slot name="transferDst"><a class="xref" href="xref:Zenith.NET.BufferUsages.TransferDst"><code>BufferUsages.TransferDst</code></a></slot>
+        <slot name="transferSrc"><a class="xref" href="xref:Zenith.NET.BufferUsages.TransferSrc"><code>BufferUsages.TransferSrc</code></a></slot>
         <slot name="wait"><a class="xref" href="xref:Zenith.NET.TimelineValue.Wait"><code>Wait</code></a></slot>
     </resource>
 </p>
@@ -117,12 +116,14 @@ commandBuffer.Submit().Wait();
 </h2>
 <p>
     <resource key="coreResources.textures.body">
+        <slot name="createTexture"><a class="xref" href="xref:Zenith.NET.GraphicsContext.CreateTexture(Zenith.NET.TextureDesc)"><code>CreateTexture</code></a></slot>
         <slot name="textureDesc"><a class="xref" href="xref:Zenith.NET.TextureDesc"><code>TextureDesc</code></a></slot>
+    </resource>
+</p>
+<p>
+    <resource key="coreResources.textures.upload">
         <slot name="textureUpload"><a class="xref" href="xref:Zenith.NET.Texture.Upload(Zenith.NET.TextureSubresource,Zenith.NET.TextureLayout,Zenith.NET.TextureLayout,Zenith.NET.Offset3D,Zenith.NET.Extent3D,Zenith.NET.TextureData)"><code>Texture.Upload</code></a></slot>
         <slot name="commandUpload"><a class="xref" href="xref:Zenith.NET.CommandBuffer.Upload(Zenith.NET.Texture,Zenith.NET.TextureSubresource,Zenith.NET.Offset3D,Zenith.NET.Extent3D,Zenith.NET.TextureData)"><code>CommandBuffer.Upload</code></a></slot>
-        <slot name="transferDst"><a class="xref" href="xref:Zenith.NET.TextureUsages.TransferDst"><code>TextureUsages.TransferDst</code></a></slot>
-        <slot name="copyDst"><a class="xref" href="xref:Zenith.NET.TextureLayout.CopyDst"><code>TextureLayout.CopyDst</code></a></slot>
-        <slot name="sampled"><a class="xref" href="xref:Zenith.NET.TextureLayout.Sampled"><code>TextureLayout.Sampled</code></a></slot>
         <slot name="imageSharp"><a href="~/guides/extensions/imagesharp.md"><code>Zenith.NET.Extensions.ImageSharp</code></a></slot>
     </resource>
 </p>

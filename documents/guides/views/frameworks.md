@@ -45,7 +45,7 @@ description: '@viewsFrameworks.description'
         <tr>
             <td>WinUI 3</td>
             <td><a class="xref" href="xref:Zenith.NET.Views.WinUI.ZenithView"><code>Zenith.NET.Views.WinUI</code></a></td>
-            <td>Windows (Windows App SDK)</td>
+            <td>Windows</td>
         </tr>
         <tr>
             <td>WPF</td>

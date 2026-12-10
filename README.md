@@ -19,14 +19,14 @@ Cross-platform graphics and compute RHI for .NET across DirectX 12, Metal 4, and
 
 Zenith.NET exposes an explicit, bindless C# API over DirectX 12, Metal 4, and Vulkan 1.4, paired with Slang shader compilation, rendering extensions, and UI rendering controls.
 
-- **Bindless resource model**: Buffers, textures, views, samplers, and acceleration structures expose 64-bit handles passed through constant buffers to `DescriptorHandle<T>` in Slang.
+- **Bindless resource model**: Buffers, textures, resource views, samplers, and acceleration structures expose 64-bit handles passed through constant buffers to `DescriptorHandle<T>` in Slang.
 - **Explicit multi-queue execution**: Record work across graphics, compute, transfer, and presentation queues with explicit memory residency, layout transitions, timeline synchronization, ray queries, and mesh shading.
 - **Slang shader pipeline**: Compile row-major Slang shaders at runtime with `Zenith.NET.Compiler` or load precompiled DXIL, MetalLib, and SPIR-V bytecode.
 - **Direct or hosted presentation**: Present directly to native window surfaces or embed rendering controls inside Avalonia, MAUI, Uno Platform, WinForms, WinUI 3, and WPF.
 
 ## Quick Start
 
-Install a graphics API implementation package (`Zenith.NET` is included automatically) and `Zenith.NET.Compiler` for runtime Slang compilation:
+Install a graphics API implementation package and `Zenith.NET.Compiler` for runtime Slang compilation. Implementation packages include `Zenith.NET` automatically:
 
 ```sh
 dotnet add package Zenith.NET.DirectX12

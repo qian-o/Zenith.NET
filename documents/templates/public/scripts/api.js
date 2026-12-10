@@ -96,9 +96,19 @@ function initializeRelationshipsAccordion() {
     });
 }
 
+function resolveMemberContainer(target) {
+    if (!target) return null;
+    const direct = target.closest('.api-member, .api-enum-value');
+    if (direct) return direct;
+    if (target.matches('a[id]') && target.nextElementSibling?.matches('.api-member')) {
+        return target.nextElementSibling;
+    }
+    return null;
+}
+
 function initializeMemberToolbar() {
     const apiRoot = document.querySelector('.api-reference');
-    if (!apiRoot) return;
+    if (!apiRoot) return null;
 
     const groups = [...apiRoot.querySelectorAll(':scope > .api-group')].map((section, index) => {
         const heading = section.querySelector('.api-group-heading h2');
@@ -122,9 +132,9 @@ function initializeMemberToolbar() {
         };
     }).filter(group => group.items.length > 0);
 
-    if (!groups.length) return;
+    if (!groups.length) return null;
     const totalMembers = groups.reduce((sum, group) => sum + group.items.length, 0);
-    if (groups.length === 1 && totalMembers < 4) return;
+    if (groups.length === 1 && totalMembers < 4) return null;
 
     const toolbar = document.createElement('div');
     toolbar.className = 'api-toolbar';
@@ -244,14 +254,6 @@ function initializeMemberToolbar() {
         applyFilter(false);
     };
 
-    const ensureTargetVisible = id => {
-        if (!id) return;
-        const target = document.getElementById(id);
-        const container = target?.closest('.api-member, .api-enum-value');
-        if (container?.hidden) resetFilter();
-        if (container || target) flashTarget(container || target);
-    };
-
     input.addEventListener('input', () => applyFilter(false));
     clearBtn.addEventListener('click', () => {
         input.value = '';
@@ -278,14 +280,35 @@ function initializeMemberToolbar() {
         input.select();
     });
 
-    window.addEventListener('zenith:reveal-member', event => ensureTargetVisible(event.detail?.id));
+    return resetFilter;
+}
+
+function initializeTargetHighlight(resetFilter) {
+    const revealTarget = (id, { scroll = false } = {}) => {
+        if (!id) return;
+        const target = document.getElementById(id);
+        if (!target) return;
+        const container = resolveMemberContainer(target);
+        if (container?.hidden && resetFilter) resetFilter();
+        if (scroll) target.scrollIntoView({ block: 'start', behavior: 'auto' });
+        flashTarget(container || target);
+    };
+
+    window.addEventListener('zenith:reveal-member', event => revealTarget(event.detail?.id));
     window.addEventListener('hashchange', () => {
-        try { ensureTargetVisible(decodeURIComponent(location.hash.slice(1))); } catch { /* Ignore malformed hash. */ }
+        try { revealTarget(decodeURIComponent(location.hash.slice(1))); } catch { /* Ignore malformed hash. */ }
     });
+
+    if (location.hash) {
+        requestAnimationFrame(() => {
+            try { revealTarget(decodeURIComponent(location.hash.slice(1)), { scroll: true }); } catch { /* Ignore malformed hash. */ }
+        });
+    }
 }
 
 export function initializeApi() {
     initializeNamespaceGrid();
     initializeRelationshipsAccordion();
-    initializeMemberToolbar();
+    const resetFilter = initializeMemberToolbar();
+    initializeTargetHighlight(resetFilter);
 }

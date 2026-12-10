@@ -74,8 +74,9 @@ ComputePipeline computePipeline = context.CreateComputePipeline(new()
     ComputeShader = computeShader
 });
 
-uint groupCountX = (width + computeShaderDesc.ThreadGroup.X - 1) / computeShaderDesc.ThreadGroup.X;
-uint groupCountY = (height + computeShaderDesc.ThreadGroup.Y - 1) / computeShaderDesc.ThreadGroup.Y;
+ThreadGroup group = computeShader.Desc.ThreadGroup;
+uint groupCountX = (width + group.X - 1) / group.X;
+uint groupCountY = (height + group.Y - 1) / group.Y;
 
 commandBuffer.SetPipeline(computePipeline);
 commandBuffer.SetConstantBuffer(constantBuffer, 0);
