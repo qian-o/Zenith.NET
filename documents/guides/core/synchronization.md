@@ -183,6 +183,5 @@ commandBuffer.Transition(swapChain.Drawable, default, TextureLayout.ColorAttachm
 commandBuffer.Submit().Wait();
 swapChain.Present();
 
-swapChain.Queue.Timeline.Signal().Wait();
 swapChain.Resize(width, height);
 ```

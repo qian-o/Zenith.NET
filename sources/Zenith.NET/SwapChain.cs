@@ -19,6 +19,8 @@ public abstract class SwapChain(GraphicsContext context, SwapChainDesc desc) : G
 
     public void Resize(uint width, uint height)
     {
+        Queue.Timeline.Signal().Wait();
+
         desc.Surface.Width = width;
         desc.Surface.Height = height;
 
@@ -29,6 +31,8 @@ public abstract class SwapChain(GraphicsContext context, SwapChainDesc desc) : G
 
     public void Refresh(Surface surface)
     {
+        Queue.Timeline.Signal().Wait();
+
         desc.Surface = surface;
 
         RefreshImpl();

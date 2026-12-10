@@ -246,7 +246,6 @@ window.FramebufferResize += _ =>
 
     if (width is not 0 && height is not 0)
     {
-        context.GraphicsQueue.Timeline.Signal().Wait();
         swapChain.Resize(width, height);
     }
 };

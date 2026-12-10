@@ -176,8 +176,6 @@ internal static unsafe class App
             return;
         }
 
-        Context.GraphicsQueue.Timeline.Signal().Wait();
-
         swapChain.Resize(PhysicalWidth, PhysicalHeight);
         workspace.Viewport.SetViewportSize(LogicalWidth, LogicalHeight);
         renderer.Resize();
