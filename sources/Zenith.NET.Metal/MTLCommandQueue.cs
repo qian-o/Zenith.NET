@@ -27,16 +27,21 @@ internal class MTLCommandQueue : CommandQueue
         };
     }
 
+    protected override CommandBuffer CreateCommandBuffer()
+    {
+        return new MTLCommandBuffer(Context, this);
+    }
+
+    protected override ulong GetCompletedValue()
+    {
+        return Event.SignaledValue;
+    }
+
     protected override double GetTimestampPeriod(out uint validBits)
     {
         validBits = 64;
 
         return 1_000_000_000.0 / Context.Device.QueryTimestampFrequency();
-    }
-
-    protected override CommandBuffer CreateCommandBuffer()
-    {
-        return new MTLCommandBuffer(Context, this);
     }
 
     protected override void SubmitImpl(ReadOnlySpan<Submission> waits, CommandBuffer? commandBuffer, ulong signalValue)
@@ -52,11 +57,6 @@ internal class MTLCommandQueue : CommandQueue
         }
 
         CommandQueue.SignalEvent(Event, signalValue);
-    }
-
-    protected override ulong GetCompletedValue()
-    {
-        return Event.SignaledValue;
     }
 
     protected override void WaitImpl(ulong value)

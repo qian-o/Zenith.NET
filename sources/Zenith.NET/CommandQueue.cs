@@ -4,11 +4,24 @@ public abstract class CommandQueue(GraphicsContext context, CommandQueueType typ
 {
     private readonly Lock @lock = new();
     private readonly Queue<CommandBuffer> idle = [];
-    private readonly Queue<PendingCommandBuffer> pending = [];
+    private readonly Queue<Lease> pending = [];
 
     private ulong nextValue;
 
     public CommandQueueType Type { get; } = type;
+
+    public CommandBuffer CommandBuffer()
+    {
+        using Lock.Scope _ = @lock.EnterScope();
+
+        Poll();
+
+        CommandBuffer commandBuffer = idle.Count is 0 ? CreateCommandBuffer() : idle.Dequeue();
+
+        commandBuffer.Begin();
+
+        return commandBuffer;
+    }
 
     public double GetElapsedNanoseconds(ulong startTimestamp, ulong endTimestamp)
     {
@@ -24,43 +37,33 @@ public abstract class CommandQueue(GraphicsContext context, CommandQueueType typ
         return elapsedTicks * timestampPeriod;
     }
 
-    public CommandBuffer CommandBuffer()
-    {
-        using Lock.Scope _ = @lock.EnterScope();
-
-        Poll();
-
-        CommandBuffer commandBuffer = idle.Count is 0 ? CreateCommandBuffer() : idle.Dequeue();
-
-        commandBuffer.Begin();
-
-        return commandBuffer;
-    }
-
     public void WaitIdle()
     {
-        Wait(Signal());
-    }
-
-    internal Submission Submit(ReadOnlySpan<Submission> waits, CommandBuffer commandBuffer)
-    {
-        using Lock.Scope _ = @lock.EnterScope();
-
-        Poll();
-
-        commandBuffer.End();
-
-        ulong value = ++nextValue;
-        SubmitImpl(waits, commandBuffer, value);
-
-        pending.Enqueue(new(commandBuffer, value));
-
-        return new(this, value);
+        Submit([], null).Wait();
     }
 
     internal bool IsCompleted(ulong value)
     {
         return GetCompletedValue() >= value;
+    }
+
+    internal Submission Submit(ReadOnlySpan<Submission> waits, CommandBuffer? commandBuffer)
+    {
+        using Lock.Scope _ = @lock.EnterScope();
+
+        Poll();
+
+        commandBuffer?.End();
+
+        ulong value = ++nextValue;
+        SubmitImpl(waits, commandBuffer, value);
+
+        if (commandBuffer is not null)
+        {
+            pending.Enqueue(new(commandBuffer, value));
+        }
+
+        return new(this, value);
     }
 
     internal void Wait(ulong value)
@@ -80,19 +83,19 @@ public abstract class CommandQueue(GraphicsContext context, CommandQueueType typ
             commandBuffer.Dispose();
         }
 
-        while (pending.TryDequeue(out PendingCommandBuffer pendingCommandBuffer))
+        while (pending.TryDequeue(out Lease lease))
         {
-            pendingCommandBuffer.CommandBuffer.Dispose();
+            lease.CommandBuffer.Dispose();
         }
     }
 
-    protected abstract double GetTimestampPeriod(out uint validBits);
-
     protected abstract CommandBuffer CreateCommandBuffer();
 
-    protected abstract void SubmitImpl(ReadOnlySpan<Submission> waits, CommandBuffer? commandBuffer, ulong signalValue);
-
     protected abstract ulong GetCompletedValue();
+
+    protected abstract double GetTimestampPeriod(out uint validBits);
+
+    protected abstract void SubmitImpl(ReadOnlySpan<Submission> waits, CommandBuffer? commandBuffer, ulong signalValue);
 
     protected abstract void WaitImpl(ulong value);
 
@@ -106,27 +109,17 @@ public abstract class CommandQueue(GraphicsContext context, CommandQueueType typ
         }
 
         ulong completedValue = GetCompletedValue();
-        while (pending.TryPeek(out PendingCommandBuffer pendingCommandBuffer) && pendingCommandBuffer.Value <= completedValue)
+        while (pending.TryPeek(out Lease lease) && lease.Value <= completedValue)
         {
             pending.Dequeue();
 
-            pendingCommandBuffer.CommandBuffer.Reset();
+            lease.CommandBuffer.Reset();
 
-            idle.Enqueue(pendingCommandBuffer.CommandBuffer);
+            idle.Enqueue(lease.CommandBuffer);
         }
     }
 
-    private ulong Signal()
-    {
-        using Lock.Scope _ = @lock.EnterScope();
-
-        ulong value = ++nextValue;
-        SubmitImpl([], null, value);
-
-        return value;
-    }
-
-    private readonly struct PendingCommandBuffer(CommandBuffer commandBuffer, ulong value)
+    private readonly struct Lease(CommandBuffer commandBuffer, ulong value)
     {
         public readonly CommandBuffer CommandBuffer = commandBuffer;
 

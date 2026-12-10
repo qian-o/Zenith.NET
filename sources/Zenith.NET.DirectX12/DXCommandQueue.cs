@@ -28,6 +28,16 @@ internal unsafe class DXCommandQueue : CommandQueue
         };
     }
 
+    protected override CommandBuffer CreateCommandBuffer()
+    {
+        return new DXCommandBuffer(Context, this);
+    }
+
+    protected override ulong GetCompletedValue()
+    {
+        return Fence.GetCompletedValue();
+    }
+
     protected override double GetTimestampPeriod(out uint validBits)
     {
         validBits = 64;
@@ -36,11 +46,6 @@ internal unsafe class DXCommandQueue : CommandQueue
         CommandQueue.GetTimestampFrequency(&frequency).Success();
 
         return 1_000_000_000.0 / frequency;
-    }
-
-    protected override CommandBuffer CreateCommandBuffer()
-    {
-        return new DXCommandBuffer(Context, this);
     }
 
     protected override void SubmitImpl(ReadOnlySpan<Submission> waits, CommandBuffer? commandBuffer, ulong signalValue)
@@ -56,11 +61,6 @@ internal unsafe class DXCommandQueue : CommandQueue
         }
 
         CommandQueue.Signal(Fence, signalValue).Success();
-    }
-
-    protected override ulong GetCompletedValue()
-    {
-        return Fence.GetCompletedValue();
     }
 
     protected override void WaitImpl(ulong value)

@@ -30,6 +30,16 @@ internal unsafe class VKCommandQueue : CommandQueue
         };
     }
 
+    protected override CommandBuffer CreateCommandBuffer()
+    {
+        return new VKCommandBuffer(Context, this);
+    }
+
+    protected override ulong GetCompletedValue()
+    {
+        return Semaphore.GetCompletedValue();
+    }
+
     protected override double GetTimestampPeriod(out uint validBits)
     {
         PhysicalDeviceProperties properties;
@@ -44,11 +54,6 @@ internal unsafe class VKCommandQueue : CommandQueue
         validBits = queueFamilies[(int)QueueFamilyIndex].TimestampValidBits;
 
         return properties.Limits.TimestampPeriod;
-    }
-
-    protected override CommandBuffer CreateCommandBuffer()
-    {
-        return new VKCommandBuffer(Context, this);
     }
 
     protected override void SubmitImpl(ReadOnlySpan<Submission> waits, CommandBuffer? commandBuffer, ulong signalValue)
@@ -93,11 +98,6 @@ internal unsafe class VKCommandQueue : CommandQueue
         };
 
         Context.Vk.QueueSubmit2(Queue, 1, &submitInfo, default).Success();
-    }
-
-    protected override ulong GetCompletedValue()
-    {
-        return Semaphore.GetCompletedValue();
     }
 
     protected override void WaitImpl(ulong value)

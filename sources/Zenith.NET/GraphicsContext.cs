@@ -48,14 +48,6 @@ public abstract class GraphicsContext : DisposableObject
 
     public event EventHandler<ValidationMessageEventArgs>? ValidationMessage;
 
-    public void WaitIdle()
-    {
-        GraphicsQueue.WaitIdle();
-        ComputeQueue.WaitIdle();
-        TransferQueue.WaitIdle();
-        PresentQueue.WaitIdle();
-    }
-
     public SwapChain CreateSwapChain(SwapChainDesc desc)
     {
         return CreateSwapChainImpl(desc);
@@ -129,6 +121,14 @@ public abstract class GraphicsContext : DisposableObject
     public QueryHeap CreateQueryHeap(QueryHeapDesc desc)
     {
         return CreateQueryHeapImpl(desc);
+    }
+
+    public void WaitIdle()
+    {
+        GraphicsQueue.WaitIdle();
+        ComputeQueue.WaitIdle();
+        TransferQueue.WaitIdle();
+        PresentQueue.WaitIdle();
     }
 
     public abstract nint GetNativeObject(NativeObjectType type);
