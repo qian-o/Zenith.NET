@@ -1,16 +1,10 @@
 ﻿namespace Zenith.NET;
 
-public readonly struct Submission
+public readonly struct Submission(CommandQueue queue, ulong value)
 {
-    public readonly CommandQueue Queue;
+    public readonly CommandQueue Queue = queue;
 
-    public readonly ulong Value;
-
-    internal Submission(CommandQueue queue, ulong value)
-    {
-        Queue = queue;
-        Value = value;
-    }
+    public readonly ulong Value = value;
 
     public bool IsCompleted => Queue.IsCompleted(Value);
 
