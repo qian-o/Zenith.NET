@@ -6,9 +6,9 @@ public abstract class CommandQueue(GraphicsContext context, CommandQueueType typ
     private readonly Queue<CommandBuffer> idle = [];
     private readonly Queue<Entry> pending = [];
 
-    public CommandQueueType Type { get; } = type;
+    private ulong nextValue;
 
-    protected internal abstract QueueFence Fence { get; }
+    public CommandQueueType Type { get; } = type;
 
     public CommandBuffer CommandBuffer()
     {
@@ -21,15 +21,6 @@ public abstract class CommandQueue(GraphicsContext context, CommandQueueType typ
         commandBuffer.Begin();
 
         return commandBuffer;
-    }
-
-    public void WaitIdle()
-    {
-        using Lock.Scope _ = @lock.EnterScope();
-
-        WaitIdleImpl();
-
-        Poll();
     }
 
     public double GetElapsedNanoseconds(ulong startTimestamp, ulong endTimestamp)
@@ -46,7 +37,12 @@ public abstract class CommandQueue(GraphicsContext context, CommandQueueType typ
         return elapsedTicks * timestampPeriod;
     }
 
-    internal Submission Submit(ReadOnlySpan<Submission> waits, CommandBuffer commandBuffer)
+    public void WaitIdle()
+    {
+        Wait(Signal());
+    }
+
+    internal Submission Submit(CommandBuffer commandBuffer, ReadOnlySpan<Submission> waits)
     {
         using Lock.Scope _ = @lock.EnterScope();
 
@@ -54,34 +50,27 @@ public abstract class CommandQueue(GraphicsContext context, CommandQueueType typ
 
         commandBuffer.End();
 
-        ulong value = Fence.NextValue();
-
-        SubmitImpl(waits, commandBuffer, value);
+        ulong value = ++nextValue;
+        SubmitImpl(commandBuffer, waits, value);
 
         pending.Enqueue(new(commandBuffer, value));
 
         return new(this, value);
     }
 
-    internal void Poll()
+    internal bool IsCompleted(ulong value)
     {
-        using Lock.Scope _ = @lock.EnterScope();
+        return GetCompletedValue() >= value;
+    }
 
-        if (pending.Count is 0)
+    internal void Wait(ulong value)
+    {
+        if (!IsCompleted(value))
         {
-            return;
+            WaitImpl(value);
         }
 
-        ulong completedValue = Fence.CompletedValue;
-
-        while (pending.TryPeek(out Entry entry) && entry.Value <= completedValue)
-        {
-            pending.Dequeue();
-
-            entry.CommandBuffer.Reset();
-
-            idle.Enqueue(entry.CommandBuffer);
-        }
+        Poll();
     }
 
     protected override void Destroy()
@@ -95,17 +84,47 @@ public abstract class CommandQueue(GraphicsContext context, CommandQueueType typ
         {
             entry.CommandBuffer.Dispose();
         }
-
-        Fence.Dispose();
     }
 
     protected abstract CommandBuffer CreateCommandBuffer();
 
-    protected abstract void WaitIdleImpl();
-
     protected abstract double GetTimestampPeriod(out uint validBits);
 
-    protected abstract void SubmitImpl(ReadOnlySpan<Submission> waits, CommandBuffer commandBuffer, ulong signalValue);
+    protected abstract void SubmitImpl(CommandBuffer? commandBuffer, ReadOnlySpan<Submission> waits, ulong signalValue);
+
+    protected abstract ulong GetCompletedValue();
+
+    protected abstract void WaitImpl(ulong value);
+
+    private void Poll()
+    {
+        using Lock.Scope _ = @lock.EnterScope();
+
+        if (pending.Count is 0)
+        {
+            return;
+        }
+
+        ulong completedValue = GetCompletedValue();
+        while (pending.TryPeek(out Entry entry) && entry.Value <= completedValue)
+        {
+            pending.Dequeue();
+
+            entry.CommandBuffer.Reset();
+
+            idle.Enqueue(entry.CommandBuffer);
+        }
+    }
+
+    private ulong Signal()
+    {
+        using Lock.Scope _ = @lock.EnterScope();
+
+        ulong value = ++nextValue;
+        SubmitImpl(null, [], value);
+
+        return value;
+    }
 
     private readonly struct Entry(CommandBuffer commandBuffer, ulong value)
     {
