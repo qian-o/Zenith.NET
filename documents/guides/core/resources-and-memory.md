@@ -75,7 +75,7 @@ description: '@coreResources.description'
         <slot name="commandDownload"><a class="xref" href="xref:Zenith.NET.CommandBuffer.Download(Zenith.NET.Buffer,System.UInt32,Zenith.NET.BufferData)"><code>CommandBuffer.Download</code></a></slot>
         <slot name="transferDst"><a class="xref" href="xref:Zenith.NET.BufferUsages.TransferDst"><code>BufferUsages.TransferDst</code></a></slot>
         <slot name="transferSrc"><a class="xref" href="xref:Zenith.NET.BufferUsages.TransferSrc"><code>BufferUsages.TransferSrc</code></a></slot>
-        <slot name="wait"><a class="xref" href="xref:Zenith.NET.TimelineValue.Wait"><code>Wait</code></a></slot>
+        <slot name="wait"><a class="xref" href="xref:Zenith.NET.Submission.Wait"><code>Wait</code></a></slot>
     </resource>
 </p>
 

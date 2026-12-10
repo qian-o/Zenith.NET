@@ -21,7 +21,7 @@ description: '@coreSync.description'
 flowchart LR
     Dep["GPU Dependency"] -->|"Same-Queue Stages"| Barrier["CommandBuffer.Barrier"]
     Dep -->|"Same-Queue Layout"| Transition["CommandBuffer.Transition"]
-    Dep -->|"Cross-Queue / CPU"| Timeline["TimelineValue"]
+    Dep -->|"Cross-Queue / CPU"| Submission["Submission · WaitIdle"]
 ```
 
 <table>
@@ -42,11 +42,11 @@ flowchart LR
         </tr>
         <tr>
             <td><resource key="coreSync.primitives.table.crossQueue"></resource></td>
-            <td><resource key="coreSync.primitives.table.crossQueueApi"><slot name="timelineValue"><a class="xref" href="xref:Zenith.NET.TimelineValue"><code>TimelineValue</code></a></slot><slot name="submit"><a class="xref" href="xref:Zenith.NET.CommandBuffer.Submit(System.ReadOnlySpan{Zenith.NET.TimelineValue})"><code>Submit(waits)</code></a></slot></resource></td>
+            <td><resource key="coreSync.primitives.table.crossQueueApi"><slot name="submission"><a class="xref" href="xref:Zenith.NET.Submission"><code>Submission</code></a></slot><slot name="submit"><a class="xref" href="xref:Zenith.NET.CommandBuffer.Submit(System.ReadOnlySpan{Zenith.NET.Submission})"><code>Submit(waits)</code></a></slot></resource></td>
         </tr>
         <tr>
             <td><resource key="coreSync.primitives.table.cpuWait"></resource></td>
-            <td><a class="xref" href="xref:Zenith.NET.TimelineValue.Wait"><code>TimelineValue.Wait</code></a> / <code>queue.<a class="xref" href="xref:Zenith.NET.CommandQueue.Timeline">Timeline</a>.<a class="xref" href="xref:Zenith.NET.Timeline.Signal">Signal</a>().<a class="xref" href="xref:Zenith.NET.TimelineValue.Wait">Wait</a>()</code></td>
+            <td><a class="xref" href="xref:Zenith.NET.Submission.Wait"><code>Submission.Wait</code></a> / <a class="xref" href="xref:Zenith.NET.CommandQueue.WaitIdle"><code>CommandQueue.WaitIdle</code></a> / <a class="xref" href="xref:Zenith.NET.GraphicsContext.WaitIdle"><code>GraphicsContext.WaitIdle</code></a></td>
         </tr>
     </tbody>
 </table>
@@ -86,20 +86,25 @@ commandBuffer.Transition(outputTexture, default, TextureLayout.Storage, TextureL
     </p>
 </aside>
 
-<h2 id="timelines-and-in-flight">
-    <resource key="coreSync.timelines.title"></resource>
+<h2 id="submissions-and-waiting">
+    <resource key="coreSync.submissions.title"></resource>
 </h2>
 <p>
-    <resource key="coreSync.timelines.body">
-        <slot name="timelineValue"><a class="xref" href="xref:Zenith.NET.TimelineValue"><code>TimelineValue</code></a></slot>
-        <slot name="submit"><a class="xref" href="xref:Zenith.NET.CommandBuffer.Submit(System.ReadOnlySpan{Zenith.NET.TimelineValue})"><code>Submit</code></a></slot>
-        <slot name="wait"><a class="xref" href="xref:Zenith.NET.TimelineValue.Wait"><code>Wait</code></a></slot>
+    <resource key="coreSync.submissions.body">
+        <slot name="submit"><a class="xref" href="xref:Zenith.NET.CommandBuffer.Submit(System.ReadOnlySpan{Zenith.NET.Submission})"><code>Submit</code></a></slot>
+        <slot name="submission"><a class="xref" href="xref:Zenith.NET.Submission"><code>Submission</code></a></slot>
+        <slot name="wait"><a class="xref" href="xref:Zenith.NET.Submission.Wait"><code>Wait</code></a></slot>
+        <slot name="queueWaitIdle"><a class="xref" href="xref:Zenith.NET.CommandQueue.WaitIdle"><code>CommandQueue.WaitIdle</code></a></slot>
+        <slot name="contextWaitIdle"><a class="xref" href="xref:Zenith.NET.GraphicsContext.WaitIdle"><code>GraphicsContext.WaitIdle</code></a></slot>
     </resource>
 </p>
 
 ```csharp
-TimelineValue computed = computeCommandBuffer.Submit();
-TimelineValue rendered = graphicsCommandBuffer.Submit(computed);
+CommandBuffer computeCommandBuffer = context.ComputeQueue.CommandBuffer();
+Submission computed = computeCommandBuffer.Submit();
+
+CommandBuffer graphicsCommandBuffer = context.GraphicsQueue.CommandBuffer();
+Submission rendered = graphicsCommandBuffer.Submit(computed);
 
 rendered.Wait();
 ```

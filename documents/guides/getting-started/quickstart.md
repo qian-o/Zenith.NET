@@ -252,7 +252,7 @@ window.FramebufferResize += _ =>
 
 window.Run();
 
-context.GraphicsQueue.Timeline.Signal().Wait();
+context.WaitIdle();
 pipeline.Dispose();
 vertexBuffer.Dispose();
 swapChain.Dispose();
@@ -299,7 +299,7 @@ file readonly struct Vertex(Vector3 position, Vector4 color)
     </li>
     <li>
         <resource key="quickstart.walkthrough.cleanup">
-            <slot name="wait"><code><a class="xref" href="xref:Zenith.NET.Timeline.Signal">Timeline.Signal</a>().<a class="xref" href="xref:Zenith.NET.TimelineValue.Wait">Wait</a>()</code></slot>
+            <slot name="waitIdle"><a class="xref" href="xref:Zenith.NET.GraphicsContext.WaitIdle"><code>GraphicsContext.WaitIdle</code></a></slot>
             <slot name="resize"><a class="xref" href="xref:Zenith.NET.SwapChain.Resize(System.UInt32,System.UInt32)"><code>SwapChain.Resize</code></a></slot>
         </resource>
     </li>

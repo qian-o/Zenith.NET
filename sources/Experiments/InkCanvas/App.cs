@@ -119,7 +119,7 @@ internal static unsafe class App
         window.Render -= OnRender;
         window.Update -= OnUpdate;
 
-        Context.GraphicsQueue.Timeline.Signal().Wait();
+        Context.WaitIdle();
 
         inputHandler.Dispose();
         renderer.Dispose();

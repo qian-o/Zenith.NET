@@ -85,14 +85,14 @@ Console.WriteLine($"Mesh Shading: {context.Capabilities.MeshShadingSupported}");
 <p>
     <resource key="coreContext.recording.body">
         <slot name="commandBuffer"><a class="xref" href="xref:Zenith.NET.CommandBuffer"><code>CommandBuffer</code></a></slot>
-        <slot name="submit"><a class="xref" href="xref:Zenith.NET.CommandBuffer.Submit(System.ReadOnlySpan{Zenith.NET.TimelineValue})"><code>Submit</code></a></slot>
-        <slot name="timelineValue"><a class="xref" href="xref:Zenith.NET.TimelineValue"><code>TimelineValue</code></a></slot>
+        <slot name="submit"><a class="xref" href="xref:Zenith.NET.CommandBuffer.Submit(System.ReadOnlySpan{Zenith.NET.Submission})"><code>Submit</code></a></slot>
+        <slot name="submission"><a class="xref" href="xref:Zenith.NET.Submission"><code>Submission</code></a></slot>
     </resource>
 </p>
 <p>
     <resource key="coreContext.recording.pooling">
         <slot name="commandBuffer"><a class="xref" href="xref:Zenith.NET.CommandBuffer"><code>CommandBuffer</code></a></slot>
-        <slot name="submit"><a class="xref" href="xref:Zenith.NET.CommandBuffer.Submit(System.ReadOnlySpan{Zenith.NET.TimelineValue})"><code>Submit</code></a></slot>
+        <slot name="submit"><a class="xref" href="xref:Zenith.NET.CommandBuffer.Submit(System.ReadOnlySpan{Zenith.NET.Submission})"><code>Submit</code></a></slot>
     </resource>
 </p>
 
@@ -106,8 +106,8 @@ flowchart LR
 ```csharp
 CommandBuffer commandBuffer = context.GraphicsQueue.CommandBuffer();
 
-TimelineValue submitted = commandBuffer.Submit();
-submitted.Wait();
+Submission submission = commandBuffer.Submit();
+submission.Wait();
 ```
 
 <h2 id="debug-markers">

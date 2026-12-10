@@ -36,11 +36,10 @@ public class FrameGenerationSwapChain : GraphicsResource
     {
         Texture color = Drawable;
 
-        TimelineValue wait = Context.GraphicsQueue.Timeline.Signal();
-
         FlushPendingPresent();
+        Context.GraphicsQueue.WaitIdle();
 
-        Copy(color, [wait]);
+        Copy(color, []);
         swapChain.Present();
 
         pacer.Next(false);
@@ -83,7 +82,7 @@ public class FrameGenerationSwapChain : GraphicsResource
             Reset = args.Reset
         });
 
-        TimelineValue wait = commandBuffer.Submit();
+        Submission wait = commandBuffer.Submit();
 
         FlushPendingPresent();
 
@@ -164,7 +163,7 @@ public class FrameGenerationSwapChain : GraphicsResource
         hasPendingPresent = false;
     }
 
-    private void Copy(Texture src, ReadOnlySpan<TimelineValue> waits)
+    private void Copy(Texture src, ReadOnlySpan<Submission> waits)
     {
         Texture dst = swapChain.Drawable;
         CommandBuffer commandBuffer = swapChain.Queue.CommandBuffer();
@@ -226,7 +225,7 @@ public class FrameGenerationSwapChain : GraphicsResource
             return;
         }
 
-        Context.GraphicsQueue.Timeline.Signal().Wait();
+        Context.GraphicsQueue.WaitIdle();
 
         frameGeneration.Dispose();
         frameGeneration = null;
@@ -239,7 +238,7 @@ public class FrameGenerationSwapChain : GraphicsResource
             return;
         }
 
-        Context.GraphicsQueue.Timeline.Signal().Wait();
+        Context.GraphicsQueue.WaitIdle();
 
         drawable.Dispose();
         drawable = null;

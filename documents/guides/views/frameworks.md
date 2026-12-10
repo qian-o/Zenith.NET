@@ -92,7 +92,6 @@ public class AppRenderer(GraphicsContext context) : DisposableObject
 
     protected override void Destroy()
     {
-        Context.GraphicsQueue.Timeline.Signal().Wait();
         Context.Dispose();
     }
 

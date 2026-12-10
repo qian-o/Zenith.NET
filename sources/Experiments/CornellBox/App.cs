@@ -131,7 +131,7 @@ internal static unsafe class App
         window.Render -= OnRender;
         window.Update -= OnUpdate;
 
-        Context.GraphicsQueue.Timeline.Signal().Wait();
+        Context.WaitIdle();
 
         renderer.Dispose();
         camera.Dispose();
@@ -274,7 +274,7 @@ internal static unsafe class App
 
         if (hasRenderChanged)
         {
-            Context.GraphicsQueue.Timeline.Signal().Wait();
+            Context.WaitIdle();
 
             renderer.Resize(isFrameGenerationEnabled);
         }
