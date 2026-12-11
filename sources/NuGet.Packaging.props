@@ -4,7 +4,7 @@
         <IsAotCompatible>true</IsAotCompatible>
         <PackageOutputPath>$(MSBuildThisFileDirectory)..\.nuget</PackageOutputPath>
 
-        <Version>1.2.0-alpha</Version>
+        <Version>1.2.0</Version>
         <Authors>qian-o</Authors>
         <Copyright>Copyright (c) 2026 qian-o</Copyright>
         <Description>Cross-platform graphics and compute RHI for .NET across DirectX 12, Metal 4, and Vulkan 1.4.</Description>
