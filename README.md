@@ -1,78 +1,122 @@
-﻿<p align="center">
-  <img src="https://raw.githubusercontent.com/qian-o/Zenith.NET/master/documents/images/Zenith.NET.png" alt="Zenith.NET icon" width="128" height="128">
-</p>
+﻿<div align="center">
 
-<h1 align="center">Zenith.NET</h1>
+![Zenith.NET](https://raw.githubusercontent.com/qian-o/Zenith.NET/master/documents/images/Zenith.NET.png)
 
-<p align="center">
-  Cross-platform graphics for .NET
-</p>
+# Zenith.NET
 
-<p align="center">
-  <a href="https://www.nuget.org/packages/Zenith.NET"><img src="https://img.shields.io/nuget/v/Zenith.NET?label=stable" alt="NuGet stable version"></a>
-  <a href="https://www.nuget.org/packages/Zenith.NET?prerelease=true"><img src="https://img.shields.io/nuget/vpre/Zenith.NET?label=prerelease" alt="NuGet prerelease version"></a>
-  <a href="https://github.com/qian-o/Zenith.NET/actions/workflows/continuous-integration.yml"><img src="https://github.com/qian-o/Zenith.NET/actions/workflows/continuous-integration.yml/badge.svg?branch=master" alt="Continuous Integration status"></a>
-</p>
+Cross-platform graphics and compute RHI for .NET across DirectX 12, Metal 4, and Vulkan 1.4.
 
-<p align="center">
-  <a href="https://qian-o.github.io/Zenith.NET/">Documentation</a> ·
-  <a href="https://qian-o.github.io/Zenith.NET/learn/samples.html">Samples</a> ·
-  <a href="https://qian-o.github.io/Zenith.NET/api/">API Reference</a> ·
-  <a href="https://www.nuget.org/packages/Zenith.NET">NuGet</a>
-</p>
+[![NuGet](https://img.shields.io/nuget/v/Zenith.NET?style=flat-square&label=nuget&color=0B79F7)](https://www.nuget.org/packages/Zenith.NET)
+[![Preview](https://img.shields.io/nuget/vpre/Zenith.NET?style=flat-square&label=preview&color=2AB4F7)](https://www.nuget.org/packages/Zenith.NET?prerelease=true)
+[![Build](https://img.shields.io/github/actions/workflow/status/qian-o/Zenith.NET/continuous-integration.yml?branch=master&style=flat-square&label=build)](https://github.com/qian-o/Zenith.NET/actions/workflows/continuous-integration.yml)
+[![License](https://img.shields.io/badge/license-MIT-555555?style=flat-square)](https://github.com/qian-o/Zenith.NET/blob/master/LICENSE)
 
-Zenith.NET is a rendering hardware interface (RHI) for .NET, with a shared C# API for graphics and compute across **DirectX 12, Metal 4, and Vulkan 1.4**.
+[Documentation](https://qian-o.github.io/Zenith.NET/) · [Quickstart](https://qian-o.github.io/Zenith.NET/guides/getting-started/quickstart.html) · [Samples](https://qian-o.github.io/Zenith.NET/samples/index.html) · [API Reference](https://qian-o.github.io/Zenith.NET/api/) · [Discussions](https://github.com/qian-o/Zenith.NET/discussions)
 
-## Features
+</div>
 
-- Create buffers, textures, views, heaps, and pipelines for graphics and compute through the shared API.
-- Record graphics, compute, and transfer work in command buffers. Use barriers and texture transitions to order dependent accesses, and timelines to coordinate queue submissions.
-- Compile Slang shaders for the selected graphics API with `Zenith.NET.Compiler`.
-- Use ray queries and mesh shading when the device reports support.
-- Present through native swap chains or optional UI rendering controls.
+## Overview
 
-## Getting started
+Zenith.NET exposes an explicit, bindless C# API over DirectX 12, Metal 4, and Vulkan 1.4, paired with Slang shader compilation, rendering extensions, and UI rendering controls.
 
-Follow [First Triangle](https://qian-o.github.io/Zenith.NET/learn/first-triangle.html) to create a .NET console application and draw your first triangle.
+- **Bindless resource model**: Buffers, textures, resource views, samplers, and acceleration structures expose 64-bit handles passed through constant buffers to `DescriptorHandle<T>` in Slang.
+- **Explicit multi-queue execution**: Record work across graphics, compute, transfer, and presentation queues with explicit memory residency, layout transitions, cross-queue synchronization, ray queries, and mesh shading.
+- **Slang shader pipeline**: Compile row-major Slang shaders at runtime with `Zenith.NET.Compiler` or load precompiled DXIL, MetalLib, and SPIR-V bytecode.
+- **Direct or hosted presentation**: Present directly to native window surfaces or embed rendering controls inside Avalonia, MAUI, Uno Platform, WinForms, WinUI 3, and WPF.
 
-Continue with [Learn](https://qian-o.github.io/Zenith.NET/learn/index.html) for the core concepts, or browse [Samples](https://qian-o.github.io/Zenith.NET/learn/samples.html) for graphics and compute examples.
+## Quick Start
+
+Install a graphics API implementation package and `Zenith.NET.Compiler` for runtime Slang compilation. Implementation packages include `Zenith.NET` automatically:
+
+```sh
+dotnet add package Zenith.NET.DirectX12
+dotnet add package Zenith.NET.Compiler
+```
+
+Define bindless resources in Slang with `DescriptorHandle<T>`:
+
+```slang
+struct DrawConstants
+{
+    float4 Tint;
+
+    DescriptorHandle<Texture2D<float4>> Albedo;
+
+    DescriptorHandle<SamplerState> LinearSampler;
+};
+
+ConstantBuffer<DrawConstants> draw;
+
+[shader("fragment")]
+float4 MainFS(float2 uv : TEXCOORD0) : SV_TARGET
+{
+    return draw.Albedo.Sample(draw.LinearSampler, uv) * draw.Tint;
+}
+```
+
+Upload resource handles to a constant buffer, record a render pass, and present in C#:
+
+```csharp
+using GraphicsContext context = GraphicsContext.CreateDirectX12(useValidationLayer: true);
+
+DrawConstants constants = new()
+{
+    Tint = Vector4.One,
+    Albedo = albedoTexture.SampledHandle,
+    LinearSampler = linearSampler.Handle
+};
+
+constantBuffer.Upload(0, new()
+{
+    Pointer = (nint)(&constants),
+    SizeInBytes = (uint)sizeof(DrawConstants)
+});
+
+CommandBuffer commandBuffer = context.GraphicsQueue.CommandBuffer();
+
+commandBuffer.Transition(swapChain.Drawable, default, TextureLayout.Undefined, TextureLayout.ColorAttachment);
+commandBuffer.BeginRenderPass([ColorAttachment.Clear(swapChain.Drawable, new(0.04f, 0.05f, 0.08f, 1.0f))], null);
+
+commandBuffer.SetPipeline(pipeline);
+commandBuffer.SetConstantBuffer(constantBuffer, 0);
+commandBuffer.SetVertexBuffer(vertexBuffer, 0, 0);
+commandBuffer.Draw(vertexCount, 1, 0, 0);
+
+commandBuffer.EndRenderPass();
+commandBuffer.Transition(swapChain.Drawable, default, TextureLayout.ColorAttachment, TextureLayout.Present);
+commandBuffer.Submit().Wait();
+
+swapChain.Present();
+```
 
 ## Packages
 
-### Graphics packages
-
-| Package | Purpose |
+| Package | Description |
 | --- | --- |
-| [Zenith.NET](https://www.nuget.org/packages/Zenith.NET) | Shared graphics and compute API. |
-| [Zenith.NET.Compiler](https://www.nuget.org/packages/Zenith.NET.Compiler) | Compiles Slang shaders for the selected graphics API. |
-| [Zenith.NET.DirectX12](https://www.nuget.org/packages/Zenith.NET.DirectX12) | DirectX 12 implementation of the shared API. |
-| [Zenith.NET.Metal](https://www.nuget.org/packages/Zenith.NET.Metal) | Metal 4 implementation of the shared API. |
-| [Zenith.NET.Vulkan](https://www.nuget.org/packages/Zenith.NET.Vulkan) | Vulkan 1.4 implementation of the shared API. |
+| [Zenith.NET](https://www.nuget.org/packages/Zenith.NET) | Shared RHI abstractions, resources, pipelines, queues, synchronization, and swap chains |
+| [Zenith.NET.Compiler](https://www.nuget.org/packages/Zenith.NET.Compiler) | Slang shader compilation to DXIL, MetalLib, and SPIR-V |
+| [Zenith.NET.DirectX12](https://www.nuget.org/packages/Zenith.NET.DirectX12) | DirectX 12 implementation for Windows |
+| [Zenith.NET.Metal](https://www.nuget.org/packages/Zenith.NET.Metal) | Metal 4 implementation for macOS, iOS, and Mac Catalyst |
+| [Zenith.NET.Vulkan](https://www.nuget.org/packages/Zenith.NET.Vulkan) | Vulkan 1.4 implementation for Windows, Linux, and Android |
+| [Zenith.NET.Extensions.ImageSharp](https://www.nuget.org/packages/Zenith.NET.Extensions.ImageSharp) | Image decoding, texture loading, and mipmap generation |
+| [Zenith.NET.Extensions.ImGui](https://www.nuget.org/packages/Zenith.NET.Extensions.ImGui) | Dear ImGui rendering and input integration |
+| [Zenith.NET.Extensions.Skia](https://www.nuget.org/packages/Zenith.NET.Extensions.Skia) | SkiaSharp 2D vector drawing on GPU textures |
+| [Zenith.NET.Extensions.Upscaling](https://www.nuget.org/packages/Zenith.NET.Extensions.Upscaling) | Super resolution, ray reconstruction, and frame generation via DLSS, FSR, and MetalFX |
+| [Zenith.NET.Views](https://www.nuget.org/packages/Zenith.NET.Views) | Shared view interface and frame scheduler for UI rendering controls |
+| [Zenith.NET.Views.Avalonia](https://www.nuget.org/packages/Zenith.NET.Views.Avalonia) | Rendering control for Avalonia |
+| [Zenith.NET.Views.Maui](https://www.nuget.org/packages/Zenith.NET.Views.Maui) | Rendering control for MAUI |
+| [Zenith.NET.Views.WinForms](https://www.nuget.org/packages/Zenith.NET.Views.WinForms) | Rendering control for WinForms |
+| [Zenith.NET.Views.WinUI](https://www.nuget.org/packages/Zenith.NET.Views.WinUI) | Rendering control for WinUI 3 and Uno Platform |
+| [Zenith.NET.Views.WPF](https://www.nuget.org/packages/Zenith.NET.Views.WPF) | Rendering control for WPF |
 
-### Extensions
+## Platform Requirements
 
-| Package | Purpose |
-| --- | --- |
-| [Zenith.NET.Extensions.ImageSharp](https://www.nuget.org/packages/Zenith.NET.Extensions.ImageSharp) | Loads images into GPU textures using ImageSharp. |
-| [Zenith.NET.Extensions.ImGui](https://www.nuget.org/packages/Zenith.NET.Extensions.ImGui) | Dear ImGui rendering and input integration. |
-| [Zenith.NET.Extensions.Skia](https://www.nuget.org/packages/Zenith.NET.Extensions.Skia) | SkiaSharp drawing on GPU textures. |
-| [Zenith.NET.Extensions.Upscaling](https://www.nuget.org/packages/Zenith.NET.Extensions.Upscaling) | Super resolution, ray reconstruction, and frame generation. |
-
-### UI integrations
-
-| Package | Purpose |
-| --- | --- |
-| [Zenith.NET.Views](https://www.nuget.org/packages/Zenith.NET.Views) | Shared interfaces and frame events for rendering controls. |
-| [Zenith.NET.Views.Avalonia](https://www.nuget.org/packages/Zenith.NET.Views.Avalonia) | Avalonia rendering control. |
-| [Zenith.NET.Views.Maui](https://www.nuget.org/packages/Zenith.NET.Views.Maui) | .NET MAUI rendering control. |
-| [Zenith.NET.Views.WinForms](https://www.nuget.org/packages/Zenith.NET.Views.WinForms) | Windows Forms rendering control. |
-| [Zenith.NET.Views.WinUI](https://www.nuget.org/packages/Zenith.NET.Views.WinUI) | WinUI and Uno Platform rendering control. |
-| [Zenith.NET.Views.WPF](https://www.nuget.org/packages/Zenith.NET.Views.WPF) | WPF rendering control. |
-
-## Questions
-
-Ask usage questions in [GitHub Discussions](https://github.com/qian-o/Zenith.NET/discussions).
+| Graphics API | Platforms | Minimum Requirement |
+| --- | --- | --- |
+| DirectX 12 | Windows | Windows 10/11, Agility SDK, Shader Model 6.6 |
+| Metal 4 | macOS, iOS, Mac Catalyst | macOS 26+ or iOS 26+ (Apple Silicon) |
+| Vulkan 1.4 | Windows, Linux, Android | Vulkan 1.4 driver |
 
 ## License
 
-[MIT](https://github.com/qian-o/Zenith.NET/blob/master/LICENSE)
+Released under the [MIT License](https://github.com/qian-o/Zenith.NET/blob/master/LICENSE).

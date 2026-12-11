@@ -1,8 +1,8 @@
 ﻿blank_issues_enabled: false
 contact_links:
-  - name: Questions about Zenith.NET?
+  - name: Discussions
     url: https://github.com/qian-o/Zenith.NET/discussions
-    about: I have a question about how to use Zenith.NET or need help with graphics programming.
+    about: Ask questions or share ideas with the community.
   - name: Documentation
     url: https://qian-o.github.io/Zenith.NET/
-    about: Check out the documentation and tutorials for Zenith.NET.
+    about: Browse guides, samples, and API reference.

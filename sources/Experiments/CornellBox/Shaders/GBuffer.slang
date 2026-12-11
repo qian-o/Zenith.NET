@@ -1,4 +1,4 @@
-﻿#include "Common.slang"
+﻿#include "Common/Water.slang"
 
 struct GBufferConstants
 {
@@ -182,12 +182,12 @@ GBufferFSOutput MainFS(MeshVSOutput input)
     float3 dpWorld = fwidth(input.WorldPosition);
     float waterFootprint = max(dpWorld.x, dpWorld.z);
     float worldFootprint = max(dpWorld.x, max(dpWorld.y, dpWorld.z));
-    float detailFade = input.MaterialId == WaterMaterialId ? 1.0 : saturate(1.0 - worldFootprint * 0.25);
+    float detailFade = saturate(1.0 - worldFootprint * 0.25);
 
     if (material.PatternType != PatternSolid)
     {
         float2 duv = TriplanarCoords(dpObj, objectNormal, material.PatternScale);
-        EvaluateProceduralPattern(material, input.ObjectPosition, objectNormal, clamp(duv, 1e-4, 0.5), albedo,
+        EvaluateProceduralPattern(material, input.ObjectPosition, objectNormal, clamp(duv, 1e-4, 2.0), albedo,
                                   roughness);
     }
     else
@@ -196,18 +196,30 @@ GBufferFSOutput MainFS(MeshVSOutput input)
                                     roughness);
     }
 
-    normal = EvaluateProceduralNormal(input.MaterialId, material, input.WorldPosition, input.ObjectPosition, normal,
-                                      objectNormal, gBuffer.ElapsedSeconds, detailFade, waterFootprint);
+    float3 geoNormal = normal;
+    normal = input.MaterialId == WaterMaterialId
+                 ? EvaluateWaterNormal(input.WorldPosition, normal, gBuffer.ElapsedSeconds, waterFootprint, roughness)
+                 : EvaluateProceduralNormal(input.MaterialId, material, input.ObjectPosition, normal, objectNormal,
+                                            detailFade, waterFootprint, roughness);
 
-    float3 dndu = ddx(normal);
-    float3 dndv = ddy(normal);
-    float normalVariance = 0.5 * (dot(dndu, dndu) + dot(dndv, dndv));
-    float kernelRoughness2 = min(0.22 * normalVariance, 0.022);
-    float filteredRoughness = clamp(sqrt(roughness * roughness + kernelRoughness2), MinimumRoughness, 1.0);
+    float geoDot = dot(normal, geoNormal);
+    if (geoDot < 0.25)
+    {
+        normal = normalize(lerp(geoNormal, normal, 0.75 / max(1.0 - geoDot, 0.75)));
+    }
+
+    float3 reflCheck = reflect(-toCamera, normal);
+    float reflGeoDot = dot(reflCheck, geoNormal);
+    if (reflGeoDot < -0.02)
+    {
+        normal = normalize(normal + geoNormal * (-reflGeoDot + 0.02));
+    }
+
+    float clampedRoughness = clamp(roughness, MinimumRoughness, 1.0);
 
     GBufferFSOutput output;
     output.AlbedoAndMaterial = float4(sqrt(saturate(albedo)), EncodeMaterialId(input.MaterialId));
-    output.NormalAndRoughness = float4(normal, input.IsDynamic != 0u ? -filteredRoughness : filteredRoughness);
+    output.NormalAndRoughness = float4(normal, input.IsDynamic != 0u ? -clampedRoughness : clampedRoughness);
     output.Depth = saturate(input.Position.z);
     output.MotionVectors = ComputeMotionVector(input.CurrentClip, input.PreviousClip);
 

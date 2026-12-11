@@ -24,6 +24,14 @@ internal readonly struct FrameContext
 
     public Vector3 PreviousCameraPosition { get; init; }
 
+    public Vector3 CameraForward { get; init; }
+
+    public Vector3 CameraRayTopLeft { get; init; }
+
+    public Vector3 CameraRayStepX { get; init; }
+
+    public Vector3 CameraRayStepY { get; init; }
+
     public Vector2 JitterOffset { get; init; }
 
     public Vector2 JitterDelta { get; init; }
@@ -70,8 +78,16 @@ internal readonly struct FrameContext
         Vector2 clipJitter = isUpscalingEnabled ? new(-2.0f * jitterOffset.X * inverseRenderSize.X, 2.0f * jitterOffset.Y * inverseRenderSize.Y) : Vector2.Zero;
         float pixelFootprintScale = 2.0f / (MathF.Abs(projection.M22) * Math.Max(renderHeight, 1u));
 
-        Matrix4x4.Invert(viewProjection, out Matrix4x4 inverseViewProjection);
+        Matrix4x4.Invert(view, out Matrix4x4 inverseView);
+        Matrix4x4.Invert(projection, out Matrix4x4 inverseProjection);
+        Matrix4x4 inverseViewProjection = inverseProjection * inverseView;
         Matrix4x4 inverseJitteredViewProjection = isUpscalingEnabled ? Matrix4x4.CreateTranslation(-clipJitter.X, -clipJitter.Y, 0.0f) * inverseViewProjection : inverseViewProjection;
+
+        Vector2 inverseProjectionScale = new(1.0f / projection.M11, 1.0f / projection.M22);
+        Vector2 topLeftRayScale = new((inverseRenderSize.X - 1.0f - clipJitter.X) * inverseProjectionScale.X, (1.0f - inverseRenderSize.Y - clipJitter.Y) * inverseProjectionScale.Y);
+        Vector3 cameraRayTopLeft = camera.Forward + (camera.Right * topLeftRayScale.X) + (camera.Up * topLeftRayScale.Y);
+        Vector3 cameraRayStepX = camera.Right * (2.0f * inverseRenderSize.X * inverseProjectionScale.X);
+        Vector3 cameraRayStepY = -camera.Up * (2.0f * inverseRenderSize.Y * inverseProjectionScale.Y);
 
         return new()
         {
@@ -84,6 +100,10 @@ internal readonly struct FrameContext
             Environment = environment,
             CameraPosition = camera.Position,
             PreviousCameraPosition = effectivePreviousCameraPosition,
+            CameraForward = camera.Forward,
+            CameraRayTopLeft = cameraRayTopLeft,
+            CameraRayStepX = cameraRayStepX,
+            CameraRayStepY = cameraRayStepY,
             JitterOffset = jitterOffset,
             JitterDelta = jitterDelta,
             PreviousJitterUV = previousJitterUV,

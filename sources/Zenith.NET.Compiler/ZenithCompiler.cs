@@ -56,7 +56,8 @@ public static class ZenithCompiler
         List<string> arguments =
         [
             "-entry", entryPoint,
-            "-matrix-layout-row-major"
+            "-matrix-layout-row-major",
+            "-O3"
         ];
 
         if (preprocessorMacros is not null)

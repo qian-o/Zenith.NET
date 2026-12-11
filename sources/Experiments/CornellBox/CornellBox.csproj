@@ -23,4 +23,8 @@
         <FSRRuntime Include="All" />
     </ItemGroup>
 
+    <ItemGroup>
+        <EmbeddedResource Include="Shaders\shaders.blob" />
+    </ItemGroup>
+
 </Project>

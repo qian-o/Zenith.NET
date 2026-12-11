@@ -1,6 +1,6 @@
-﻿#include "Common.slang"
+﻿#include "Common/Shading.slang"
 
-static const float AoRadius = 135.0;
+static const float AoRadius = 150.0;
 static const uint FlagResetAll = 1u << 0;
 static const uint FlagResetLight = 1u << 1;
 
@@ -12,11 +12,15 @@ struct ShadowConstants
 
     private float4 PreviousCameraPositionAndPadding;
 
-    private uint4 RenderConfig;
+    private float4 RayTopLeftAndNight;
 
-    private float4 JitterDeltaAndNight;
+    private float4 RayStepXAndSoftCos;
 
-    private float4 KeyLightDirectionAndSoftCos;
+    private float4 RayStepYAndReset;
+
+    private float4 SizeAndJitterDelta;
+
+    private float4 KeyLightDirectionAndPadding;
 
     DescriptorHandle<RaytracingAccelerationStructure> Scene;
 
@@ -36,13 +40,17 @@ struct ShadowConstants
 
     DescriptorHandle<WTexture2D<float4>> CurrentHistory;
 
-    DescriptorHandle<Texture2D<float4>> FilterInput;
-
-    DescriptorHandle<WTexture2D<float4>> FilterOutput;
-
     DescriptorHandle<Texture2D<float2>> PreviousHistoryLength;
 
     DescriptorHandle<WTexture2D<float2>> CurrentHistoryLength;
+
+    DescriptorHandle<Texture2D<float4>> FilterInput;
+
+    DescriptorHandle<Texture2D<float>> FilterLinearDepth;
+
+    DescriptorHandle<Texture2D<float2>> FilterHistoryLength;
+
+    DescriptorHandle<WTexture2D<float4>> FilterOutput;
 
     property float3 CameraPosition
     {
@@ -65,64 +73,86 @@ struct ShadowConstants
         }
     }
 
-    property uint Width
+    property float3 CameraRayTopLeft
     {
         get {
-            return RenderConfig.x;
-        }
-    }
-
-    property uint Height
-    {
-        get {
-            return RenderConfig.y;
-        }
-    }
-
-    property uint Reset
-    {
-        get {
-            return RenderConfig.z;
-        }
-    }
-
-    property uint StepSize
-    {
-        get {
-            return RenderConfig.w;
-        }
-    }
-
-    property float2 JitterDelta
-    {
-        get {
-            return JitterDeltaAndNight.xy;
+            return RayTopLeftAndNight.xyz;
         }
     }
 
     property float NightLightIntensity
     {
         get {
-            return JitterDeltaAndNight.z;
+            return RayTopLeftAndNight.w;
         }
     }
 
-    property float3 KeyLightDirection
+    property float3 CameraRayStepX
     {
         get {
-            return KeyLightDirectionAndSoftCos.xyz;
+            return RayStepXAndSoftCos.xyz;
         }
     }
 
     property float SoftKeyCosRadius
     {
         get {
-            return KeyLightDirectionAndSoftCos.w;
+            return RayStepXAndSoftCos.w;
+        }
+    }
+
+    property float3 CameraRayStepY
+    {
+        get {
+            return RayStepYAndReset.xyz;
+        }
+    }
+
+    property uint Reset
+    {
+        get {
+            return asuint(RayStepYAndReset.w);
+        }
+    }
+
+    property uint Width
+    {
+        get {
+            return asuint(SizeAndJitterDelta.x);
+        }
+    }
+
+    property uint Height
+    {
+        get {
+            return asuint(SizeAndJitterDelta.y);
+        }
+    }
+
+    property float2 JitterDelta
+    {
+        get {
+            return SizeAndJitterDelta.zw;
+        }
+    }
+
+    property float3 KeyLightDirection
+    {
+        get {
+            return KeyLightDirectionAndPadding.xyz;
         }
     }
 };
 
 ConstantBuffer<ShadowConstants> shadow;
+
+groupshared uint sharedShadowTileActive;
+groupshared float4 sharedShadowVal[16][16];
+groupshared float4 sharedShadowNormalDepth[16][16];
+groupshared float2 sharedShadowHist[16][16];
+groupshared float4 sharedShadowInterm[10][10];
+groupshared float4 sharedTraceSignal[8][8];
+groupshared float4 sharedTraceNormalDepth[8][8];
 
 float TraceAO(float3 origin, float3 normal, float u1, float u2)
 {
@@ -150,7 +180,11 @@ float TraceAO(float3 origin, float3 normal, float u1, float u2)
         return 1.0;
     }
 
-    return sqrt(saturate((query.CommittedRayT() / AoRadius - 0.05) / 0.95));
+    float hitT = query.CommittedRayT();
+    float contact = smoothstep(0.4, 18.0, hitT);
+    float macro = saturate((hitT / AoRadius - 0.02) / 0.98);
+
+    return lerp(0.18, 1.0, contact) * lerp(macro, sqrt(macro), 0.55);
 }
 
 float TraceNightLightSoftVis(uint lightIdx, float3 shadowOrigin, float u, float v)
@@ -235,138 +269,157 @@ float TraceWaterFloorSunVis(float3 worldPos, float3 normal, float3 viewDir, floa
                : 0.0;
 }
 
+void ApplyNeighborhoodShockClamp(float meanVal, float devMargin, float clampedVal, float shockScale,
+                                 float blendStrength, float maxShockHist, inout float prevVal, inout float histLen)
+{
+    float dev = abs(prevVal - meanVal) - devMargin;
+    if (dev > 0.0)
+    {
+        float shock = saturate(dev * shockScale);
+        prevVal = lerp(prevVal, clampedVal, shock * blendStrength);
+        histLen = min(histLen, lerp(maxShockHist, 3.0, shock));
+    }
+}
+
 [shader("compute")]
 [numthreads(8, 8, 1)]
-void TraceShadowCS(uint3 dispatchThreadId: SV_DispatchThreadID)
+void TraceShadowCS(uint3 groupId: SV_GroupID, uint3 localId: SV_GroupThreadID)
 {
-    uint2 pixel = dispatchThreadId.xy;
-    if (pixel.x >= shadow.Width || pixel.y >= shadow.Height)
-    {
-        return;
-    }
+    uint2 pixel = groupId.xy * 8u + localId.xy;
+    bool inBounds = pixel.x < shadow.Width && pixel.y < shadow.Height;
 
-    float deviceDepth = shadow.Depth.Load(int3(pixel, 0));
-    if (deviceDepth >= 0.999999)
-    {
-        shadow.CurrentLinearDepth.Store(pixel, SkyLinearDepth);
-        shadow.CurrentHistory.Store(pixel, float4(1.0, 1.0, 1.0, 1.0));
-        shadow.CurrentHistoryLength.Store(pixel, float2(0.0, 0.0));
-
-        return;
-    }
-
+    bool isSurface = false;
+    bool isWater = false;
+    bool isDynamic = false;
+    float linearDepth = SkyLinearDepth;
+    float3 worldPos = 0.0;
+    float3 viewDir = float3(0.0, 0.0, 1.0);
+    float3 normal = float3(0.0, 1.0, 0.0);
+    float2 uv = 0.0;
     float2 renderSize = float2(shadow.Width, shadow.Height);
-    float2 uv = (float2(pixel) + 0.5) / renderSize;
-    float3 worldPos = ReconstructWorldPosition(uv, deviceDepth, shadow.InverseJitteredViewProjection);
-    float linearDepth = length(worldPos - shadow.CameraPosition);
-    float3 viewDir = (shadow.CameraPosition - worldPos) / max(linearDepth, 1e-4);
+    float4 currentSignal = float4(1.0, 1.0, 1.0, 1.0);
 
-    float4 albedoMat = shadow.AlbedoAndMaterial.Load(int3(pixel, 0));
-    uint materialId = DecodeMaterialId(albedoMat.a);
-    bool isWater = materialId == WaterMaterialId;
-
-    float4 normalRough = shadow.NormalAndRoughness.Load(int3(pixel, 0));
-    float3 normal = normalize(normalRough.xyz);
-    bool isDynamic = normalRough.w < 0.0;
-
-    float u;
-    float v;
-    float uRange;
-    SampleSpatiotemporalBlueNoise(pixel, shadow.FrameIndex, u, v, uRange);
-
-    float bias = max(0.05, linearDepth * 0.0003 + (linearDepth * linearDepth) * 1.5e-7);
-    float3 shadowOrigin = worldPos + normal * bias;
-
-    float sunVis = 0.0;
-    float3 keyDir = shadow.KeyLightDirection;
-    if (dot(normal, keyDir) > 0.0)
+    if (inBounds)
     {
-        float3 sunDir = SampleConeDirection(keyDir, shadow.SoftKeyCosRadius, u, v);
-        sunVis =
-            TraceVisibilityRay(shadow.Scene, shadowOrigin + keyDir * (bias * 0.35), sunDir, RayMaxDistance) ? 1.0 : 0.0;
-    }
-
-    float areaVis = 0.0;
-    if (isWater)
-    {
-        areaVis = TraceWaterFloorSunVis(worldPos, normal, viewDir, keyDir, u, v, uRange);
-    }
-    else if (IsCeilingLightPotentiallyVisible(worldPos))
-    {
-        bool belowCoffer = worldPos.y < 552.0;
-        float3 lightSample = float3(CeilingLightCenter.x + (u * 2.0 - 1.0) * CeilingLightHalfSize.x,
-                                    belowCoffer ? CeilingLightShadowY : CeilingLightCenter.y,
-                                    CeilingLightCenter.z + (v * 2.0 - 1.0) * CeilingLightHalfSize.y);
-        float3 toLight = lightSample - worldPos;
-        float dist = length(toLight);
-        float3 dirToLight = toLight / max(dist, 1e-4);
-        if (dot(normal, dirToLight) > -0.15)
+        float deviceDepth = shadow.Depth.Load(int3(pixel, 0));
+        if (deviceDepth >= 0.999999)
         {
-            areaVis = TraceVisibilityRay(shadow.Scene, shadowOrigin, dirToLight, dist - (belowCoffer ? 1.5 : 0.15))
-                          ? 1.0
-                          : 0.0;
+            shadow.CurrentLinearDepth.Store(pixel, SkyLinearDepth);
+            shadow.CurrentHistory.Store(pixel, float4(1.0, 1.0, 1.0, 1.0));
+            shadow.CurrentHistoryLength.Store(pixel, float2(0.0, 0.0));
         }
-    }
-
-    float ao = TraceAO(shadowOrigin, normal, frac(u + 0.5), frac(v + 0.5));
-
-    float nightVis = 1.0;
-    if (shadow.NightLightIntensity > 0.001)
-    {
-        float scores[NightLightCount];
-        uint bestIdx = 0u;
-        float bestScore = 0.0;
-        float totalScore = 0.0;
-        for (uint i = 0u; i < NightLightCount; i++)
+        else
         {
-            float3 L;
-            float dist;
-            float att = ComputeNightLightAttenuation(i, worldPos, L, dist);
-            float s = att > 0.0 ? att * Luminance(NightLightFluxAndRadius[i].xyz) * saturate(dot(normal, L)) : 0.0;
-            scores[i] = s;
-            totalScore += s;
-            if (s > bestScore)
+            isSurface = true;
+            uv = (float2(pixel) + 0.5) / renderSize;
+            worldPos = ReconstructWorldPosition(uv, deviceDepth, shadow.InverseJitteredViewProjection);
+            linearDepth = length(worldPos - shadow.CameraPosition);
+            viewDir = (shadow.CameraPosition - worldPos) / max(linearDepth, 1e-4);
+
+            float4 albedoMat = shadow.AlbedoAndMaterial.Load(int3(pixel, 0));
+            uint materialId = DecodeMaterialId(albedoMat.a);
+            isWater = materialId == WaterMaterialId;
+
+            float4 normalRough = shadow.NormalAndRoughness.Load(int3(pixel, 0));
+            normal = normalize(normalRough.xyz);
+            isDynamic = normalRough.w < 0.0;
+
+            float3 blueNoise = SampleSpatiotemporalBlueNoise(pixel, shadow.FrameIndex);
+            float u = blueNoise.x;
+            float v = blueNoise.y;
+            float uRange = blueNoise.z;
+
+            float grazingScale = clamp(1.0 / max(abs(dot(normal, viewDir)), 0.20), 1.0, 3.0);
+            float bias = max(0.05, (linearDepth * 0.00035 + (linearDepth * linearDepth) * 1.5e-7) * grazingScale);
+            float3 shadowOrigin = worldPos + normal * bias;
+
+            float sunVis = 0.0;
+            float3 keyDir = shadow.KeyLightDirection;
+            if (dot(normal, keyDir) > 0.0)
             {
-                bestScore = s;
-                bestIdx = i;
+                float3 sunDir = SampleConeDirection(keyDir, shadow.SoftKeyCosRadius, u, v);
+                sunVis = TraceVisibilityRay(shadow.Scene, shadowOrigin + keyDir * (bias * 0.35), sunDir, RayMaxDistance)
+                             ? 1.0
+                             : 0.0;
             }
-        }
 
-        if (totalScore > 1e-9)
-        {
-            float visBest = TraceNightLightSoftVis(bestIdx, shadowOrigin, u, v);
-            float restScore = max(totalScore - bestScore, 0.0);
-            if (restScore > bestScore * 0.01)
+            float areaVis = 0.0;
+            if (isWater)
             {
-                float threshold = uRange * restScore;
-                float accum = 0.0;
-                uint secondIdx = bestIdx;
+                areaVis = TraceWaterFloorSunVis(worldPos, normal, viewDir, keyDir, u, v, uRange);
+            }
+            else if (IsCeilingLightPotentiallyVisible(worldPos))
+            {
+                bool belowCoffer = worldPos.y < 552.0;
+                float areaU = frac(u + 0.61803399);
+                float areaV = frac(v + 0.38196601);
+                float3 lightSample = float3(CeilingLightCenter.x + (areaU * 2.0 - 1.0) * CeilingLightHalfSize.x,
+                                            belowCoffer ? CeilingLightShadowY : CeilingLightCenter.y,
+                                            CeilingLightCenter.z + (areaV * 2.0 - 1.0) * CeilingLightHalfSize.y);
+                float3 toLight = lightSample - worldPos;
+                float dist = length(toLight);
+                float3 dirToLight = toLight / max(dist, 1e-4);
+                if (dot(normal, dirToLight) > -0.15)
+                {
+                    areaVis =
+                        TraceVisibilityRay(shadow.Scene, shadowOrigin, dirToLight, dist - (belowCoffer ? 1.5 : 0.15))
+                            ? 1.0
+                            : 0.0;
+                }
+            }
+
+            float2 aoNoise = SampleSpatiotemporalBlueNoise(pixel ^ uint2(29u, 47u), shadow.FrameIndex + 17u).xy;
+            float ao = TraceAO(shadowOrigin, normal, aoNoise.x, aoNoise.y);
+
+            float nightVis = 1.0;
+            if (shadow.NightLightIntensity > 0.001)
+            {
+                float totalScore = 0.0;
+                uint selectedIdx = 0u;
+                float rng = uRange;
                 for (uint i = 0u; i < NightLightCount; i++)
                 {
-                    if (i == bestIdx || scores[i] <= 0.0)
+                    float3 L;
+                    float dist;
+                    float att = ComputeNightLightAttenuation(i, worldPos, L, dist);
+                    float s =
+                        att > 0.0 ? att * Luminance(NightLightFluxAndRadius[i].xyz) * saturate(dot(normal, L)) : 0.0;
+                    if (s > 0.0)
                     {
-                        continue;
-                    }
-
-                    accum += scores[i];
-                    secondIdx = i;
-                    if (accum >= threshold)
-                    {
-                        break;
+                        totalScore += s;
+                        float p = s / totalScore;
+                        if (rng < p)
+                        {
+                            selectedIdx = i;
+                            rng /= max(p, 1e-6);
+                        }
+                        else
+                        {
+                            rng = (rng - p) / max(1.0 - p, 1e-6);
+                        }
                     }
                 }
 
-                float visRest = TraceNightLightSoftVis(secondIdx, shadowOrigin, frac(u + 0.37), frac(v + 0.61));
-                nightVis = (bestScore * visBest + restScore * visRest) / totalScore;
+                if (totalScore > 1e-9)
+                {
+                    float nightU = frac(u + 0.32471796);
+                    float nightV = frac(v + 0.75487767);
+                    nightVis = TraceNightLightSoftVis(selectedIdx, shadowOrigin, nightU, nightV);
+                }
             }
-            else
-            {
-                nightVis = visBest;
-            }
+
+            currentSignal = float4(sunVis, areaVis, ao, nightVis);
         }
     }
 
-    float4 currentSignal = float4(sunVis, areaVis, ao, nightVis);
+    sharedTraceSignal[localId.y][localId.x] = currentSignal;
+    sharedTraceNormalDepth[localId.y][localId.x] = float4(normal, isSurface ? linearDepth : -1.0);
+    GroupMemoryBarrierWithGroupSync();
+
+    if (!isSurface)
+    {
+        return;
+    }
 
     float2 motionVector = shadow.MotionVectors.Load(int3(pixel, 0));
     float2 mvPixels = motionVector * renderSize;
@@ -389,6 +442,7 @@ void TraceShadowCS(uint3 dispatchThreadId: SV_DispatchThreadID)
             float4 sumHist = 0.0;
             float2 sumHistLen = 0.0;
             float weightSum = 0.0;
+            float weightSqSum = 0.0;
             float expectedPrevDepth;
             float depthThreshold = ComputeTemporalDepthThreshold(worldPos, shadow.PreviousCameraPosition, normal,
                                                                  viewDir, movingDynamic, expectedPrevDepth);
@@ -409,6 +463,7 @@ void TraceShadowCS(uint3 dispatchThreadId: SV_DispatchThreadID)
                         sumHist += shadow.PreviousHistory.Load(int3(p, 0)) * bilinear;
                         sumHistLen += shadow.PreviousHistoryLength.Load(int3(p, 0)) * bilinear;
                         weightSum += bilinear;
+                        weightSqSum += bilinear * bilinear;
                     }
                 }
             }
@@ -417,27 +472,70 @@ void TraceShadowCS(uint3 dispatchThreadId: SV_DispatchThreadID)
             {
                 float4 prevHist = sumHist / weightSum;
                 float2 prevHistLen = sumHistLen / weightSum;
-                float maxHist = movingDynamic ? 6.0 : lerp(32.0, 18.0, saturate(length(mvPixels) * 0.12));
+                float pixelSpeed = length(mvPixels);
+                float normWeightSq = weightSqSum / (weightSum * weightSum);
+                float subpixelBalance =
+                    lerp(1.0, lerp(0.55, 1.0, saturate((normWeightSq - 0.25) / 0.75)), saturate(pixelSpeed * 1.5));
+                float maxHist = movingDynamic ? 6.0 : lerp(32.0, 10.0, saturate(pixelSpeed * 0.22)) * subpixelBalance;
                 geoHistoryLen = min(prevHistLen.x + 1.0, maxHist);
+
+                float3 m1 = currentSignal.rga;
+                float3 m2 = m1 * m1;
+                float validN = 1.0;
+                float nDepthTol = max(1.8, linearDepth * 0.035);
+                int2 lPos = int2(localId.xy);
+                for (int dy = -1; dy <= 1; dy++)
+                {
+                    for (int dx = -1; dx <= 1; dx++)
+                    {
+                        if (dx == 0 && dy == 0)
+                        {
+                            continue;
+                        }
+
+                        int2 nLocal = lPos + int2(dx, dy);
+                        if (any(nLocal < 0) || any(nLocal > 7))
+                        {
+                            continue;
+                        }
+
+                        float4 nND = sharedTraceNormalDepth[nLocal.y][nLocal.x];
+                        if (nND.w > 0.0 && abs(nND.w - linearDepth) < nDepthTol && dot(nND.xyz, normal) > 0.82)
+                        {
+                            float3 nSig = sharedTraceSignal[nLocal.y][nLocal.x].rga;
+                            m1 += nSig;
+                            m2 += nSig * nSig;
+                            validN += 1.0;
+                        }
+                    }
+                }
+
+                float3 meanSig = m1 / validN;
+                float3 sigmaSig = sqrt(max(m2 / validN - meanSig * meanSig, 0.0));
+                float3 devMargin = max(sigmaSig * 1.45, float3(0.20, 0.20, 0.22));
+                float3 clampedPrev = clamp(prevHist.rga, meanSig - devMargin, meanSig + devMargin);
+                bool hasNeighborhood = validN >= 5.0;
 
                 bool resetLight = (shadow.Reset & FlagResetLight) != 0u;
                 lightHistoryLen = resetLight ? 1.0 : min(prevHistLen.y + 1.0, maxHist);
-                if (!resetLight && (prevHist.r > 0.98 || prevHist.r < 0.02) && abs(currentSignal.r - prevHist.r) > 0.80)
+                if (!resetLight && hasNeighborhood)
                 {
-                    lightHistoryLen = min(lightHistoryLen, 4.0);
+                    ApplyNeighborhoodShockClamp(meanSig.x, devMargin.x, clampedPrev.x, 3.0, 0.72, 12.0, prevHist.r,
+                                                lightHistoryLen);
                 }
 
                 float areaHistoryLen = isWater ? min(lightHistoryLen, 5.0) : geoHistoryLen;
-                if (isWater && !resetLight && (prevHist.g > 0.98 || prevHist.g < 0.02) &&
-                    abs(currentSignal.g - prevHist.g) > 0.80)
+                if (hasNeighborhood && !(isWater && resetLight))
                 {
-                    areaHistoryLen = min(areaHistoryLen, 4.0);
+                    ApplyNeighborhoodShockClamp(meanSig.y, devMargin.y, clampedPrev.y, 3.2, 0.78, 10.0, prevHist.g,
+                                                areaHistoryLen);
                 }
 
                 float nightHistoryLen = lightHistoryLen;
-                if (!resetLight && (prevHist.a > 0.96 || prevHist.a < 0.04) && abs(currentSignal.a - prevHist.a) > 0.75)
+                if (!resetLight && hasNeighborhood)
                 {
-                    nightHistoryLen = min(nightHistoryLen, 4.0);
+                    ApplyNeighborhoodShockClamp(meanSig.z, devMargin.z, clampedPrev.z, 3.0, 0.72, 12.0, prevHist.a,
+                                                nightHistoryLen);
                 }
 
                 accumSignal.r = resetLight ? currentSignal.r : lerp(prevHist.r, currentSignal.r, 1.0 / lightHistoryLen);
@@ -453,17 +551,180 @@ void TraceShadowCS(uint3 dispatchThreadId: SV_DispatchThreadID)
     shadow.CurrentHistoryLength.Store(pixel, float2(geoHistoryLen, lightHistoryLen));
 }
 
-[shader("compute")]
-[numthreads(8, 8, 1)]
-void FilterShadowCS(uint3 dispatchThreadId: SV_DispatchThreadID)
+void AccumulateShadowFilterTap(int2 sSp, float4 sND, float4 sVal, float cDepth, float3 cNormal, float cNdotR,
+                               bool isCenterWater, float geoHist, float lightHist, float geoDepthScale,
+                               float lightDepthScale, float wKernel, float wideGeo, float wideLight,
+                               inout float sumArea, inout float sumWeightArea, inout float sumAo,
+                               inout float sumWeightAo, inout float2 sumLight, inout float sumWeightLight)
 {
-    uint2 pixel = dispatchThreadId.xy;
-    if (pixel.x >= shadow.Width || pixel.y >= shadow.Height)
+    float sDepth = abs(sND.w);
+    if (sDepth >= SkyLinearDepthThreshold || (sND.w < 0.0) != isCenterWater)
     {
         return;
     }
 
-    float centerDepth = abs(shadow.PreviousLinearDepth.Load(int3(pixel, 0)));
+    float geomDiff = ComputeLinearTangentDepthDiff(sSp, sDepth, cDepth, cNormal, cNdotR, shadow.CameraRayTopLeft,
+                                                   shadow.CameraRayStepX, shadow.CameraRayStepY);
+    float nd = saturate(dot(cNormal, sND.xyz));
+    float nd2 = nd * nd;
+    float nd4 = nd2 * nd2;
+    float nd8 = nd4 * nd4;
+    float nd16 = nd8 * nd8;
+
+    float wGeo = wKernel * exp(-geomDiff / geoDepthScale) * (geoHist < 6.0 ? (nd8 * nd4) : (nd16 * nd16)) * wideGeo;
+    if (wGeo > 1e-4)
+    {
+        sumAo += sVal.b * wGeo;
+        sumWeightAo += wGeo;
+    }
+
+    float wLight =
+        wKernel * exp(-geomDiff / lightDepthScale) * (lightHist < 6.0 ? (nd4 * nd2) : (nd16 * nd16)) * wideLight;
+    if (wLight > 1e-4)
+    {
+        sumLight += sVal.ra * wLight;
+        sumWeightLight += wLight;
+    }
+
+    float wArea = isCenterWater ? wLight : wGeo;
+    if (wArea > 1e-4)
+    {
+        sumArea += sVal.g * wArea;
+        sumWeightArea += wArea;
+    }
+}
+
+[shader("compute")]
+[numthreads(8, 8, 1)]
+void FilterShadowCS(uint3 groupId: SV_GroupID, uint3 localId: SV_GroupThreadID)
+{
+    uint2 pixel = groupId.xy * 8u + localId.xy;
+    uint tid = localId.y * 8u + localId.x;
+    bool inBounds = pixel.x < shadow.Width && pixel.y < shadow.Height;
+
+    float centerDepth = inBounds ? abs(shadow.FilterLinearDepth.Load(int3(pixel, 0))) : SkyLinearDepth;
+
+    if (tid == 0u)
+    {
+        sharedShadowTileActive = 0u;
+    }
+
+    GroupMemoryBarrierWithGroupSync();
+
+    if (inBounds && centerDepth < SkyLinearDepthThreshold)
+    {
+        InterlockedOr(sharedShadowTileActive, 1u);
+    }
+
+    GroupMemoryBarrierWithGroupSync();
+
+    if (sharedShadowTileActive == 0u)
+    {
+        if (inBounds)
+        {
+            shadow.FilterOutput.Store(pixel, float4(1.0, 1.0, 1.0, 1.0));
+        }
+
+        return;
+    }
+
+    int2 tileOrigin = int2(groupId.xy * 8u) - int2(4, 4);
+    int2 maxPixel = int2(shadow.Width - 1u, shadow.Height - 1u);
+
+    for (uint idx = tid; idx < 256u; idx += 64u)
+    {
+        int2 local = int2(idx & 15u, idx >> 4u);
+        int2 sp = clamp(tileOrigin + local, int2(0, 0), maxPixel);
+        float d = abs(shadow.FilterLinearDepth.Load(int3(sp, 0)));
+        if (d >= SkyLinearDepthThreshold)
+        {
+            sharedShadowVal[local.y][local.x] = float4(1.0, 1.0, 1.0, 1.0);
+            sharedShadowNormalDepth[local.y][local.x] = float4(0.0, 0.0, 1.0, SkyLinearDepth);
+            sharedShadowHist[local.y][local.x] = float2(0.0, 0.0);
+        }
+        else
+        {
+            uint matId = DecodeMaterialId(shadow.AlbedoAndMaterial.Load(int3(sp, 0)).a);
+            float3 n = normalize(shadow.NormalAndRoughness.Load(int3(sp, 0)).xyz);
+            sharedShadowVal[local.y][local.x] = shadow.FilterInput.Load(int3(sp, 0));
+            sharedShadowNormalDepth[local.y][local.x] = float4(n, matId == WaterMaterialId ? -d : d);
+            sharedShadowHist[local.y][local.x] = shadow.FilterHistoryLength.Load(int3(sp, 0));
+        }
+    }
+
+    GroupMemoryBarrierWithGroupSync();
+
+    static const float Kernel[2] = { 1.0, 0.5 };
+
+    for (uint i = tid; i < 100u; i += 64u)
+    {
+        int2 inter = int2(i % 10u, i / 10u);
+        int2 c = inter + int2(3, 3);
+        float4 cVal = sharedShadowVal[c.y][c.x];
+        float4 cND = sharedShadowNormalDepth[c.y][c.x];
+        float cDepth = abs(cND.w);
+
+        if (cDepth >= SkyLinearDepthThreshold)
+        {
+            sharedShadowInterm[inter.y][inter.x] = float4(1.0, 1.0, 1.0, 1.0);
+
+            continue;
+        }
+
+        float2 histLens = sharedShadowHist[c.y][c.x];
+        float geoHist = histLens.x;
+        float lightHist = histLens.y;
+        float wideGeo = 1.0 - smoothstep(8.0, 20.0, geoHist) * 0.65;
+        float wideLight = 1.0 - smoothstep(8.0, 20.0, lightHist) * 0.65;
+        bool isCenterWater = cND.w < 0.0;
+        float3 cNormal = cND.xyz;
+        int2 cSp = clamp(tileOrigin + c, int2(0, 0), maxPixel);
+        float3 cRayDir = EvaluatePixelRayDirection(float2(cSp), shadow.CameraRayTopLeft, shadow.CameraRayStepX,
+                                                   shadow.CameraRayStepY);
+        float cNdotR = dot(cNormal, cRayDir);
+
+        float baseScale = 1.4 + cDepth * 0.0096;
+        float geoDepthScale = max(baseScale * (geoHist < 6.0 ? 1.8 : 1.0), 0.85);
+        float lightDepthScale = max(baseScale * (lightHist < 6.0 ? 2.0 : 1.0), 0.85);
+
+        float sumArea = cVal.g;
+        float sumWeightArea = 1.0;
+        float sumAo = cVal.b;
+        float sumWeightAo = 1.0;
+        float2 sumLight = cVal.ra;
+        float sumWeightLight = 1.0;
+
+        for (int dy = -1; dy <= 1; dy++)
+        {
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                if (dx == 0 && dy == 0)
+                {
+                    continue;
+                }
+
+                int2 sLocal = c + int2(dx, dy) * 3;
+                int2 sSp = clamp(tileOrigin + sLocal, int2(0, 0), maxPixel);
+                float wKernel = Kernel[abs(dx)] * Kernel[abs(dy)];
+                AccumulateShadowFilterTap(
+                    sSp, sharedShadowNormalDepth[sLocal.y][sLocal.x], sharedShadowVal[sLocal.y][sLocal.x], cDepth,
+                    cNormal, cNdotR, isCenterWater, geoHist, lightHist, geoDepthScale, lightDepthScale, wKernel,
+                    wideGeo, wideLight, sumArea, sumWeightArea, sumAo, sumWeightAo, sumLight, sumWeightLight);
+            }
+        }
+
+        float2 outLight = sumLight / sumWeightLight;
+        sharedShadowInterm[inter.y][inter.x] =
+            float4(outLight.x, sumArea / sumWeightArea, sumAo / sumWeightAo, outLight.y);
+    }
+
+    GroupMemoryBarrierWithGroupSync();
+
+    if (!inBounds)
+    {
+        return;
+    }
+
     if (centerDepth >= SkyLinearDepthThreshold)
     {
         shadow.FilterOutput.Store(pixel, float4(1.0, 1.0, 1.0, 1.0));
@@ -471,42 +732,30 @@ void FilterShadowCS(uint3 dispatchThreadId: SV_DispatchThreadID)
         return;
     }
 
-    uint centerMaterialId = DecodeMaterialId(shadow.AlbedoAndMaterial.Load(int3(pixel, 0)).a);
-    bool isCenterWater = centerMaterialId == WaterMaterialId;
-    float3 centerNormal = normalize(shadow.NormalAndRoughness.Load(int3(pixel, 0)).xyz);
-    float4 centerValue = shadow.FilterInput.Load(int3(pixel, 0));
-    float2 histLens = shadow.PreviousHistoryLength.Load(int3(pixel, 0));
+    int2 interC = int2(localId.xy) + int2(1, 1);
+    int2 tileC = int2(localId.xy) + int2(4, 4);
+    float4 cVal = sharedShadowInterm[interC.y][interC.x];
+    float4 cND = sharedShadowNormalDepth[tileC.y][tileC.x];
+    float2 histLens = sharedShadowHist[tileC.y][tileC.x];
     float geoHist = histLens.x;
     float lightHist = histLens.y;
+    bool isCenterWater = cND.w < 0.0;
+    float3 cNormal = cND.xyz;
+    float3 cRayDir =
+        EvaluatePixelRayDirection(float2(pixel), shadow.CameraRayTopLeft, shadow.CameraRayStepX, shadow.CameraRayStepY);
+    float cNdotR = dot(cNormal, cRayDir);
 
-    float2 renderSize = float2(shadow.Width, shadow.Height);
-    float2 uv = (float2(pixel) + 0.5) / renderSize;
-    float3 rayDir = GetCameraRayDirection(uv, shadow.InverseJitteredViewProjection, shadow.CameraPosition);
-    float centerNdotR = dot(centerNormal, rayDir);
+    float baseScale = 1.4 + centerDepth * 0.0032;
+    float geoDepthScale = max(baseScale * (geoHist < 6.0 ? 1.8 : 1.0), 0.85);
+    float lightDepthScale = max(baseScale * (lightHist < 6.0 ? 2.0 : 1.0), 0.85);
 
-    int step = int(shadow.StepSize);
-    float step4WeightGeo = step == 4 ? (1.0 - smoothstep(4.0, 12.0, geoHist)) : 1.0;
-    float step4WeightLight = step == 4 ? (1.0 - smoothstep(4.0, 12.0, lightHist)) : 1.0;
-    if (step4WeightGeo <= 0.0 && step4WeightLight <= 0.0)
-    {
-        shadow.FilterOutput.Store(pixel, centerValue);
-
-        return;
-    }
-
-    int2 maxPixel = int2(shadow.Width - 1u, shadow.Height - 1u);
-    float basePlaneScale = 1.4 + centerDepth * 0.0032 * float(step);
-    float geoDepthScale = max(basePlaneScale * (geoHist < 6.0 ? 1.8 : 1.0), 0.85);
-    float lightDepthScale = max(basePlaneScale * (lightHist < 6.0 ? 2.0 : 1.0), 0.85);
-
-    float sumArea = centerValue.g;
+    float sumArea = cVal.g;
     float sumWeightArea = 1.0;
-    float sumAo = centerValue.b;
+    float sumAo = cVal.b;
     float sumWeightAo = 1.0;
-    float2 sumLight = centerValue.ra;
+    float2 sumLight = cVal.ra;
     float sumWeightLight = 1.0;
 
-    static const float Kernel[3] = { 1.0, 0.5, 0.25 };
     for (int dy = -1; dy <= 1; dy++)
     {
         for (int dx = -1; dx <= 1; dx++)
@@ -516,58 +765,17 @@ void FilterShadowCS(uint3 dispatchThreadId: SV_DispatchThreadID)
                 continue;
             }
 
-            int2 samplePixel = clamp(int2(pixel) + int2(dx, dy) * step, int2(0, 0), maxPixel);
-            float sampleDepth = abs(shadow.PreviousLinearDepth.Load(int3(samplePixel, 0)));
-            if (sampleDepth >= SkyLinearDepthThreshold)
-            {
-                continue;
-            }
-
-            uint sampleMaterialId = DecodeMaterialId(shadow.AlbedoAndMaterial.Load(int3(samplePixel, 0)).a);
-            if ((sampleMaterialId == WaterMaterialId) != isCenterWater)
-            {
-                continue;
-            }
-
-            float3 sampleNormal = normalize(shadow.NormalAndRoughness.Load(int3(samplePixel, 0)).xyz);
-            float2 sampleUv = (float2(samplePixel) + 0.5) / renderSize;
-            float geomDiff = ComputeTangentPlaneDepthDiff(sampleUv, sampleDepth, centerDepth, centerNormal, centerNdotR,
-                                                          shadow.InverseJitteredViewProjection, shadow.CameraPosition);
-            float nd = saturate(dot(centerNormal, sampleNormal));
-            float nd2 = nd * nd;
-            float nd4 = nd2 * nd2;
-            float nd8 = nd4 * nd4;
-            float nd16 = nd8 * nd8;
+            int2 sTile = tileC + int2(dx, dy);
+            int2 sSp = clamp(tileOrigin + sTile, int2(0, 0), maxPixel);
             float wKernel = Kernel[abs(dx)] * Kernel[abs(dy)];
-            float4 sampleValue = shadow.FilterInput.Load(int3(samplePixel, 0));
-
-            float wNormalGeo = geoHist < 6.0 ? (nd8 * nd4) : (nd16 * nd16);
-            float wGeo = wKernel * exp(-geomDiff / geoDepthScale) * wNormalGeo * step4WeightGeo;
-            if (wGeo > 1e-4)
-            {
-                sumAo += sampleValue.b * wGeo;
-                sumWeightAo += wGeo;
-            }
-
-            float wNormalLight = lightHist < 6.0 ? (nd4 * nd2) : (nd16 * nd16);
-            float wLight = wKernel * exp(-geomDiff / lightDepthScale) * wNormalLight * step4WeightLight;
-            if (wLight > 1e-4)
-            {
-                sumLight += sampleValue.ra * wLight;
-                sumWeightLight += wLight;
-            }
-
-            float wArea = isCenterWater ? wLight : wGeo;
-            if (wArea > 1e-4)
-            {
-                sumArea += sampleValue.g * wArea;
-                sumWeightArea += wArea;
-            }
+            AccumulateShadowFilterTap(sSp, sharedShadowNormalDepth[sTile.y][sTile.x],
+                                      sharedShadowInterm[interC.y + dy][interC.x + dx], centerDepth, cNormal, cNdotR,
+                                      isCenterWater, geoHist, lightHist, geoDepthScale, lightDepthScale, wKernel, 1.0,
+                                      1.0, sumArea, sumWeightArea, sumAo, sumWeightAo, sumLight, sumWeightLight);
         }
     }
 
-    float outArea = sumArea / sumWeightArea;
-    float outAo = sumAo / sumWeightAo;
     float2 outLight = sumLight / sumWeightLight;
-    shadow.FilterOutput.Store(pixel, float4(outLight.x, outArea, outAo, outLight.y));
+    shadow.FilterOutput.Store(pixel,
+                              saturate(float4(outLight.x, sumArea / sumWeightArea, sumAo / sumWeightAo, outLight.y)));
 }

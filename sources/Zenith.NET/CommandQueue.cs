@@ -3,20 +3,20 @@
 public abstract class CommandQueue(GraphicsContext context, CommandQueueType type) : GraphicsResource(context)
 {
     private readonly Lock @lock = new();
-    private readonly Queue<CommandBuffer> commandBuffers = [];
-    private readonly Queue<Submitted> submitteds = [];
+    private readonly Queue<CommandBuffer> idle = [];
+    private readonly Queue<Lease> pending = [];
+
+    private ulong nextValue;
 
     public CommandQueueType Type { get; } = type;
 
-    public abstract Timeline Timeline { get; }
-
     public CommandBuffer CommandBuffer()
     {
-        Poll();
-
         using Lock.Scope _ = @lock.EnterScope();
 
-        CommandBuffer commandBuffer = commandBuffers.Count is 0 ? CreateCommandBuffer() : commandBuffers.Dequeue();
+        Poll();
+
+        CommandBuffer commandBuffer = idle.Count is 0 ? CreateCommandBuffer() : idle.Dequeue();
 
         commandBuffer.Begin();
 
@@ -37,62 +37,92 @@ public abstract class CommandQueue(GraphicsContext context, CommandQueueType typ
         return elapsedTicks * timestampPeriod;
     }
 
-    internal TimelineValue Submit(ReadOnlySpan<TimelineValue> waits, CommandBuffer commandBuffer)
+    public void WaitIdle()
     {
-        Poll();
-
-        using Lock.Scope _ = @lock.EnterScope();
-
-        commandBuffer.End();
-
-        SubmitImpl(waits, commandBuffer);
-
-        TimelineValue timelineValue = Timeline.Signal();
-
-        submitteds.Enqueue(new(commandBuffer, timelineValue));
-
-        return timelineValue;
+        Submit([], null).Wait();
     }
 
-    internal void Poll()
+    internal bool IsCompleted(ulong value)
+    {
+        return GetCompletedValue() >= value;
+    }
+
+    internal Submission Submit(ReadOnlySpan<Submission> waits, CommandBuffer? commandBuffer)
     {
         using Lock.Scope _ = @lock.EnterScope();
 
-        while (submitteds.TryPeek(out Submitted submitted) && submitted.TimelineValue.IsCompleted)
+        Poll();
+
+        commandBuffer?.End();
+
+        ulong value = ++nextValue;
+        SubmitImpl(waits, commandBuffer, value);
+
+        if (commandBuffer is not null)
         {
-            submitteds.Dequeue();
+            pending.Enqueue(new(commandBuffer, value));
+        }
 
-            submitted.CommandBuffer.Reset();
+        return new(this, value);
+    }
 
-            commandBuffers.Enqueue(submitted.CommandBuffer);
+    internal void Wait(ulong value)
+    {
+        if (!IsCompleted(value))
+        {
+            WaitImpl(value);
+        }
+
+        Poll();
+    }
+
+    protected override void Destroy()
+    {
+        while (idle.TryDequeue(out CommandBuffer? commandBuffer))
+        {
+            commandBuffer.Dispose();
+        }
+
+        while (pending.TryDequeue(out Lease lease))
+        {
+            lease.CommandBuffer.Dispose();
         }
     }
 
     protected abstract CommandBuffer CreateCommandBuffer();
 
+    protected abstract ulong GetCompletedValue();
+
     protected abstract double GetTimestampPeriod(out uint validBits);
 
-    protected abstract void SubmitImpl(ReadOnlySpan<TimelineValue> waits, CommandBuffer commandBuffer);
+    protected abstract void SubmitImpl(ReadOnlySpan<Submission> waits, CommandBuffer? commandBuffer, ulong signalValue);
 
-    protected override void Destroy()
+    protected abstract void WaitImpl(ulong value);
+
+    private void Poll()
     {
-        Timeline.Dispose();
+        using Lock.Scope _ = @lock.EnterScope();
 
-        while (commandBuffers.TryDequeue(out CommandBuffer? commandBuffer))
+        if (pending.Count is 0)
         {
-            commandBuffer.Dispose();
+            return;
         }
 
-        while (submitteds.TryDequeue(out Submitted submitted))
+        ulong completedValue = GetCompletedValue();
+        while (pending.TryPeek(out Lease lease) && lease.Value <= completedValue)
         {
-            submitted.CommandBuffer.Dispose();
+            pending.Dequeue();
+
+            lease.CommandBuffer.Reset();
+
+            idle.Enqueue(lease.CommandBuffer);
         }
     }
 
-    private readonly struct Submitted(CommandBuffer commandBuffer, TimelineValue timelineValue)
+    private readonly struct Lease(CommandBuffer commandBuffer, ulong value)
     {
         public readonly CommandBuffer CommandBuffer = commandBuffer;
 
-        public readonly TimelineValue TimelineValue = timelineValue;
+        public readonly ulong Value = value;
     }
 }

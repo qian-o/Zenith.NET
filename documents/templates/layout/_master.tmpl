@@ -1,37 +1,34 @@
 ﻿{{!Licensed to the .NET Foundation under one or more agreements. The .NET Foundation licenses this file to you under the MIT license.}}
-{{!include(/^public/.*/)}}
+{{!include(/^public/styles/.*/)}}
+{{!include(/^public/scripts/.*/)}}
+{{!include(/^public/[a-zA-Z0-9._-]+min\.js$/)}}
 <!DOCTYPE html>
-<html lang="{{_lang}}" data-bs-theme="dark">
+<html lang="{{_lang}}">
     <head>
         <meta charset="utf-8">
-        <meta name="color-scheme" content="dark">
-        <title>{{#title}}{{title}}{{/title}}{{^title}}{{>partials/title}}{{/title}} {{#_appTitle}}| {{_appTitle}} {{/_appTitle}}</title>
+        <meta name="color-scheme" content="light dark">
+        <script>
+            (() => {
+                let stored = null;
+                try { stored = localStorage.getItem('theme'); } catch { }
+                const resolved = stored === 'light' || stored === 'dark'
+                    ? stored
+                    : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+                document.documentElement.dataset.js = 'true';
+                document.documentElement.setAttribute('data-theme', resolved);
+                document.documentElement.style.colorScheme = resolved;
+            })();
+        </script>
+        <title>{{#title}}{{title}}{{/title}}{{^title}}{{>partials/title}}{{/title}}{{#_appTitle}} | {{_appTitle}}{{/_appTitle}}</title>
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <meta name="title" content="{{#title}}{{title}}{{/title}}{{^title}}{{>partials/title}}{{/title}} {{#_appTitle}}| {{_appTitle}} {{/_appTitle}}">
         {{#description}}
             <meta name="description" content="{{description}}">
         {{/description}}
-        {{^description}}
-            {{#_description}}
-                <meta name="description" content="{{_description}}">
-            {{/_description}}
-        {{/description}}
 
         <link rel="icon" href="{{_rel}}{{{_appFaviconPath}}}">
-        <link rel="stylesheet" href="{{_rel}}public/main.css">
-        {{#_apiReference}}
-            <link rel="stylesheet" href="{{_rel}}public/api.css">
-        {{/_apiReference}}
+        <link rel="stylesheet" href="{{_rel}}public/styles/main.css">
 
         <meta name="site:root" content="{{_rel}}">
-        {{#_apiReference}}
-            <meta name="site:api-toc" content="{{_rel}}api/toc.html">
-        {{/_apiReference}}
-        {{#_noindex}}
-            <meta name="searchOption" content="noindex">
-        {{/_noindex}}
-
-        <meta name="loc:copy" content="{{r.ui.action.copy}}">
 
         <script id="resource-state" type="application/json">{{{_resourceState}}}</script>
         {{#_resourceTitle}}
@@ -40,54 +37,32 @@
         {{#_resourceDescription}}
             <meta name="resource:description" content="{{_resourceDescription}}">
         {{/_resourceDescription}}
-        <script type="module" src="{{_rel}}public/docfx.min.js"></script>
-
-        <script>
-            // Keep DocFX initialization aligned with the fixed dark page, including old saved preferences.
-            localStorage.setItem('theme', 'dark')
-        </script>
+        <script type="module" src="{{_rel}}public/scripts/main.js"></script>
     </head>
 
-    <body class="tex2jax_ignore zenith-theme" data-layout="{{_layout}}" data-yaml-mime="{{yamlmime}}" data-page-kind="{{_pageKind}}" data-section="{{_section}}">
+    <body class="zenith-geist" data-yaml-mime="{{yamlmime}}" data-section="{{_section}}" data-layout="{{_layout}}">
         {{>partials/site.header}}
 
-        <main class="container-xxl">
+        <main class="geist-frame">
             {{>partials/site.sidebar}}
 
-            <div class="content">
-                {{^_disableToc}}
-                    {{#apiHasMemberFinder}}<div class="api-mobile-tools">{{/apiHasMemberFinder}}
-                    <button class="contents-toggle" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" data-resource-label="ui.contents.open" aria-label="{{r.ui.contents.open}}">
-                        <i class="bi bi-list" aria-hidden="true"></i>
-                        <span data-resource="ui.contents.title">{{r.ui.contents.title}}</span>
+            <div class="geist-canvas">
+                <div class="mobile-context-bar" id="mobile-context-bar">
+                    <button class="mobile-nav-trigger" id="mobile-nav-open" type="button" aria-controls="site-sidebar" aria-expanded="false">
+                        <svg class="geist-icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2.5 4.5h11M2.5 8h7.5M2.5 11.5h11"/></svg>
+                        <span data-resource="ui.nav.contents">{{r.ui.nav.contents}}</span>
                     </button>
-                    {{#apiHasMemberFinder}}
-                        {{>partials/api.member-launcher}}
-                    </div>
-                    {{/apiHasMemberFinder}}
-                {{/_disableToc}}
-
+                    <div class="mobile-outline-slot" id="mobile-outline-slot"></div>
+                </div>
                 <article id="main-content" tabindex="-1" data-uid="{{uid}}">
                     {{!body}}
                 </article>
             </div>
-
-            {{^_disableAffix}}
-                <aside class="affix article-outline">
-                    <nav id="article-outline" data-resource-label="ui.outline.title" aria-label="{{r.ui.outline.title}}">
-                    </nav>
-                </aside>
-            {{/_disableAffix}}
         </main>
 
         {{! Keep translation slot templates outside the article indexed by DocFX.}}
         {{{_resourceTemplates}}}
 
-        {{>partials/site.member-finder}}
         {{>partials/site.search}}
-
-        {{#_isLanding}}
-            {{>partials/site.footer}}
-        {{/_isLanding}}
     </body>
 </html>

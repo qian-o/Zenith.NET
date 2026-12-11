@@ -3,6 +3,7 @@ using CornellBox.Handlers;
 using CornellBox.Helpers;
 using CornellBox.Models;
 using Hexa.NET.ImGui;
+using Silk.NET.GLFW;
 using Silk.NET.Input;
 using Silk.NET.Maths;
 using Silk.NET.Windowing;
@@ -15,7 +16,7 @@ using Zenith.NET.Vulkan;
 
 namespace CornellBox;
 
-internal static class App
+internal static unsafe class App
 {
     public const PixelFormat ColorFormat = PixelFormat.B8G8R8A8UNorm;
 
@@ -100,15 +101,23 @@ internal static class App
 
     public static GraphicsContext Context { get; }
 
-    public static uint LogicalWidth => (uint)window.Size.X;
-
-    public static uint LogicalHeight => (uint)window.Size.Y;
-
     public static uint PhysicalWidth => (uint)window.FramebufferSize.X;
 
     public static uint PhysicalHeight => (uint)window.FramebufferSize.Y;
 
-    public static Vector2 DpiScale => (Vector2)window.FramebufferSize / (Vector2)window.Size;
+    public static uint LogicalWidth => (uint)MathF.Round(PhysicalWidth / DpiScale.X);
+
+    public static uint LogicalHeight => (uint)MathF.Round(PhysicalHeight / DpiScale.Y);
+
+    public static Vector2 DpiScale
+    {
+        get
+        {
+            GlfwProvider.GLFW.Value.GetMonitorContentScale(GlfwProvider.GLFW.Value.GetMonitors(out _)[window.Monitor!.Index], out float scaleX, out float scaleY);
+
+            return new(scaleX, scaleY);
+        }
+    }
 
     public static void Run()
     {
@@ -122,7 +131,7 @@ internal static class App
         window.Render -= OnRender;
         window.Update -= OnUpdate;
 
-        Context.GraphicsQueue.Timeline.Signal().Wait();
+        Context.WaitIdle();
 
         renderer.Dispose();
         camera.Dispose();
@@ -132,6 +141,16 @@ internal static class App
         window.Dispose();
 
         Context.Dispose();
+    }
+
+    public static Vector2 ToLogicalPosition(Vector2 position)
+    {
+        if (window.Size.X is 0 || window.Size.Y is 0)
+        {
+            return Vector2.Zero;
+        }
+
+        return position * (Vector2)window.FramebufferSize / ((Vector2)window.Size * DpiScale);
     }
 
     private static void OnUpdate(double deltaSeconds)
@@ -168,15 +187,15 @@ internal static class App
         Context.EndImGuiFrame(commandBuffer, ColorAttachment.Clear(drawable, default));
         commandBuffer.Transition(drawable, default, TextureLayout.ColorAttachment, TextureLayout.Sampled);
 
-        commandBuffer.Submit();
+        Submission submission = commandBuffer.Submit();
 
         if (isFrameGenerationEnabled)
         {
-            swapChain.Present(args);
+            swapChain.Present(args, submission);
         }
         else
         {
-            swapChain.Present();
+            swapChain.Present(submission);
         }
     }
 
@@ -186,8 +205,6 @@ internal static class App
         {
             return;
         }
-
-        Context.GraphicsQueue.Timeline.Signal().Wait();
 
         swapChain.Resize(PhysicalWidth, PhysicalHeight);
         renderer.Resize(isFrameGenerationEnabled);
@@ -257,8 +274,6 @@ internal static class App
 
         if (hasRenderChanged)
         {
-            Context.GraphicsQueue.Timeline.Signal().Wait();
-
             renderer.Resize(isFrameGenerationEnabled);
         }
     }
@@ -275,9 +290,9 @@ internal static class App
             return Surface.Apple(CocoaHelper.CreateLayer(window.Native!.Cocoa!.Value), PhysicalWidth, PhysicalHeight);
         }
 
-        if (window.Native!.Wayland.HasValue)
+        if (window.Native!.Wayland is (nint display, nint surface))
         {
-            return Surface.Wayland(window.Native.Wayland.Value.Display, window.Native.Wayland.Value.Surface, PhysicalWidth, PhysicalHeight);
+            return Surface.Wayland(display, surface, PhysicalWidth, PhysicalHeight);
         }
 
         return Surface.Xlib(window.Native.X11!.Value.Display, (nint)window.Native.X11.Value.Window, PhysicalWidth, PhysicalHeight);

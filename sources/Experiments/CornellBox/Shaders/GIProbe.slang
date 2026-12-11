@@ -1,11 +1,13 @@
-﻿#include "Common.slang"
+﻿#include "Common/Shading.slang"
 
-static const uint RayCountPerProbe = 64u;
+static const uint RayCountPerProbe = 32u;
 static const float GoldenRatio = 1.61803398875;
 
 struct GIProbeConstants
 {
-    private uint4 Config;
+    private uint4 Config0;
+
+    private uint4 Config1;
 
     SceneEnvironment Environment;
 
@@ -23,48 +25,52 @@ struct GIProbeConstants
 
     DescriptorHandle<Texture2D<float2>> PreviousDistanceAtlas;
 
+    DescriptorHandle<Texture2D<float4>> PreviousProbeOffsets;
+
     DescriptorHandle<WTexture2D<float4>> CurrentIrradianceAtlas;
 
     DescriptorHandle<WTexture2D<float2>> CurrentDistanceAtlas;
 
+    DescriptorHandle<WTexture2D<float4>> CurrentProbeOffsets;
+
     DescriptorHandle<SamplerState> LinearSampler;
 
-    DescriptorHandle<Texture2D<float4>> PreviousProbeOffsets;
+    DescriptorHandle<Texture2D<float4>> SkyLut;
 
-    DescriptorHandle<WTexture2D<float4>> CurrentProbeOffsets;
+    DescriptorHandle<SamplerState> SkySampler;
 
     property uint FrameIndex
     {
         get {
-            return Config.x;
+            return Config0.x;
         }
     }
 
-    property float Hysteresis
+    property float IrradianceHysteresis
     {
         get {
-            return asfloat(Config.y);
+            return asfloat(Config0.y);
+        }
+    }
+
+    property float DistanceHysteresis
+    {
+        get {
+            return asfloat(Config0.z);
         }
     }
 
     property uint ProbeStride
     {
         get {
-            return Config.z;
+            return Config0.w;
         }
     }
 
     property uint ProbePhase
     {
         get {
-            return Config.w >> 1u;
-        }
-    }
-
-    property uint Reset
-    {
-        get {
-            return Config.w & 1u;
+            return Config1.x;
         }
     }
 };
@@ -136,7 +142,7 @@ float3 SphericalFibonacciDirection(uint rayIndex, uint rayCount)
 }
 
 [shader("compute")]
-[numthreads(64, 1, 1)]
+[numthreads(32, 1, 1)]
 void UpdateProbesCS(uint3 groupId: SV_GroupID, uint3 localId: SV_GroupThreadID)
 {
     uint probeIndex = groupId.x * giProbe.ProbeStride + giProbe.ProbePhase;
@@ -147,6 +153,8 @@ void UpdateProbesCS(uint3 groupId: SV_GroupID, uint3 localId: SV_GroupThreadID)
 
     uint tid = localId.x;
     uint2 tile = uint2(probeIndex % DDGIAtlasColumns, probeIndex / DDGIAtlasColumns);
+    bool hasIrradianceHistory = giProbe.IrradianceHysteresis > 0.0;
+    bool hasDistanceHistory = giProbe.DistanceHysteresis > 0.0;
     if (tid == 0u)
     {
         float3 basisTangent;
@@ -154,7 +162,7 @@ void UpdateProbesCS(uint3 groupId: SV_GroupID, uint3 localId: SV_GroupThreadID)
         float3 basisAxis;
         ComputeProbeRotationBasis(giProbe.FrameIndex, probeIndex, basisTangent, basisBitangent, basisAxis);
 
-        sharedProbeOffset = giProbe.Reset != 0u ? 0.0 : giProbe.PreviousProbeOffsets.Load(int3(tile, 0)).xyz;
+        sharedProbeOffset = hasDistanceHistory ? giProbe.PreviousProbeOffsets.Load(int3(tile, 0)).xyz : 0.0;
         sharedBackfaceCount = 0u;
         sharedBasisTangent = basisTangent;
         sharedBasisBitangent = basisBitangent;
@@ -181,7 +189,7 @@ void UpdateProbesCS(uint3 groupId: SV_GroupID, uint3 localId: SV_GroupThreadID)
     if (!TraceClosestHit(giProbe.Scene, probePos, rayDir, RayMaskOpaque, instanceIndex, primitiveIndex, barycentrics,
                          hitDistance))
     {
-        rayRadiance = EvaluateSkyAmbient(rayDir, giProbe.Environment);
+        rayRadiance = SampleSkyEnvironment(giProbe.SkyLut, giProbe.SkySampler, rayDir, 0.55);
     }
     else
     {
@@ -201,30 +209,21 @@ void UpdateProbesCS(uint3 groupId: SV_GroupID, uint3 localId: SV_GroupThreadID)
             SceneMaterial material = giProbe.Materials[hit.MaterialId];
             float3 albedo = material.Albedo;
             float roughness = max(material.Roughness, MinimumRoughness);
-            if (material.PatternType != PatternSolid)
-            {
-                float probeFw = clamp((hitDistance * 0.025) / max(material.PatternScale, 0.001), 0.02, 0.5);
-                EvaluateProceduralPattern(material, hit.ObjectPosition, hit.LocalNormal, float2(probeFw, probeFw),
-                                          albedo, roughness);
-            }
-            else
-            {
-                float probeDetailFade = saturate(1.0 - hitDistance * 0.004);
-                EvaluateSolidMaterialDetail(hit.MaterialId, hit.ObjectPosition, hit.LocalNormal, probeDetailFade,
-                                            albedo, roughness);
-            }
+            EvaluateSecondaryMaterial(material, hit.ObjectPosition, hit.LocalNormal, hitDistance * 0.03, albedo,
+                                      roughness);
 
             float3 hitNormal = dot(hit.Normal, hit.GeometricNormal) < 0.0 ? -hit.Normal : hit.Normal;
             float3 keyDir = giProbe.Environment.KeyLightDirection;
             float3 shadowOrigin = OffsetRayOrigin(hit.Position, hit.GeometricNormal, keyDir);
 
             float sunNdotL = saturate(dot(hitNormal, keyDir));
-            float sunVis = (sunNdotL > 0.0 && TraceVisibilityRay(giProbe.Scene, shadowOrigin, keyDir, RayMaxDistance))
+            float sunVis = (sunNdotL > 0.0 && any(giProbe.Environment.KeyLightIrradiance > 1e-3) &&
+                            TraceVisibilityRay(giProbe.Scene, shadowOrigin, keyDir, RayMaxDistance))
                                ? 1.0
                                : 0.0;
 
             float3 indirect = 0.0;
-            if (giProbe.Reset == 0u)
+            if (hasIrradianceHistory)
             {
                 indirect = SampleDDGIIrradiance(hit.Position, hitNormal, -rayDir, giProbe.Environment,
                                                 giProbe.PreviousIrradianceAtlas, giProbe.PreviousDistanceAtlas,
@@ -234,14 +233,16 @@ void UpdateProbesCS(uint3 groupId: SV_GroupID, uint3 localId: SV_GroupThreadID)
             float3 rawRadiance;
             if (hit.MaterialId == WaterMaterialId)
             {
-                float3 waterSub = EvaluateWaterAnalyticalSubsurface(giProbe.Environment, hit.Position, -rayDir, sunVis,
-                                                                    indirect);
-                float3 waterRefl = EvaluateSkyAmbient(reflect(rayDir, hitNormal), giProbe.Environment) * 0.02;
+                float3 waterSub =
+                    EvaluateWaterAnalyticalSubsurface(giProbe.Environment, hit.Position, -rayDir, sunVis, indirect);
+                float3 waterRefl =
+                    SampleSkyEnvironment(giProbe.SkyLut, giProbe.SkySampler, reflect(rayDir, hitNormal), 0.35) * 0.02;
                 rawRadiance = waterSub + waterRefl;
             }
             else
             {
-                float3 diffuseAlbedo = albedo * (1.0 - saturate(material.Metallic));
+                float metallic = saturate(material.Metallic);
+                float3 diffuseAlbedo = albedo * (1.0 - metallic);
                 float3 directSun =
                     sunVis > 0.0 ? diffuseAlbedo * (InvPI * sunNdotL) * giProbe.Environment.KeyLightIrradiance : 0.0;
 
@@ -259,16 +260,17 @@ void UpdateProbesCS(uint3 groupId: SV_GroupID, uint3 localId: SV_GroupThreadID)
                 float3 directNight =
                     EvaluateNightLightsSecondary(giProbe.Environment, hit.Position, hitNormal, diffuseAlbedo);
                 float3 bounceGI = diffuseAlbedo * indirect;
+                float3 metalSun =
+                    sunVis > 0.0 ? (sunNdotL * InvPI * 0.35) * giProbe.Environment.KeyLightIrradiance : 0.0;
+                float3 metalBounce = metallic > 0.05 ? albedo * (metallic * (indirect * 0.42 + metalSun)) : 0.0;
 
-                bool isAnalyticalLight = hit.MaterialId == CeilingLightMaterialId ||
-                                         hit.MaterialId == CrystalUplightMaterialId ||
-                                         hit.MaterialId == CofferLightMaterialId ||
-                                         hit.MaterialId == WarmAccentStripMaterialId;
-                float3 emission = isAnalyticalLight
-                                      ? 0.0
-                                      : EvaluateMaterialEmission(hit.MaterialId, material, giProbe.Environment,
-                                                                 hit.Position);
-                rawRadiance = directSun + directCeiling + directNight + bounceGI + emission;
+                bool isAnalyticalLight =
+                    hit.MaterialId == CeilingLightMaterialId || hit.MaterialId == CrystalUplightMaterialId ||
+                    hit.MaterialId == CofferLightMaterialId || hit.MaterialId == WarmAccentStripMaterialId;
+                float3 emission = isAnalyticalLight ? 0.0
+                                                    : EvaluateMaterialEmission(hit.MaterialId, material,
+                                                                               giProbe.Environment, hit.Position);
+                rawRadiance = directSun + directCeiling + directNight + bounceGI + metalBounce + emission;
             }
 
             rayRadiance = min(rawRadiance / (1.0 + Luminance(rawRadiance) * 0.032), float3(24.0));
@@ -309,7 +311,7 @@ void UpdateProbesCS(uint3 groupId: SV_GroupID, uint3 localId: SV_GroupThreadID)
         float3 spacing = (probeIndex < DDGICascade0Probes) ? DDGICascade0Spacing : DDGICascade1Spacing;
         float minClearance = (probeIndex < DDGICascade0Probes) ? 12.0 : 20.0;
         float3 targetOffset = sharedProbeOffset * 0.98;
-        if (sharedBackfaceCount > 2u && closestBackIdx >= 0)
+        if (sharedBackfaceCount > 1u && closestBackIdx >= 0)
         {
             targetOffset = sharedProbeOffset + sharedRayDir[closestBackIdx] * (closestBackDist + 5.0);
         }
@@ -327,15 +329,15 @@ void UpdateProbesCS(uint3 groupId: SV_GroupID, uint3 localId: SV_GroupThreadID)
             targetOffset /= relLen;
         }
 
-        float3 nextOffset = lerp(sharedProbeOffset, targetOffset, giProbe.Reset != 0u ? 0.70 : 0.12);
+        float3 nextOffset = lerp(sharedProbeOffset, targetOffset, hasDistanceHistory ? 0.12 : 0.70);
         giProbe.CurrentProbeOffsets.Store(tile, float4(nextOffset, 1.0));
     }
 
-    float currValidity = 1.0 - smoothstep(6.0, 15.0, float(sharedBackfaceCount));
+    float currValidity = 1.0 - smoothstep(3.0, 8.0, float(sharedBackfaceCount));
 
-    if (tid < 36u)
+    for (uint k = tid; k < 36u; k += RayCountPerProbe)
     {
-        int2 innerIrr = int2(tid % 6u, tid / 6u);
+        int2 innerIrr = int2(k % 6u, k / 6u);
         float2 oct = ((float2(innerIrr) + 0.5) / 6.0) * 2.0 - 1.0;
         float3 texelDir = OctDecode(oct);
 
@@ -356,22 +358,25 @@ void UpdateProbesCS(uint3 groupId: SV_GroupID, uint3 localId: SV_GroupThreadID)
 
     GroupMemoryBarrierWithGroupSync();
 
-    int2 localIrr = int2(tid & 7u, tid >> 3u);
-    int2 wrappedIrr = OctBorderToInterior(localIrr, 6);
-    float3 currIrr = sharedIrrTile[wrappedIrr.y][wrappedIrr.x];
-    uint2 irrPixel = tile * 8u + uint2(localIrr);
-    float3 blendedIrr = currIrr;
-    float blendedValidity = currValidity;
-    if (giProbe.Hysteresis > 0.0)
+    for (uint k = tid; k < 64u; k += RayCountPerProbe)
     {
-        float4 prevIrr = giProbe.PreviousIrradianceAtlas.Load(int3(irrPixel, 0));
-        blendedIrr = lerp(currIrr, prevIrr.rgb, giProbe.Hysteresis);
-        blendedValidity = lerp(currValidity, prevIrr.w, giProbe.Hysteresis);
+        int2 localIrr = int2(k & 7u, k >> 3u);
+        int2 wrappedIrr = OctBorderToInterior(localIrr, 6);
+        float3 currIrr = sharedIrrTile[wrappedIrr.y][wrappedIrr.x];
+        uint2 irrPixel = tile * 8u + uint2(localIrr);
+        float3 blendedIrr = currIrr;
+        float blendedValidity = currValidity;
+        if (hasIrradianceHistory)
+        {
+            float4 prevIrr = giProbe.PreviousIrradianceAtlas.Load(int3(irrPixel, 0));
+            blendedIrr = lerp(currIrr, prevIrr.rgb, giProbe.IrradianceHysteresis);
+            blendedValidity = lerp(currValidity, prevIrr.w, giProbe.IrradianceHysteresis);
+        }
+
+        giProbe.CurrentIrradianceAtlas.Store(irrPixel, float4(blendedIrr, blendedValidity));
     }
 
-    giProbe.CurrentIrradianceAtlas.Store(irrPixel, float4(blendedIrr, blendedValidity));
-
-    for (uint i = tid; i < 196u; i += 64u)
+    for (uint i = tid; i < 196u; i += RayCountPerProbe)
     {
         int2 innerDist = int2(i % 14u, i / 14u);
         float2 oct = ((float2(innerDist) + 0.5) / 14.0) * 2.0 - 1.0;
@@ -401,17 +406,17 @@ void UpdateProbesCS(uint3 groupId: SV_GroupID, uint3 localId: SV_GroupThreadID)
 
     GroupMemoryBarrierWithGroupSync();
 
-    for (uint j = tid; j < 256u; j += 64u)
+    for (uint j = tid; j < 256u; j += RayCountPerProbe)
     {
         int2 localDist = int2(j & 15u, j >> 4u);
         int2 wrappedDist = OctBorderToInterior(localDist, 14);
         float2 currDist = sharedDistTile[wrappedDist.y][wrappedDist.x];
         uint2 distPixel = tile * 16u + uint2(localDist);
         float2 blendedDist = currDist;
-        if (giProbe.Hysteresis > 0.0)
+        if (hasDistanceHistory)
         {
             float2 prevDist = giProbe.PreviousDistanceAtlas.Load(int3(distPixel, 0)).xy;
-            blendedDist = lerp(currDist, prevDist, giProbe.Hysteresis);
+            blendedDist = lerp(currDist, prevDist, giProbe.DistanceHysteresis);
         }
 
         giProbe.CurrentDistanceAtlas.Store(distPixel, blendedDist);

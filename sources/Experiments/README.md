@@ -1,17 +1,17 @@
 ﻿# Experiments
 
-Standalone applications for exploring rendering techniques, testing integrations, and inspecting graphics capabilities with Zenith.NET. These projects are experimental and may change as the library evolves.
-
-For guided examples, see the [samples](https://qian-o.github.io/Zenith.NET/learn/samples.html).
+Experimental desktop applications built with Zenith.NET across Windows (DirectX 12), macOS (Metal 4), and Linux (Vulkan 1.4).
 
 ## Projects
 
-| Project | Purpose |
+| Project | Description |
 | --- | --- |
-| [CornellBox](CornellBox) | Interactive Cornell box scene with ray-traced lighting and reflections. Requires a ray-tracing-capable GPU. |
-| [InkCanvas](InkCanvas) | Interactive drawing canvas. |
-| [PlatformDetection](PlatformDetection) | Console utility for inspecting graphics devices and backend capabilities. |
+| [CornellBox](CornellBox) | Interactive ray-traced Cornell Box scene (requires hardware ray tracing) |
+| [InkCanvas](InkCanvas) | Interactive 2D vector drawing canvas |
 
-## Requirements
+## Running
 
-Use the .NET SDK required by [Directory.Build.props](../Directory.Build.props) and a graphics driver that supports the selected backend. The graphical applications select DirectX 12 on Windows, Metal on macOS, and Vulkan on Linux.
+```sh
+dotnet run --project sources/Experiments/CornellBox -c Release
+dotnet run --project sources/Experiments/InkCanvas -c Release
+```

@@ -9,13 +9,14 @@ namespace CornellBox;
 
 internal class Renderer : DisposableObject
 {
-    private readonly SceneResources scene;
-    private readonly GBufferPass gBufferPass;
-    private readonly GIProbePass giProbePass;
-    private readonly ShadowPass shadowPass;
-    private readonly ReflectionPass reflectionPass;
-    private readonly LightingPass lightingPass;
-    private readonly OutputPass outputPass;
+    private readonly SceneResources scene = new();
+    private readonly SkyPass skyPass = new();
+    private readonly GBufferPass gBufferPass = new();
+    private readonly GIProbePass giProbePass = new();
+    private readonly ShadowPass shadowPass = new();
+    private readonly ReflectionPass reflectionPass = new();
+    private readonly LightingPass lightingPass = new();
+    private readonly OutputPass outputPass = new();
 
     private UpscalingPass? upscalingPass;
     private double elapsedSeconds;
@@ -28,14 +29,6 @@ internal class Renderer : DisposableObject
 
     public Renderer(bool isFrameGenerationEnabled)
     {
-        scene = new();
-        gBufferPass = new();
-        giProbePass = new();
-        shadowPass = new();
-        reflectionPass = new();
-        lightingPass = new();
-        outputPass = new();
-
         Resize(isFrameGenerationEnabled);
     }
 
@@ -83,6 +76,7 @@ internal class Renderer : DisposableObject
 
         uint renderWidth = upscalingPass?.RenderWidth ?? App.PhysicalWidth;
         uint renderHeight = upscalingPass?.RenderHeight ?? App.PhysicalHeight;
+
         FrameContext frame = FrameContext.Create(camera,
                                                  SceneEnvironment.Create(Preset, (float)elapsedSeconds, IsPaused),
                                                  previousViewProjection,
@@ -100,15 +94,12 @@ internal class Renderer : DisposableObject
 
         scene.Update(commandBuffer, elapsedSeconds, IsPaused, frame.Reset);
 
+        skyPass.Record(commandBuffer, in frame);
         gBufferPass.Record(commandBuffer, scene, in frame);
-
-        giProbePass.Record(commandBuffer, scene, in frame);
-
+        giProbePass.Record(commandBuffer, scene, skyPass, in frame);
         shadowPass.Record(commandBuffer, scene, gBufferPass, in frame);
-
-        reflectionPass.Record(commandBuffer, scene, gBufferPass, giProbePass, shadowPass, in frame);
-
-        lightingPass.Record(commandBuffer, scene, gBufferPass, giProbePass, shadowPass, reflectionPass, in frame);
+        reflectionPass.Record(commandBuffer, scene, gBufferPass, skyPass, giProbePass, shadowPass, in frame);
+        lightingPass.Record(commandBuffer, scene, gBufferPass, skyPass, giProbePass, shadowPass, reflectionPass, in frame);
 
         Texture color = lightingPass.Color;
 
@@ -184,6 +175,7 @@ internal class Renderer : DisposableObject
         shadowPass?.Dispose();
         giProbePass?.Dispose();
         gBufferPass?.Dispose();
+        skyPass?.Dispose();
         scene?.Dispose();
     }
 }

@@ -123,6 +123,14 @@ public abstract class GraphicsContext : DisposableObject
         return CreateQueryHeapImpl(desc);
     }
 
+    public void WaitIdle()
+    {
+        GraphicsQueue.WaitIdle();
+        ComputeQueue.WaitIdle();
+        TransferQueue.WaitIdle();
+        PresentQueue.WaitIdle();
+    }
+
     public abstract nint GetNativeObject(NativeObjectType type);
 
     internal void OnValidationMessage(ValidationMessageEventArgs args)

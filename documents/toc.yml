@@ -1,21 +1,34 @@
-﻿- name: '@learning.title'
-  href: learn/index.md
+﻿- name: '@guides.gettingStarted.title'
   items:
-    - name: '@tutorial.title'
-      href: learn/first-triangle.md
-    - name: '@samples.title'
-      href: learn/samples.md
-    - name: '@ui.navigation.concepts'
-      items:
-        - name: '@concepts.execution.title'
-          href: learn/concepts/execution-model.md
-        - name: '@concepts.resources.title'
-          href: learn/concepts/resource-management.md
-        - name: '@concepts.shaders.title'
-          href: learn/concepts/shader-data-and-binding.md
-        - name: '@concepts.synchronization.title'
-          href: learn/concepts/synchronization.md
-        - name: '@concepts.platforms.title'
-          href: learn/concepts/platform-integration.md
-- name: '@ui.navigation.api'
-  href: api/index.md
+    - name: '@guides.gettingStarted.overview.title'
+      href: guides/getting-started/overview.md
+    - name: '@guides.gettingStarted.quickstart.title'
+      href: guides/getting-started/quickstart.md
+- name: '@guides.core.title'
+  items:
+    - name: '@guides.core.context.title'
+      href: guides/core/context-and-queues.md
+    - name: '@guides.core.resources.title'
+      href: guides/core/resources-and-memory.md
+    - name: '@guides.core.shaders.title'
+      href: guides/core/shaders-and-bindless.md
+    - name: '@guides.core.pipelines.title'
+      href: guides/core/pipelines-and-workloads.md
+    - name: '@guides.core.synchronization.title'
+      href: guides/core/synchronization.md
+- name: '@guides.extensions.title'
+  items:
+    - name: '@guides.extensions.imageSharp.title'
+      href: guides/extensions/imagesharp.md
+    - name: '@guides.extensions.imGui.title'
+      href: guides/extensions/imgui.md
+    - name: '@guides.extensions.skia.title'
+      href: guides/extensions/skia.md
+    - name: '@guides.extensions.upscaling.title'
+      href: guides/extensions/upscaling.md
+- name: '@guides.views.title'
+  items:
+    - name: '@guides.views.architecture.title'
+      href: guides/views/architecture.md
+    - name: '@guides.views.frameworks.title'
+      href: guides/views/frameworks.md

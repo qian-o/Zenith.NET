@@ -8,7 +8,7 @@ public abstract class CommandBuffer(GraphicsContext context, CommandQueue queue)
 
     public CommandQueue Queue => queue;
 
-    public TimelineValue Submit(params ReadOnlySpan<TimelineValue> waits)
+    public Submission Submit(params ReadOnlySpan<Submission> waits)
     {
         return queue.Submit(waits, this);
     }

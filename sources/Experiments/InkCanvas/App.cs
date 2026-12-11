@@ -1,6 +1,8 @@
 ﻿using System.Numerics;
-using InkCanvas.Drawing;
+using InkCanvas.Handlers;
 using InkCanvas.Helpers;
+using InkCanvas.Models;
+using Silk.NET.GLFW;
 using Silk.NET.Input;
 using Silk.NET.Maths;
 using Silk.NET.Windowing;
@@ -12,12 +14,19 @@ using Zenith.NET.Vulkan;
 
 namespace InkCanvas;
 
-internal static class App
+internal static unsafe class App
 {
+    public const PixelFormat ColorFormat = PixelFormat.B8G8R8A8UNorm;
+
     private static readonly IWindow window;
     private static readonly IInputContext input;
-    private static readonly Canvas canvas;
-    private static readonly CanvasPresenter presenter;
+    private static readonly SwapChain swapChain;
+    private static readonly CanvasWorkspace workspace;
+    private static readonly Renderer renderer;
+    private static readonly OverlayHandler overlay;
+    private static readonly InputHandler inputHandler;
+
+    private static double smoothedFps;
 
     static App()
     {
@@ -56,7 +65,7 @@ internal static class App
 
         window = Window.Create(WindowOptions.Default with
         {
-            Size = new(1280, 800),
+            Size = new(1280, 720),
             API = GraphicsAPI.None,
             Title = "Ink Canvas - Zenith.NET"
         });
@@ -65,62 +74,89 @@ internal static class App
 
         input = window.CreateInput();
 
-        Surface surface;
-        if (OperatingSystem.IsWindows())
+        swapChain = Context.CreateSwapChain(new()
         {
-            surface = Surface.Win32(window.Native!.Win32!.Value.Hwnd, PhysicalWidth, PhysicalHeight);
-        }
-        else if (OperatingSystem.IsMacOS())
-        {
-            surface = Surface.Apple(CocoaHelper.CreateLayer(window.Native!.Cocoa!.Value), PhysicalWidth, PhysicalHeight);
-        }
-        else
-        {
-            surface = Surface.Xlib(window.Native!.X11!.Value.Display, (nint)window.Native.X11.Value.Window, PhysicalWidth, PhysicalHeight);
-        }
+            Surface = CreateSurface(),
+            Format = ColorFormat,
+            IsVerticalSyncEnabled = true
+        });
 
-        canvas = new();
-        presenter = new(surface);
+        workspace = new(LogicalWidth, LogicalHeight);
+        renderer = new(workspace);
+        overlay = new(renderer.TelemetryStatsWidth);
+        inputHandler = new(input, workspace, overlay);
     }
 
     public static GraphicsContext Context { get; }
-
-    public static uint LogicalWidth => (uint)window.Size.X;
-
-    public static uint LogicalHeight => (uint)window.Size.Y;
 
     public static uint PhysicalWidth => (uint)window.FramebufferSize.X;
 
     public static uint PhysicalHeight => (uint)window.FramebufferSize.Y;
 
-    public static Vector2 DpiScale => (Vector2)window.FramebufferSize / (Vector2)window.Size;
+    public static uint LogicalWidth => (uint)MathF.Round(PhysicalWidth / DpiScale.X);
+
+    public static uint LogicalHeight => (uint)MathF.Round(PhysicalHeight / DpiScale.Y);
+
+    public static Vector2 DpiScale
+    {
+        get
+        {
+            GlfwProvider.GLFW.Value.GetMonitorContentScale(GlfwProvider.GLFW.Value.GetMonitors(out _)[window.Monitor!.Index], out float scaleX, out float scaleY);
+
+            return new(scaleX, scaleY);
+        }
+    }
 
     public static void Run()
     {
+        window.Update += OnUpdate;
         window.Render += OnRender;
-        window.Resize += OnResize;
         window.FramebufferResize += OnFramebufferResize;
-
-        input.Mice[0].MouseDown += OnMouseDown;
-        input.Mice[0].MouseUp += OnMouseUp;
-        input.Mice[0].MouseMove += OnMouseMove;
 
         window.Run();
 
-        input.Mice[0].MouseMove -= OnMouseMove;
-        input.Mice[0].MouseUp -= OnMouseUp;
-        input.Mice[0].MouseDown -= OnMouseDown;
-
         window.FramebufferResize -= OnFramebufferResize;
-        window.Resize -= OnResize;
         window.Render -= OnRender;
+        window.Update -= OnUpdate;
 
-        presenter.Dispose();
-        canvas.Dispose();
+        Context.WaitIdle();
+
+        inputHandler.Dispose();
+        renderer.Dispose();
+        workspace.Dispose();
+        swapChain.Dispose();
         input.Dispose();
         window.Dispose();
 
         Context.Dispose();
+    }
+
+    public static Vector2 ToLogicalPosition(Vector2 position)
+    {
+        if (window.Size.X is 0 || window.Size.Y is 0)
+        {
+            return Vector2.Zero;
+        }
+
+        return position * (Vector2)window.FramebufferSize / ((Vector2)window.Size * DpiScale);
+    }
+
+    private static void OnUpdate(double deltaSeconds)
+    {
+        if (PhysicalWidth is 0 || PhysicalHeight is 0)
+        {
+            return;
+        }
+
+        if (deltaSeconds > 0.0001)
+        {
+            double instantFps = 1.0 / deltaSeconds;
+            smoothedFps = smoothedFps is 0.0 ? instantFps : (smoothedFps * 0.9) + (instantFps * 0.1);
+        }
+
+        workspace.Viewport.SetViewportSize(LogicalWidth, LogicalHeight);
+        workspace.Update(deltaSeconds);
+        overlay.Update(workspace, LogicalWidth, LogicalHeight, deltaSeconds);
     }
 
     private static void OnRender(double deltaSeconds)
@@ -130,17 +166,7 @@ internal static class App
             return;
         }
 
-        presenter.Present(canvas);
-    }
-
-    private static void OnResize(Vector2D<int> size)
-    {
-        if (LogicalWidth is 0 || LogicalHeight is 0)
-        {
-            return;
-        }
-
-        canvas.Resize();
+        renderer.Render(swapChain, inputHandler, overlay, smoothedFps);
     }
 
     private static void OnFramebufferResize(Vector2D<int> size)
@@ -150,27 +176,28 @@ internal static class App
             return;
         }
 
-        presenter.Resize();
+        swapChain.Resize(PhysicalWidth, PhysicalHeight);
+        workspace.Viewport.SetViewportSize(LogicalWidth, LogicalHeight);
+        renderer.Resize();
     }
 
-    private static void OnMouseDown(IMouse mouse, MouseButton button)
+    private static Surface CreateSurface()
     {
-        if (button is MouseButton.Left or MouseButton.Right)
+        if (OperatingSystem.IsWindows())
         {
-            canvas.PointerDown(new(mouse.Position.X, mouse.Position.Y), button is MouseButton.Right);
+            return Surface.Win32(window.Native!.Win32!.Value.Hwnd, PhysicalWidth, PhysicalHeight);
         }
-    }
 
-    private static void OnMouseUp(IMouse mouse, MouseButton button)
-    {
-        if (button is MouseButton.Left or MouseButton.Right)
+        if (OperatingSystem.IsMacOS())
         {
-            canvas.PointerUp(button is MouseButton.Right);
+            return Surface.Apple(CocoaHelper.CreateLayer(window.Native!.Cocoa!.Value), PhysicalWidth, PhysicalHeight);
         }
-    }
 
-    private static void OnMouseMove(IMouse mouse, Vector2 position)
-    {
-        canvas.PointerMove(new(position.X, position.Y));
+        if (window.Native!.Wayland is (nint display, nint surface))
+        {
+            return Surface.Wayland(display, surface, PhysicalWidth, PhysicalHeight);
+        }
+
+        return Surface.Xlib(window.Native.X11!.Value.Display, (nint)window.Native.X11.Value.Window, PhysicalWidth, PhysicalHeight);
     }
 }

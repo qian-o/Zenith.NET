@@ -9,7 +9,7 @@ namespace CornellBox.Passes;
 
 internal unsafe partial class GBufferPass : DisposableObject
 {
-    private const int MaxBatchCount = 64;
+    private const uint MaxBatchCount = 64;
 
     private readonly Buffer constantBuffer;
     private readonly GraphicsPipeline skyMotionPipeline;
@@ -34,7 +34,7 @@ internal unsafe partial class GBufferPass : DisposableObject
     {
         constantBuffer = App.Context.CreateBuffer(new()
         {
-            SizeInBytes = (uint)(sizeof(GBufferConstants) * MaxBatchCount),
+            SizeInBytes = (uint)sizeof(GBufferConstants) * MaxBatchCount,
             Usages = BufferUsages.Constant,
             Residency = MemoryResidency.CpuWriteOnly
         });
@@ -45,7 +45,7 @@ internal unsafe partial class GBufferPass : DisposableObject
 
         AttachmentFormats attachmentFormats = new()
         {
-            ColorFormats = [PixelFormat.R16G16B16A16Float, PixelFormat.R16G16B16A16Float, PixelFormat.R32Float, PixelFormat.R16G16Float],
+            ColorFormats = [PixelFormat.R8G8B8A8UNorm, PixelFormat.R16G16B16A16Float, PixelFormat.R32Float, PixelFormat.R16G16Float],
             DepthStencilFormat = PixelFormat.D32Float,
             SampleCount = SampleCount.Count1
         };
@@ -145,7 +145,7 @@ internal unsafe partial class GBufferPass : DisposableObject
         constantBuffer.Upload(0, new()
         {
             Pointer = (nint)slots,
-            SizeInBytes = (uint)(batches.Length * strideInBytes)
+            SizeInBytes = (uint)batches.Length * strideInBytes
         });
 
         commandBuffer.Transition(AlbedoAndMaterial, default, TextureLayout.Undefined, TextureLayout.ColorAttachment);
@@ -287,7 +287,7 @@ internal unsafe partial class GBufferPass : DisposableObject
                 continue;
             }
 
-            commandBuffer.SetConstantBuffer(constantBuffer, (uint)(i * strideInBytes));
+            commandBuffer.SetConstantBuffer(constantBuffer, (uint)i * strideInBytes);
             commandBuffer.DrawIndexed(batch.IndexCount, batch.InstanceCount, batch.FirstIndex, 0, 0);
         }
     }
@@ -300,7 +300,7 @@ internal unsafe partial class GBufferPass : DisposableObject
         outputHeight = targetOutputHeight;
         hasValidStaticDepth = false;
 
-        AlbedoAndMaterial = CreateTarget(PixelFormat.R16G16B16A16Float, targetWidth, targetHeight);
+        AlbedoAndMaterial = CreateTarget(PixelFormat.R8G8B8A8UNorm, targetWidth, targetHeight);
         NormalAndRoughness = CreateTarget(PixelFormat.R16G16B16A16Float, targetWidth, targetHeight);
         Depth = CreateTarget(PixelFormat.R32Float, targetWidth, targetHeight, TextureUsages.UpscalingInput);
         MotionVectors = CreateTarget(PixelFormat.R16G16Float, targetWidth, targetHeight, TextureUsages.UpscalingInput);

@@ -6,8 +6,8 @@ namespace CornellBox.Models;
 [StructLayout(LayoutKind.Explicit, Size = 96)]
 internal struct SceneEnvironment
 {
-    private const uint FlagIsPaused = 1 << 0;
-    private const uint FlagIsLunarDisk = 1 << 1;
+    private const uint FlagIsPaused = 1u << 0;
+    private const uint FlagIsLunarDisk = 1u << 1;
 
     [FieldOffset(0)]
     public Vector3 KeyLightDirection;
@@ -53,7 +53,7 @@ internal struct SceneEnvironment
 
     public static SceneEnvironment Create(AtmospherePreset preset, float elapsedSeconds, bool isPaused)
     {
-        uint flags = isPaused ? FlagIsPaused : 0;
+        uint flags = isPaused ? FlagIsPaused : 0u;
 
         return preset switch
         {

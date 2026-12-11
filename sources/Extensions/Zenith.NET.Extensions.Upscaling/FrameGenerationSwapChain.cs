@@ -4,6 +4,8 @@ namespace Zenith.NET.Extensions.Upscaling;
 
 public class FrameGenerationSwapChain : GraphicsResource
 {
+    private const double ResizeCooldownInSeconds = 0.1;
+
     private readonly Stopwatch cooldown = new();
     private readonly SwapChain swapChain;
     private readonly Pacer pacer;
@@ -32,28 +34,29 @@ public class FrameGenerationSwapChain : GraphicsResource
 
     public Texture Drawable => drawable ??= UpscalingBridge.CreateOutput(Context, Desc.Format, Desc.Surface.Width, Desc.Surface.Height);
 
-    public void Present()
+    public void Present(params ReadOnlySpan<Submission> waits)
     {
         Texture color = Drawable;
 
-        TimelineValue wait = Context.GraphicsQueue.Timeline.Signal();
-
         FlushPendingPresent();
 
-        Copy(color, [wait]);
+        if (waits.IsEmpty)
+        {
+            Context.WaitIdle();
+        }
+
+        Copy(color, waits);
         swapChain.Present();
 
         pacer.Next(false);
         hasPendingReset = true;
     }
 
-    public void Present(FrameGenerationSwapChainArgs args)
+    public void Present(FrameGenerationSwapChainArgs args, params ReadOnlySpan<Submission> waits)
     {
-        const double ResizeCooldown = 0.1;
-
-        if (cooldown.IsRunning && cooldown.Elapsed.TotalSeconds < ResizeCooldown)
+        if (cooldown.IsRunning && cooldown.Elapsed.TotalSeconds < ResizeCooldownInSeconds)
         {
-            Present();
+            Present(waits);
 
             return;
         }
@@ -66,6 +69,12 @@ public class FrameGenerationSwapChain : GraphicsResource
         {
             args.Reset = true;
             hasPendingReset = false;
+        }
+
+        if (waits.IsEmpty)
+        {
+            FlushPendingPresent();
+            Context.WaitIdle();
         }
 
         CommandBuffer commandBuffer = Context.GraphicsQueue.CommandBuffer();
@@ -83,25 +92,18 @@ public class FrameGenerationSwapChain : GraphicsResource
             Reset = args.Reset
         });
 
-        TimelineValue wait = commandBuffer.Submit();
+        Submission wait = commandBuffer.Submit(waits);
 
         FlushPendingPresent();
 
-        if (args.Reset)
+        Copy(args.Reset ? color : frameGeneration.Output, wait);
+        swapChain.Present();
+
+        pacer.Next(!args.Reset);
+
+        if (!args.Reset)
         {
-            Copy(color, [wait]);
-            swapChain.Present();
-
-            pacer.Next(false);
-        }
-        else
-        {
-            Copy(frameGeneration.Output, [wait]);
-            swapChain.Present();
-
-            pacer.Next(true);
-
-            Copy(color, []);
+            Copy(color);
             hasPendingPresent = true;
         }
     }
@@ -164,7 +166,7 @@ public class FrameGenerationSwapChain : GraphicsResource
         hasPendingPresent = false;
     }
 
-    private void Copy(Texture src, ReadOnlySpan<TimelineValue> waits)
+    private void Copy(Texture src, params ReadOnlySpan<Submission> waits)
     {
         Texture dst = swapChain.Drawable;
         CommandBuffer commandBuffer = swapChain.Queue.CommandBuffer();
@@ -195,8 +197,8 @@ public class FrameGenerationSwapChain : GraphicsResource
         }
 
         FlushPendingPresent();
-        DestroyFrameGeneration();
 
+        frameGeneration?.Dispose();
         frameGeneration = Context.CreateFrameGeneration(new()
         {
             Format = Desc.Format,
@@ -211,95 +213,76 @@ public class FrameGenerationSwapChain : GraphicsResource
 
     private void Reset()
     {
-        DestroyFrameGeneration();
-        DestroyDrawable();
+        if (frameGeneration is not null || drawable is not null)
+        {
+            Context.WaitIdle();
+        }
+
+        frameGeneration?.Dispose();
+        frameGeneration = null;
+
+        drawable?.Dispose();
+        drawable = null;
 
         pacer?.Reset();
         hasPendingPresent = false;
         hasPendingReset = true;
     }
 
-    private void DestroyFrameGeneration()
-    {
-        if (frameGeneration is null)
-        {
-            return;
-        }
-
-        Context.GraphicsQueue.Timeline.Signal().Wait();
-
-        frameGeneration.Dispose();
-        frameGeneration = null;
-    }
-
-    private void DestroyDrawable()
-    {
-        if (drawable is null)
-        {
-            return;
-        }
-
-        Context.GraphicsQueue.Timeline.Signal().Wait();
-
-        drawable.Dispose();
-        drawable = null;
-    }
-
     private class Pacer(bool isVerticalSyncEnabled)
     {
+        private const double MinIntervalInSeconds = 0.001;
+        private const double MaxIntervalInSeconds = 0.1;
+        private const double VSyncMarginInSeconds = 0.0005;
+        private const int SleepMarginInMilliseconds = 16;
+
         private readonly Stopwatch stopwatch = new();
 
-        private double interval;
-        private double delay;
+        private double intervalInSeconds;
+        private double delayInSeconds;
 
         public void Next(bool interpolated)
         {
-            const double MinInterval = 0.001;
-            const double MaxInterval = 0.1;
-            const double VSyncMargin = 0.0005;
-
             if (!interpolated || !stopwatch.IsRunning)
             {
                 stopwatch.Restart();
-                interval = 0.0;
-                delay = 0.0;
+                intervalInSeconds = 0.0;
+                delayInSeconds = 0.0;
 
                 return;
             }
 
-            double elapsed = stopwatch.Elapsed.TotalSeconds;
+            double elapsedSeconds = stopwatch.Elapsed.TotalSeconds;
             stopwatch.Restart();
 
-            if (elapsed > MaxInterval)
+            if (elapsedSeconds > MaxIntervalInSeconds)
             {
-                interval = 0.0;
-                delay = 0.0;
+                intervalInSeconds = 0.0;
+                delayInSeconds = 0.0;
 
                 return;
             }
 
-            elapsed = Math.Max(elapsed, MinInterval);
-            interval = interval is 0.0 ? elapsed : double.Lerp(interval, elapsed, 0.25);
-            delay = Math.Max((interval * 0.5) - (isVerticalSyncEnabled ? VSyncMargin : 0.0), 0.0);
+            elapsedSeconds = Math.Max(elapsedSeconds, MinIntervalInSeconds);
+            intervalInSeconds = intervalInSeconds is 0.0 ? elapsedSeconds : double.Lerp(intervalInSeconds, elapsedSeconds, 0.25);
+            delayInSeconds = Math.Max((intervalInSeconds * 0.5) - (isVerticalSyncEnabled ? VSyncMarginInSeconds : 0.0), 0.0);
         }
 
         public void Wait()
         {
-            const int SleepMargin = 16;
-
-            if (!stopwatch.IsRunning || delay <= 0.0)
+            if (!stopwatch.IsRunning || delayInSeconds <= 0.0)
             {
                 return;
             }
 
-            int milliseconds = (int)((delay - stopwatch.Elapsed.TotalSeconds) * 1000.0) - SleepMargin;
-            if (milliseconds > 0)
+            int sleepMilliseconds = (int)((delayInSeconds - stopwatch.Elapsed.TotalSeconds) * 1000.0) - SleepMarginInMilliseconds;
+            if (sleepMilliseconds > 0)
             {
-                Thread.Sleep(milliseconds);
+                Thread.Sleep(sleepMilliseconds);
             }
 
             SpinWait spinWait = new();
-            while (stopwatch.Elapsed.TotalSeconds < delay)
+            while (stopwatch.Elapsed.TotalSeconds < delayInSeconds)
             {
                 spinWait.SpinOnce(-1);
             }
@@ -308,8 +291,8 @@ public class FrameGenerationSwapChain : GraphicsResource
         public void Reset()
         {
             stopwatch.Reset();
-            interval = 0.0;
-            delay = 0.0;
+            intervalInSeconds = 0.0;
+            delayInSeconds = 0.0;
         }
     }
 }

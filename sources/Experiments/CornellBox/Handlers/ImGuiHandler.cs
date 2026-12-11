@@ -6,7 +6,7 @@ using Zenith.NET.Extensions.ImGui;
 
 namespace CornellBox.Handlers;
 
-internal class ImGuiHandler : DisposableObject, IImGuiPlatform
+internal unsafe class ImGuiHandler : DisposableObject, IImGuiPlatform
 {
     private readonly IMouse mouse;
     private readonly IKeyboard keyboard;
@@ -36,6 +36,27 @@ internal class ImGuiHandler : DisposableObject, IImGuiPlatform
 
     public void Initialize(ImGuiIOPtr io)
     {
+        string fontPath;
+
+        if (OperatingSystem.IsWindows())
+        {
+            fontPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Fonts), "segoeui.ttf");
+        }
+        else if (OperatingSystem.IsMacOS())
+        {
+            fontPath = "/System/Library/Fonts/SFNS.ttf";
+        }
+        else
+        {
+            fontPath = "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf";
+        }
+
+        if (File.Exists(fontPath))
+        {
+            io.Fonts.AddFontFromFileTTF(fontPath, 15.0f);
+        }
+
+        io.IniFilename = null;
     }
 
     public void SetCursor(ImGuiMouseCursor cursor)
@@ -73,7 +94,7 @@ internal class ImGuiHandler : DisposableObject, IImGuiPlatform
 
     private void OnMouseDown(IMouse mouse, MouseButton button)
     {
-        if (button >= MouseButton.Left && button <= MouseButton.Button5)
+        if (button is >= MouseButton.Left and <= MouseButton.Button5)
         {
             Input?.Invoke(this, new(ImGuiInput.MouseDown) { MouseButton = (ImGuiMouseButton)button });
         }
@@ -81,7 +102,7 @@ internal class ImGuiHandler : DisposableObject, IImGuiPlatform
 
     private void OnMouseUp(IMouse mouse, MouseButton button)
     {
-        if (button >= MouseButton.Left && button <= MouseButton.Button5)
+        if (button is >= MouseButton.Left and <= MouseButton.Button5)
         {
             Input?.Invoke(this, new(ImGuiInput.MouseUp) { MouseButton = (ImGuiMouseButton)button });
         }
@@ -89,7 +110,7 @@ internal class ImGuiHandler : DisposableObject, IImGuiPlatform
 
     private void OnMouseMove(IMouse mouse, Vector2 position)
     {
-        Input?.Invoke(this, new(ImGuiInput.MouseMove) { Position = position });
+        Input?.Invoke(this, new(ImGuiInput.MouseMove) { Position = App.ToLogicalPosition(position) });
     }
 
     private void OnMouseScroll(IMouse mouse, ScrollWheel offset)
@@ -116,17 +137,17 @@ internal class ImGuiHandler : DisposableObject, IImGuiPlatform
 
     private static ImGuiKey TranslateInputKeyToImGuiKey(Key key)
     {
-        if (key >= Key.Number0 && key <= Key.Number9)
+        if (key is >= Key.Number0 and <= Key.Number9)
         {
             return ImGuiKey.Key0 + (key - Key.Number0);
         }
 
-        if (key >= Key.A && key <= Key.Z)
+        if (key is >= Key.A and <= Key.Z)
         {
             return ImGuiKey.A + (key - Key.A);
         }
 
-        if (key >= Key.F1 && key <= Key.F24)
+        if (key is >= Key.F1 and <= Key.F24)
         {
             return ImGuiKey.F1 + (key - Key.F1);
         }

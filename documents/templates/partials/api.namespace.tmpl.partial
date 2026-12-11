@@ -3,6 +3,7 @@
     <section class="api-group" aria-labelledby="{{id}}">
         <div class="api-group-heading">
             <h2 id="{{id}}" data-resource="{{apiTitleKey}}">{{apiTitle}}</h2>
+            <span class="api-group-count">{{apiCount}}</span>
         </div>
         <div class="api-type-grid">
             {{#children}}

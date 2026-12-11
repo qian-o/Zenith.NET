@@ -1,31 +1,34 @@
 ﻿<header class="site-header">
-    <nav class="site-nav container-xxl" data-resource-label="ui.navigation.label" aria-label="{{r.ui.navigation.label}}">
-        <a class="skip-link visually-hidden-focusable" href="#main-content" data-resource="ui.navigation.skip">{{r.ui.navigation.skip}}</a>
-        <a class="navbar-brand" data-resource-label="ui.navigation.home" aria-label="{{r.ui.navigation.home}}" href="{{_rel}}index.html">
-            <img id="logo" src="{{_rel}}{{{_appLogoPath}}}" width="252" height="64" alt="">
-        </a>
-        <div id="site-menu" class="site-menu">
-            <div id="primary-navigation"></div>
-            {{#apiHasMemberFinder}}
-                <div class="api-menu-member">
-                    {{>partials/api.member-launcher}}
-                </div>
-            {{/apiHasMemberFinder}}
+    <nav class="site-nav" data-resource-label="ui.nav.label" aria-label="{{r.ui.nav.label}}">
+        <a class="skip-link visually-hidden-focusable" href="#main-content" data-resource="ui.nav.skip">{{r.ui.nav.skip}}</a>
+        <div class="site-left">
+            <a class="navbar-brand" data-resource-label="ui.nav.home" aria-label="{{r.ui.nav.home}}" href="{{_rel}}index.html">
+                <img id="logo" src="{{_rel}}{{{_appFaviconPath}}}" width="22" height="22" alt="" aria-hidden="true">
+                <span class="brand-wordmark">Zenith.NET</span>
+            </a>
+            <div class="channel-nav" id="primary-navigation">
+                <a class="channel-link" data-channel="guides" href="{{_rel}}guides/getting-started/overview.html" data-resource="ui.nav.guides">{{r.ui.nav.guides}}</a>
+                <a class="channel-link" data-channel="samples" href="{{_rel}}samples/index.html" data-resource="ui.nav.samples">{{r.ui.nav.samples}}</a>
+                <a class="channel-link" data-channel="api" href="{{_rel}}api/index.html" data-resource="ui.nav.api">{{r.ui.nav.api}}</a>
+            </div>
         </div>
         <div class="site-actions">
-            {{>partials/site.language}}
             {{#_enableSearch}}
-                <button class="search-launcher" id="search-open" type="button" data-resource-label="ui.search.title" aria-label="{{r.ui.search.title}}" aria-haspopup="dialog" aria-controls="search-dialog">
-                    <i class="bi bi-search" aria-hidden="true"></i>
+                <button class="search-launcher" id="search-open" type="button" data-resource-label="ui.search.title" aria-label="{{r.ui.search.title}}" aria-haspopup="dialog" aria-controls="search-dialog" aria-keyshortcuts="Control+K Meta+K">
+                    <svg class="geist-icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.25" cy="7.25" r="4.75"/><path d="m10.75 10.75 3 3"/></svg>
+                    <span class="search-launcher-label" data-resource="ui.search.short">{{r.ui.search.short}}</span>
+                    <kbd class="search-launcher-kbd" id="search-kbd" aria-hidden="true">⌘K</kbd>
                 </button>
             {{/_enableSearch}}
-            <a class="source-link" href="https://github.com/qian-o/Zenith.NET" aria-label="GitHub">
-                <i class="bi bi-github" aria-hidden="true"></i>
-            </a>
-            <button class="menu-toggle" id="menu-toggle" type="button" data-resource-label="ui.navigation.toggle" aria-label="{{r.ui.navigation.toggle}}" aria-controls="site-menu" aria-expanded="false">
-                <span></span>
-                <span></span>
+            <button class="theme-toggle" id="theme-toggle" type="button" data-resource-label="ui.nav.theme" aria-label="{{r.ui.nav.theme}}">
+                <svg class="geist-icon theme-icon-light" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="2.75"/><path d="M8 1.75v1.5M8 12.75v1.5M1.75 8h1.5M12.75 8h1.5M3.58 3.58l1.06 1.06M11.36 11.36l1.06 1.06M12.42 3.58l-1.06 1.06M4.64 11.36l-1.06 1.06"/></svg>
+                <svg class="geist-icon theme-icon-dark" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.25 9.75a5.5 5.5 0 1 1-7-7 4.25 4.25 0 0 0 7 7Z"/></svg>
             </button>
+            {{>partials/site.language}}
+            <a class="source-link" href="{{_gitContribute.repo}}" target="_blank" rel="noopener noreferrer" aria-label="GitHub">
+                <svg class="geist-icon" width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.25a6.75 6.75 0 0 0-2.13 13.15c.34.06.46-.14.46-.32v-1.15c-1.88.41-2.27-.9-2.27-.9-.31-.78-.75-.99-.75-.99-.62-.42.05-.41.05-.41.68.05 1.04.7 1.04.7.6 1.04 1.59.74 1.98.56.06-.44.24-.74.43-.91-1.5-.17-3.08-.75-3.08-3.34 0-.74.26-1.34.7-1.82-.07-.17-.3-.86.07-1.79 0 0 .57-.18 1.86.69a6.47 6.47 0 0 1 3.38 0c1.29-.87 1.86-.69 1.86-.69.37.93.14 1.62.07 1.79.44.48.7 1.08.7 1.82 0 2.6-1.58 3.17-3.09 3.34.24.21.46.62.46 1.26v1.86c0 .18.12.39.47.32A6.75 6.75 0 0 0 8 1.25Z"/></svg>
+            </a>
         </div>
     </nav>
+    <div class="reading-progress" id="reading-progress" aria-hidden="true"></div>
 </header>

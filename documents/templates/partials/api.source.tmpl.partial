@@ -1,5 +1,5 @@
 ﻿{{#sourceurl}}
-    <a class="api-source" href="{{sourceurl}}" target="_blank" rel="noopener noreferrer" data-resource-title="ui.action.source" data-resource-label="ui.action.source" title="{{r.ui.action.source}}" aria-label="{{r.ui.action.source}}">
-        <i class="bi bi-code-slash" aria-hidden="true"></i>
+    <a class="api-source" href="{{sourceurl}}" target="_blank" rel="noopener noreferrer" data-resource-label="ui.page.source" aria-label="{{r.ui.page.source}}">
+        <svg class="geist-icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.25 4.75 2 8l3.25 3.25M10.75 4.75 14 8l-3.25 3.25M9 3.25l-2 9.5"/></svg>
     </a>
 {{/sourceurl}}

@@ -1,0 +1,909 @@
+﻿/* API reference */
+.api-reference {
+    min-width: 0;
+}
+
+.api-heading {
+    margin-bottom: 24px;
+}
+
+.api-eyebrow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    margin-bottom: 10px;
+    font-size: 12.5px;
+}
+
+.api-kind-badge {
+    padding: 2px 7px;
+    border: 1px solid var(--geist-border);
+    border-radius: 4px;
+    background: var(--geist-surface);
+    color: var(--geist-text);
+    font: 600 11.5px/1.2 var(--geist-font-mono);
+    text-transform: lowercase;
+}
+
+.api-eyebrow-ns {
+    color: var(--geist-secondary);
+    font-family: var(--geist-font-mono);
+    font-size: 12.5px;
+    text-decoration: none;
+}
+
+.api-eyebrow-ns:hover {
+    color: var(--geist-accent);
+    text-decoration: underline;
+}
+
+.api-eyebrow-asm {
+    color: var(--geist-muted);
+    font-family: var(--geist-font-mono);
+    font-size: 12.5px;
+}
+
+.api-eyebrow-asm::before {
+    content: "·";
+    margin-right: 10px;
+    color: var(--geist-border-strong);
+}
+
+.api-reference .api-heading h1 {
+    margin: 0;
+    padding: 0;
+    overflow-wrap: anywhere;
+}
+
+.api-heading > .api-intro {
+    margin: 12px 0 0;
+}
+
+.api-summary {
+    color: var(--geist-secondary);
+    font-size: 14px;
+    line-height: 1.65;
+}
+
+.api-heading > .api-summary {
+    margin-top: 12px;
+    font-size: 15.5px;
+    line-height: 1.6;
+}
+
+.api-reference :is(.api-summary, .api-value-description, .api-parameters dd, .api-member-notes) > :is(p, ul, ol, dl) {
+    margin: 0 0 10px;
+}
+
+.api-reference :is(.api-summary, .api-value-description, .api-parameters dd, .api-member-notes) > :last-child {
+    margin-bottom: 0;
+}
+
+.api-reference :is(.api-summary, .api-member-notes) :is(ul, ol) {
+    padding-left: 20px;
+}
+
+.api-reference :not(pre) > code {
+    padding: 1px 5px;
+    border: 1px solid var(--geist-border-subtle);
+    border-radius: 4px;
+    background: var(--geist-surface);
+    color: var(--geist-text);
+}
+
+/* Type declaration */
+.api-declaration {
+    position: relative;
+    margin-bottom: 20px;
+    border: 1px solid var(--geist-border);
+    border-radius: var(--geist-radius-md);
+    background: var(--geist-code-bg);
+}
+
+.api-reference pre,
+.api-reference pre[data-language] {
+    --code-content-padding: 13px 16px;
+    margin: 12px 0;
+    padding: var(--code-content-padding);
+    border: 1px solid var(--geist-border);
+    border-radius: var(--geist-radius-md);
+    background: var(--geist-code-bg);
+    box-shadow: none;
+    font-size: 13px;
+    line-height: 1.62;
+}
+
+.api-reference pre[data-language]:has(> code[data-api-symbol])::before {
+    content: none;
+}
+
+.api-reference .api-declaration pre {
+    position: static;
+    margin: 0;
+    padding: 15px 84px 15px 18px;
+    border: 0;
+    background: none;
+}
+
+.api-declaration pre > code,
+.api-member > pre > code {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.api-reference .api-source,
+.api-reference :is(.api-declaration, .api-member) > pre .code-action {
+    position: absolute;
+    display: inline-grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: var(--geist-radius-sm);
+    background: none;
+    color: var(--geist-muted);
+    font-size: 13px;
+    text-decoration: none;
+    opacity: .6;
+    transition: opacity var(--geist-fast) var(--geist-ease), background-color var(--geist-fast) var(--geist-ease), border-color var(--geist-fast) var(--geist-ease), color var(--geist-fast) var(--geist-ease), transform var(--geist-fast) var(--geist-ease);
+}
+
+.api-declaration .api-source {
+    top: 11px;
+    right: 42px;
+}
+
+.api-declaration > pre .code-action {
+    top: 11px;
+    right: 10px;
+}
+
+.api-member .api-source {
+    top: 16px;
+    right: 34px;
+}
+
+.api-member > pre .code-action {
+    top: 16px;
+    right: 0;
+}
+
+.api-member-compact .api-source,
+.api-member-compact > pre .code-action {
+    top: 12px;
+}
+
+.api-reference :is(.api-declaration, .api-member):is(:hover, :focus-within) :is(.api-source, .code-action) {
+    opacity: 1;
+}
+
+.api-reference .api-source:hover,
+.api-reference :is(.api-declaration, .api-member) > pre .code-action:hover {
+    background: var(--geist-surface-hover);
+    border-color: var(--geist-border);
+    color: var(--geist-text);
+    text-decoration: none;
+}
+
+@media (hover: none) {
+    .api-reference .api-source,
+    .api-reference :is(.api-declaration, .api-member) > pre .code-action {
+        opacity: .9;
+    }
+}
+
+.api-reference a.xref {
+    color: var(--geist-accent);
+    text-decoration: none;
+}
+
+.api-reference a.xref:hover {
+    color: var(--geist-accent);
+    text-decoration: underline;
+}
+
+/* Relationships and metadata */
+.api-relationships {
+    margin: 0 0 24px;
+    border-block: 1px solid var(--geist-border);
+    font-size: 13px;
+}
+
+.api-reference summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 2px;
+    border-radius: var(--geist-radius-sm);
+    color: var(--geist-secondary);
+    font-weight: 560;
+    cursor: pointer;
+    list-style: none;
+    transition: color var(--geist-fast) var(--geist-ease);
+}
+
+.api-reference summary:focus-visible {
+    outline-offset: -2px;
+}
+
+.api-reference summary::-webkit-details-marker {
+    display: none;
+}
+
+.api-reference summary::after {
+    content: "";
+    flex-shrink: 0;
+    width: 13px;
+    height: 13px;
+    background-color: var(--geist-muted);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='M8 3.25v9.5M3.25 8h9.5'/%3E%3C/svg%3E") no-repeat center / contain;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='M8 3.25v9.5M3.25 8h9.5'/%3E%3C/svg%3E") no-repeat center / contain;
+    transition: transform var(--geist-normal) var(--geist-ease), background-color var(--geist-fast) var(--geist-ease);
+}
+
+.api-reference details[open] > summary::after {
+    transform: rotate(45deg);
+}
+
+.api-reference summary:hover {
+    color: var(--geist-text);
+}
+
+.api-reference summary:hover::after {
+    background-color: currentColor;
+}
+
+.api-relationships-body {
+    display: grid;
+    gap: 16px;
+    padding: 6px 0 16px;
+    animation: geistItemIn 160ms var(--geist-ease);
+}
+
+.api-relation-label {
+    margin: 0 0 8px;
+    color: var(--geist-muted);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.25;
+}
+
+.api-relation ul,
+.api-related ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.api-relation li {
+    max-width: 100%;
+    margin: 0;
+    padding: 3px 9px;
+    border: 1px solid var(--geist-border);
+    border-radius: var(--geist-radius-sm);
+    background: var(--geist-surface);
+    font-family: var(--geist-font-mono);
+    font-size: 12.5px;
+    overflow-wrap: anywhere;
+}
+
+.api-relation ul.api-inheritance {
+    align-items: center;
+    gap: 8px 22px;
+}
+
+.api-relation ul.api-inheritance > li + li {
+    position: relative;
+}
+
+.api-relation ul.api-inheritance > li + li::before {
+    content: "";
+    position: absolute;
+    left: -17px;
+    top: 50%;
+    width: 11px;
+    height: 11px;
+    transform: translateY(-50%);
+    background-color: var(--geist-muted);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.25 8h9.5M8.75 4l4 4-4 4'/%3E%3C/svg%3E") no-repeat center / contain;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.25 8h9.5M8.75 4l4 4-4 4'/%3E%3C/svg%3E") no-repeat center / contain;
+    pointer-events: none;
+}
+
+.api-relation ul.api-inheritance > li:last-child {
+    border-color: var(--geist-border-strong);
+    color: var(--geist-text);
+    font-weight: 600;
+}
+
+/* Member filter toolbar */
+.api-toolbar {
+    position: sticky;
+    top: var(--geist-header-height);
+    z-index: 15;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 14px;
+    margin: 0 0 28px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--geist-border);
+    background: var(--geist-header-bg);
+    backdrop-filter: saturate(180%) blur(12px);
+    -webkit-backdrop-filter: saturate(180%) blur(12px);
+}
+
+.api-filter-pills {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.api-inline-search {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 190px;
+    max-width: 250px;
+    flex: 1 1 190px;
+    height: 32px;
+    padding: 0 10px;
+    border: 1px solid var(--geist-border);
+    border-radius: var(--geist-radius-sm);
+    background: var(--geist-surface);
+    color: var(--geist-muted);
+    transition: border-color var(--geist-fast) var(--geist-ease), background-color var(--geist-fast) var(--geist-ease), box-shadow var(--geist-fast) var(--geist-ease);
+}
+
+.api-inline-search:focus-within {
+    border-color: var(--geist-border-strong);
+    background: var(--geist-bg);
+    box-shadow: 0 0 0 3px var(--geist-accent-soft);
+    color: var(--geist-text);
+}
+
+.api-inline-search > svg {
+    flex-shrink: 0;
+}
+
+.api-inline-search input {
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: none;
+    color: var(--geist-text);
+    font: 13px/1.3 var(--geist-font-sans);
+}
+
+.api-inline-search input::placeholder {
+    color: var(--geist-muted);
+}
+
+.api-inline-search input::-webkit-search-cancel-button {
+    display: none;
+}
+
+.api-inline-clear {
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: var(--geist-muted);
+    font-size: 10.5px;
+    cursor: pointer;
+}
+
+.api-inline-clear[hidden] {
+    display: none;
+}
+
+.api-inline-clear:hover {
+    background: var(--geist-surface-hover);
+    color: var(--geist-text);
+}
+
+.api-filter-empty {
+    margin: 24px 0;
+    color: var(--geist-muted);
+    font-size: 13.5px;
+}
+
+/* API groups and directories */
+.api-group {
+    min-width: 0;
+    margin: 0 0 40px;
+}
+
+.api-group[hidden] {
+    display: none;
+}
+
+.api-group-heading {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.api-group-count {
+    color: var(--geist-muted);
+    font: 500 12.5px/1 var(--geist-font-mono);
+}
+
+.api-reference .api-group-heading h2 {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font-size: 20px;
+    font-weight: 650;
+    letter-spacing: -.022em;
+}
+
+.api-start-wrap {
+    margin: 24px 0 40px;
+    border: 1px solid var(--geist-border);
+}
+
+.api-start-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-right: -1px;
+    margin-bottom: -1px;
+}
+
+.api-start-grid > a {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 20px 22px;
+    border-right: 1px solid var(--geist-border);
+    border-bottom: 1px solid var(--geist-border);
+    background: var(--geist-bg);
+    text-decoration: none;
+    transition: background-color var(--geist-fast) var(--geist-ease);
+}
+
+.api-start-grid > a:hover {
+    background: var(--geist-surface);
+    text-decoration: none;
+}
+
+.api-start-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.api-start-head > span:first-child {
+    color: var(--geist-muted);
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: .02em;
+}
+
+.api-start-grid strong {
+    display: inline-block;
+    color: var(--geist-text);
+    font: 600 15.5px/1.35 var(--geist-font-mono);
+    overflow-wrap: anywhere;
+    transition: color var(--geist-fast) var(--geist-ease);
+}
+
+.api-start-grid > a:hover strong {
+    color: var(--geist-accent);
+}
+
+.api-start-grid p {
+    margin: 0;
+    color: var(--geist-secondary);
+    font-size: 13.5px;
+    line-height: 1.54;
+}
+
+.api-reference .api-group .geist-hairline-wrap {
+    border: 1px solid var(--geist-border);
+}
+
+.api-namespace-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-right: -1px;
+    margin-bottom: -1px;
+}
+
+.api-namespace-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 18px;
+    border-right: 1px solid var(--geist-border);
+    border-bottom: 1px solid var(--geist-border);
+    background: var(--geist-bg);
+    color: var(--geist-text);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    transition: background-color var(--geist-fast) var(--geist-ease), color var(--geist-fast) var(--geist-ease);
+}
+
+.api-namespace-card:hover {
+    background: var(--geist-surface);
+    color: var(--geist-accent);
+    text-decoration: none;
+}
+
+.api-namespace-card strong {
+    font: 500 13.5px/1.45 var(--geist-font-mono);
+    color: inherit;
+}
+
+.api-ns-count {
+    flex-shrink: 0;
+    padding: 2px 7px;
+    border: 1px solid var(--geist-border);
+    border-radius: 999px;
+    background: var(--geist-surface);
+    color: var(--geist-muted);
+    font: 500 11.5px/1.2 var(--geist-font-mono);
+    transition: background-color var(--geist-fast) var(--geist-ease), border-color var(--geist-fast) var(--geist-ease);
+}
+
+.api-namespace-card:hover .api-ns-count {
+    background: var(--geist-bg);
+    border-color: var(--geist-border-strong);
+}
+
+.api-type-grid,
+.api-enum-values {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-top: 1px solid var(--geist-border);
+    border-left: 1px solid var(--geist-border);
+}
+
+.api-type-entry,
+.api-enum-value {
+    position: relative;
+    min-width: 0;
+    padding: 15px 18px;
+    border-right: 1px solid var(--geist-border);
+    border-bottom: 1px solid var(--geist-border);
+    background: var(--geist-bg);
+    transition: background-color var(--geist-fast) var(--geist-ease);
+}
+
+.api-type-entry:hover {
+    background: var(--geist-surface);
+}
+
+.api-enum-value[hidden] {
+    display: none;
+}
+
+.api-type-entry {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 6px;
+}
+
+.api-type-entry > a {
+    flex: 1;
+    min-width: 0;
+    color: var(--geist-text);
+    font: 560 13.5px/1.45 var(--geist-font-mono);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    transition: color var(--geist-fast) var(--geist-ease);
+}
+
+.api-type-entry:hover > a {
+    color: var(--geist-accent);
+}
+
+.api-type-entry > a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+}
+
+.api-type-entry > a:focus-visible {
+    outline: none;
+}
+
+.api-type-entry:focus-within {
+    outline: 2px solid var(--geist-focus);
+    outline-offset: -2px;
+}
+
+.api-type-entry > .api-summary {
+    flex-basis: 100%;
+    font-size: 13px;
+    pointer-events: none;
+}
+
+.api-type-entry > .api-summary a {
+    position: relative;
+    z-index: 1;
+    pointer-events: auto;
+}
+
+.api-reference .api-enum-value h3 {
+    margin: 0;
+    padding: 0;
+    font: 500 13.5px/1.5 var(--geist-font-mono);
+}
+
+.api-reference .api-enum-value code {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--geist-text);
+    font: inherit;
+}
+
+.api-enum-value > .api-summary {
+    margin-top: 6px;
+    font-size: 13px;
+}
+
+/* API member stream */
+.api-members {
+    display: block;
+    border-top: 1px solid var(--geist-border);
+    background: transparent;
+}
+
+.api-member {
+    position: relative;
+    min-width: 0;
+    padding: 20px 0;
+    border: 0;
+    background: transparent;
+}
+
+.api-member[hidden] {
+    display: none;
+}
+
+.api-member.is-entering,
+.api-enum-value.is-entering {
+    animation: geistItemIn 200ms var(--geist-ease) both;
+    animation-delay: calc(var(--stagger, 0) * 16ms);
+}
+
+@keyframes geistMemberFlash {
+    0% {
+        background-color: var(--geist-accent-soft);
+        box-shadow: -12px 0 0 var(--geist-accent-soft), 12px 0 0 var(--geist-accent-soft);
+    }
+
+    100% {
+        background-color: transparent;
+        box-shadow: -12px 0 0 transparent, 12px 0 0 transparent;
+    }
+}
+
+.api-member.is-targeted {
+    border-radius: 4px;
+    animation: geistMemberFlash 1.1s var(--geist-ease);
+}
+
+.api-enum-value.is-targeted {
+    animation: geistTargetFlash 1.1s var(--geist-ease);
+}
+
+.api-member:not([hidden]) ~ .api-member:not([hidden]) {
+    border-top: 1px solid var(--geist-border-subtle);
+}
+
+.api-member-compact {
+    padding: 16px 0;
+}
+
+.api-reference :is(.api-member-heading h3, .api-enum-value h3)[tabindex="-1"]:focus {
+    outline: none;
+}
+
+.api-member-heading {
+    padding-right: 76px;
+}
+
+.api-reference .api-member-heading h3 {
+    margin: 0;
+    padding: 0;
+    color: var(--geist-text);
+    font: 600 14.5px/1.45 var(--geist-font-mono);
+    letter-spacing: -.018em;
+    overflow-wrap: anywhere;
+}
+
+.api-reference .api-member > pre {
+    position: static;
+    margin: 10px 0 0;
+    padding: 11px 16px;
+    border: 1px solid var(--geist-border);
+    border-radius: var(--geist-radius-md);
+    background: var(--geist-code-bg);
+}
+
+.api-member > .api-summary {
+    margin-top: 10px;
+}
+
+.api-signature-section,
+.api-member-notes,
+.api-related {
+    margin-top: 14px;
+}
+
+.api-reference :is(.api-signature-section, .api-member-notes, .api-related) > h4 {
+    margin: 0 0 8px;
+    color: var(--geist-muted);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.api-reference .api-value {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin: 0;
+    font-size: 13px;
+}
+
+.api-value > dt {
+    color: var(--geist-muted);
+    font-weight: 400;
+}
+
+.api-value > dd {
+    min-width: 0;
+    margin: 0;
+}
+
+.api-value dd > div {
+    margin-top: 6px;
+}
+
+.api-value-description {
+    margin: 0;
+    color: var(--geist-secondary);
+    font-size: 13.5px;
+}
+
+.api-related li {
+    margin: 0;
+    font-size: 13px;
+}
+
+.api-reference .api-parameters {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.62;
+}
+
+.api-parameters > div {
+    display: grid;
+    grid-template-columns: minmax(120px, 24%) minmax(0, 1fr);
+    gap: 16px;
+    padding: 8px 0;
+    border-top: 1px solid var(--geist-border-subtle);
+}
+
+.api-parameters dt {
+    min-width: 0;
+    font-weight: 400;
+}
+
+.api-parameters dd {
+    margin: 0;
+}
+
+.api-parameters dd:empty {
+    display: none;
+}
+
+.api-parameters > div:has(dd:empty) {
+    grid-template-columns: 1fr;
+}
+
+.api-parameters :is(dt, dd) > :last-child {
+    margin-bottom: 0;
+}
+
+.api-member-notes {
+    font-size: 13.5px;
+}
+
+@media (min-width: 768px) {
+    body.zenith-geist .api-reference:has(> .api-toolbar) [id] {
+        scroll-margin-top: calc(var(--geist-header-height) + 76px);
+    }
+}
+
+@media (max-width: 859.98px) {
+    .api-toolbar {
+        top: calc(var(--geist-header-height) + 40px);
+    }
+
+    .api-filter-pills {
+        flex-wrap: nowrap;
+        max-width: 100%;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .api-filter-pills::-webkit-scrollbar {
+        display: none;
+    }
+
+    .api-filter-pills .filter-pill {
+        flex-shrink: 0;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .api-start-grid,
+    .api-namespace-grid,
+    .api-type-grid,
+    .api-enum-values {
+        grid-template-columns: 1fr;
+    }
+
+    .api-toolbar {
+        position: static;
+    }
+
+    .api-inline-search {
+        max-width: none;
+    }
+
+    .api-member {
+        padding: 16px 0;
+    }
+
+    .api-reference .api-member > pre {
+        padding: 10px 12px;
+        font-size: 12.25px;
+    }
+
+    .api-member .api-source {
+        top: 14px;
+    }
+
+    .api-member > pre .code-action {
+        top: 14px;
+    }
+
+    .api-member-heading {
+        padding-right: 0;
+    }
+
+    .api-reference .api-member-heading h3 {
+        font-size: 14px;
+        min-height: 28px;
+        padding-right: 72px;
+    }
+
+    .api-parameters > div {
+        grid-template-columns: 1fr;
+        gap: 4px;
+    }
+}

@@ -7,7 +7,6 @@ namespace CornellBox.Passes;
 
 internal unsafe partial class GIProbePass : DisposableObject
 {
-    private const int ConstantSlotCount = 4;
     private const uint ProbeCount = 2784;
     private const uint SteadyStateStride = 4;
     private const uint IrradianceAtlasWidth = 512;
@@ -22,18 +21,15 @@ internal unsafe partial class GIProbePass : DisposableObject
     private readonly ComputePipeline pipeline;
 
     private Texture previousIrradianceAtlas;
-    private Texture currentIrradianceAtlas;
     private Texture previousDistanceAtlas;
-    private Texture currentDistanceAtlas;
     private Texture previousProbeOffsets;
-    private Texture currentProbeOffsets;
     private uint remainingWarmupFrameCount;
 
     public GIProbePass()
     {
         constantBuffer = App.Context.CreateBuffer(new()
         {
-            SizeInBytes = (uint)(sizeof(GIProbeConstants) * ConstantSlotCount),
+            SizeInBytes = (uint)sizeof(GIProbeConstants),
             Usages = BufferUsages.Constant,
             Residency = MemoryResidency.CpuWriteOnly
         });
@@ -44,101 +40,141 @@ internal unsafe partial class GIProbePass : DisposableObject
         LinearSampler = App.Context.CreateSampler(SamplerDesc.LinearClamp());
 
         previousIrradianceAtlas = CreateAtlasTexture(PixelFormat.R16G16B16A16Float, IrradianceAtlasWidth, IrradianceAtlasHeight);
-        currentIrradianceAtlas = CreateAtlasTexture(PixelFormat.R16G16B16A16Float, IrradianceAtlasWidth, IrradianceAtlasHeight);
+        IrradianceAtlas = CreateAtlasTexture(PixelFormat.R16G16B16A16Float, IrradianceAtlasWidth, IrradianceAtlasHeight);
         previousDistanceAtlas = CreateAtlasTexture(PixelFormat.R16G16Float, DistanceAtlasWidth, DistanceAtlasHeight);
-        currentDistanceAtlas = CreateAtlasTexture(PixelFormat.R16G16Float, DistanceAtlasWidth, DistanceAtlasHeight);
+        DistanceAtlas = CreateAtlasTexture(PixelFormat.R16G16Float, DistanceAtlasWidth, DistanceAtlasHeight);
         previousProbeOffsets = CreateAtlasTexture(PixelFormat.R16G16B16A16Float, ProbeOffsetAtlasWidth, ProbeOffsetAtlasHeight);
-        currentProbeOffsets = CreateAtlasTexture(PixelFormat.R16G16B16A16Float, ProbeOffsetAtlasWidth, ProbeOffsetAtlasHeight);
+        ProbeOffsets = CreateAtlasTexture(PixelFormat.R16G16B16A16Float, ProbeOffsetAtlasWidth, ProbeOffsetAtlasHeight);
     }
 
-    public Texture IrradianceAtlas => previousIrradianceAtlas;
+    public Texture IrradianceAtlas { get; private set; }
 
-    public Texture DistanceAtlas => previousDistanceAtlas;
+    public Texture DistanceAtlas { get; private set; }
 
-    public Texture ProbeOffsets => previousProbeOffsets;
+    public Texture ProbeOffsets { get; private set; }
 
     public Sampler LinearSampler { get; }
 
-    public void Record(CommandBuffer commandBuffer, SceneResources scene, in FrameContext frame)
+    public void Record(CommandBuffer commandBuffer, SceneResources scene, SkyPass sky, in FrameContext frame)
     {
         commandBuffer.BeginDebugEvent("GI Probe");
 
-        uint strideInBytes = (uint)sizeof(GIProbeConstants);
-        GIProbeConstants* slots = stackalloc GIProbeConstants[ConstantSlotCount];
+        if (!frame.Reset)
+        {
+            (previousIrradianceAtlas, IrradianceAtlas) = (IrradianceAtlas, previousIrradianceAtlas);
+            (previousDistanceAtlas, DistanceAtlas) = (DistanceAtlas, previousDistanceAtlas);
+            (previousProbeOffsets, ProbeOffsets) = (ProbeOffsets, previousProbeOffsets);
+        }
 
         if (frame.ResetLighting)
         {
-            remainingWarmupFrameCount = 16;
-
-            slots[0] = CreateConstants(in frame, frame.FrameIndex, 0.0f, 1, 0, reset: true);
-            slots[1] = CreateConstants(in frame, frame.FrameIndex + 1, 0.0f, 1, 0, reset: false, isSwapped: true);
-            slots[2] = CreateConstants(in frame, frame.FrameIndex + 2, 0.5f, 1, 0, reset: false);
-            slots[3] = CreateConstants(in frame, frame.FrameIndex + 3, 0.67f, 1, 0, reset: false, isSwapped: true);
-
-            constantBuffer.Upload(0, new()
-            {
-                Pointer = (nint)slots,
-                SizeInBytes = strideInBytes * ConstantSlotCount
-            });
-
-            for (uint i = 0; i < ConstantSlotCount; i++)
-            {
-                DispatchFullSlot(commandBuffer, strideInBytes * i);
-            }
+            remainingWarmupFrameCount = 13;
         }
-        else if (remainingWarmupFrameCount > 12)
+
+        float distanceHysteresis = frame.FrameIndex switch
+        {
+            0 => 0.0f,
+            1 or 2 or 3 => 0.75f,
+            _ => SteadyStateHysteresis
+        };
+
+        float irradianceHysteresis;
+        uint probeStride = SteadyStateStride;
+        uint probePhase = frame.FrameIndex & (SteadyStateStride - 1);
+
+        if (remainingWarmupFrameCount > 0)
         {
             remainingWarmupFrameCount--;
 
-            slots[0] = CreateConstants(in frame, frame.FrameIndex, 0.80f, 1, 0, reset: false);
-
-            constantBuffer.Upload(0, new()
+            if (remainingWarmupFrameCount >= 12)
             {
-                Pointer = (nint)slots,
-                SizeInBytes = strideInBytes
-            });
-
-            DispatchFullSlot(commandBuffer, 0);
+                irradianceHysteresis = 0.0f;
+                probeStride = 1;
+                probePhase = 0;
+            }
+            else if (remainingWarmupFrameCount >= 9)
+            {
+                irradianceHysteresis = 0.75f;
+                probeStride = 1;
+                probePhase = 0;
+            }
+            else
+            {
+                irradianceHysteresis = 0.90f;
+            }
         }
         else
         {
-            float hysteresis = SteadyStateHysteresis;
+            irradianceHysteresis = SteadyStateHysteresis;
+        }
 
-            if (remainingWarmupFrameCount > 0)
-            {
-                remainingWarmupFrameCount--;
-                hysteresis = 0.90f;
-            }
+        GIProbeConstants constants = new()
+        {
+            FrameIndex = frame.FrameIndex,
+            IrradianceHysteresis = irradianceHysteresis,
+            DistanceHysteresis = distanceHysteresis,
+            ProbeStride = probeStride,
+            ProbePhase = probePhase,
+            Environment = frame.Environment,
+            Scene = scene.AccelerationStructure,
+            Vertices = scene.Vertices,
+            Indices = scene.Indices,
+            Materials = scene.Materials,
+            Instances = scene.Instances,
+            PreviousIrradianceAtlas = irradianceHysteresis > 0.0f ? previousIrradianceAtlas.SampledHandle : default,
+            PreviousDistanceAtlas = distanceHysteresis > 0.0f ? previousDistanceAtlas.SampledHandle : default,
+            PreviousProbeOffsets = distanceHysteresis > 0.0f ? previousProbeOffsets.SampledHandle : default,
+            CurrentIrradianceAtlas = IrradianceAtlas.StorageHandle,
+            CurrentDistanceAtlas = DistanceAtlas.StorageHandle,
+            CurrentProbeOffsets = ProbeOffsets.StorageHandle,
+            LinearSampler = LinearSampler.Handle,
+            SkyLut = sky.SkyLut.SampledHandle,
+            SkySampler = sky.SkySampler.Handle
+        };
 
-            uint phase = frame.FrameIndex & (SteadyStateStride - 1);
-            slots[0] = CreateConstants(in frame, frame.FrameIndex, hysteresis, SteadyStateStride, phase, reset: false);
+        constantBuffer.Upload(0, new()
+        {
+            Pointer = (nint)(&constants),
+            SizeInBytes = (uint)sizeof(GIProbeConstants)
+        });
 
-            constantBuffer.Upload(0, new()
-            {
-                Pointer = (nint)slots,
-                SizeInBytes = strideInBytes
-            });
+        if (probeStride is 1)
+        {
+            commandBuffer.Transition(IrradianceAtlas, default, TextureLayout.Undefined, TextureLayout.Storage);
+            commandBuffer.Transition(DistanceAtlas, default, TextureLayout.Undefined, TextureLayout.Storage);
+            commandBuffer.Transition(ProbeOffsets, default, TextureLayout.Undefined, TextureLayout.Storage);
 
+            commandBuffer.SetPipeline(pipeline);
+            commandBuffer.SetConstantBuffer(constantBuffer, 0);
+            commandBuffer.Dispatch(ProbeCount, 1, 1);
+
+            commandBuffer.Transition(IrradianceAtlas, default, TextureLayout.Storage, TextureLayout.Sampled);
+            commandBuffer.Transition(DistanceAtlas, default, TextureLayout.Storage, TextureLayout.Sampled);
+            commandBuffer.Transition(ProbeOffsets, default, TextureLayout.Storage, TextureLayout.Sampled);
+            commandBuffer.Barrier(BarrierStages.ComputeShading, BarrierStages.ComputeShading);
+        }
+        else
+        {
             commandBuffer.Transition(previousIrradianceAtlas, default, TextureLayout.Sampled, TextureLayout.CopySrc);
-            commandBuffer.Transition(currentIrradianceAtlas, default, TextureLayout.Undefined, TextureLayout.CopyDst);
+            commandBuffer.Transition(IrradianceAtlas, default, TextureLayout.Undefined, TextureLayout.CopyDst);
             commandBuffer.Transition(previousDistanceAtlas, default, TextureLayout.Sampled, TextureLayout.CopySrc);
-            commandBuffer.Transition(currentDistanceAtlas, default, TextureLayout.Undefined, TextureLayout.CopyDst);
+            commandBuffer.Transition(DistanceAtlas, default, TextureLayout.Undefined, TextureLayout.CopyDst);
             commandBuffer.Transition(previousProbeOffsets, default, TextureLayout.Sampled, TextureLayout.CopySrc);
-            commandBuffer.Transition(currentProbeOffsets, default, TextureLayout.Undefined, TextureLayout.CopyDst);
+            commandBuffer.Transition(ProbeOffsets, default, TextureLayout.Undefined, TextureLayout.CopyDst);
 
-            commandBuffer.CopyTexture(previousIrradianceAtlas, default, default, currentIrradianceAtlas, default, default, new()
+            commandBuffer.CopyTexture(previousIrradianceAtlas, default, default, IrradianceAtlas, default, default, new()
             {
                 Width = IrradianceAtlasWidth,
                 Height = IrradianceAtlasHeight,
                 Depth = 1
             });
-            commandBuffer.CopyTexture(previousDistanceAtlas, default, default, currentDistanceAtlas, default, default, new()
+            commandBuffer.CopyTexture(previousDistanceAtlas, default, default, DistanceAtlas, default, default, new()
             {
                 Width = DistanceAtlasWidth,
                 Height = DistanceAtlasHeight,
                 Depth = 1
             });
-            commandBuffer.CopyTexture(previousProbeOffsets, default, default, currentProbeOffsets, default, default, new()
+            commandBuffer.CopyTexture(previousProbeOffsets, default, default, ProbeOffsets, default, default, new()
             {
                 Width = ProbeOffsetAtlasWidth,
                 Height = ProbeOffsetAtlasHeight,
@@ -146,98 +182,37 @@ internal unsafe partial class GIProbePass : DisposableObject
             });
 
             commandBuffer.Transition(previousIrradianceAtlas, default, TextureLayout.CopySrc, TextureLayout.Sampled);
-            commandBuffer.Transition(currentIrradianceAtlas, default, TextureLayout.CopyDst, TextureLayout.Storage);
+            commandBuffer.Transition(IrradianceAtlas, default, TextureLayout.CopyDst, TextureLayout.Storage);
             commandBuffer.Transition(previousDistanceAtlas, default, TextureLayout.CopySrc, TextureLayout.Sampled);
-            commandBuffer.Transition(currentDistanceAtlas, default, TextureLayout.CopyDst, TextureLayout.Storage);
+            commandBuffer.Transition(DistanceAtlas, default, TextureLayout.CopyDst, TextureLayout.Storage);
             commandBuffer.Transition(previousProbeOffsets, default, TextureLayout.CopySrc, TextureLayout.Sampled);
-            commandBuffer.Transition(currentProbeOffsets, default, TextureLayout.CopyDst, TextureLayout.Storage);
+            commandBuffer.Transition(ProbeOffsets, default, TextureLayout.CopyDst, TextureLayout.Storage);
             commandBuffer.Barrier(BarrierStages.Copy, BarrierStages.ComputeShading);
 
             commandBuffer.SetPipeline(pipeline);
             commandBuffer.SetConstantBuffer(constantBuffer, 0);
             commandBuffer.Dispatch(ProbeCount / SteadyStateStride, 1, 1);
 
-            commandBuffer.Transition(currentIrradianceAtlas, default, TextureLayout.Storage, TextureLayout.Sampled);
-            commandBuffer.Transition(currentDistanceAtlas, default, TextureLayout.Storage, TextureLayout.Sampled);
-            commandBuffer.Transition(currentProbeOffsets, default, TextureLayout.Storage, TextureLayout.Sampled);
+            commandBuffer.Transition(IrradianceAtlas, default, TextureLayout.Storage, TextureLayout.Sampled);
+            commandBuffer.Transition(DistanceAtlas, default, TextureLayout.Storage, TextureLayout.Sampled);
+            commandBuffer.Transition(ProbeOffsets, default, TextureLayout.Storage, TextureLayout.Sampled);
             commandBuffer.Barrier(BarrierStages.ComputeShading, BarrierStages.ComputeShading);
-
-            (previousIrradianceAtlas, currentIrradianceAtlas) = (currentIrradianceAtlas, previousIrradianceAtlas);
-            (previousDistanceAtlas, currentDistanceAtlas) = (currentDistanceAtlas, previousDistanceAtlas);
-            (previousProbeOffsets, currentProbeOffsets) = (currentProbeOffsets, previousProbeOffsets);
         }
 
         commandBuffer.EndDebugEvent();
-
-        GIProbeConstants CreateConstants(in FrameContext context,
-                                         uint slotFrameIndex,
-                                         float hysteresis,
-                                         uint probeStride,
-                                         uint probePhase,
-                                         bool reset,
-                                         bool isSwapped = false)
-        {
-            Texture previousIrradiance = isSwapped ? currentIrradianceAtlas : previousIrradianceAtlas;
-            Texture currentIrradiance = isSwapped ? previousIrradianceAtlas : currentIrradianceAtlas;
-            Texture previousDistance = isSwapped ? currentDistanceAtlas : previousDistanceAtlas;
-            Texture currentDistance = isSwapped ? previousDistanceAtlas : currentDistanceAtlas;
-            Texture previousOffsets = isSwapped ? currentProbeOffsets : previousProbeOffsets;
-            Texture currentOffsets = isSwapped ? previousProbeOffsets : currentProbeOffsets;
-
-            return new()
-            {
-                FrameIndex = slotFrameIndex,
-                Hysteresis = hysteresis,
-                ProbeStride = probeStride,
-                PhaseAndReset = (probePhase << 1) | (reset ? 1u : 0u),
-                Environment = context.Environment,
-                Scene = scene.AccelerationStructure,
-                Vertices = scene.Vertices,
-                Indices = scene.Indices,
-                Materials = scene.Materials,
-                Instances = scene.Instances,
-                PreviousIrradianceAtlas = reset ? default : previousIrradiance.SampledHandle,
-                PreviousDistanceAtlas = reset ? default : previousDistance.SampledHandle,
-                CurrentIrradianceAtlas = currentIrradiance.StorageHandle,
-                CurrentDistanceAtlas = currentDistance.StorageHandle,
-                LinearSampler = LinearSampler.Handle,
-                PreviousProbeOffsets = reset ? default : previousOffsets.SampledHandle,
-                CurrentProbeOffsets = currentOffsets.StorageHandle
-            };
-        }
     }
 
     protected override void Destroy()
     {
-        currentProbeOffsets?.Dispose();
+        ProbeOffsets?.Dispose();
         previousProbeOffsets?.Dispose();
-        currentDistanceAtlas?.Dispose();
+        DistanceAtlas?.Dispose();
         previousDistanceAtlas?.Dispose();
-        currentIrradianceAtlas?.Dispose();
+        IrradianceAtlas?.Dispose();
         previousIrradianceAtlas?.Dispose();
         LinearSampler?.Dispose();
         pipeline?.Dispose();
         constantBuffer?.Dispose();
-    }
-
-    private void DispatchFullSlot(CommandBuffer commandBuffer, uint offsetInBytes)
-    {
-        commandBuffer.Transition(currentIrradianceAtlas, default, TextureLayout.Undefined, TextureLayout.Storage);
-        commandBuffer.Transition(currentDistanceAtlas, default, TextureLayout.Undefined, TextureLayout.Storage);
-        commandBuffer.Transition(currentProbeOffsets, default, TextureLayout.Undefined, TextureLayout.Storage);
-
-        commandBuffer.SetPipeline(pipeline);
-        commandBuffer.SetConstantBuffer(constantBuffer, offsetInBytes);
-        commandBuffer.Dispatch(ProbeCount, 1, 1);
-
-        commandBuffer.Transition(currentIrradianceAtlas, default, TextureLayout.Storage, TextureLayout.Sampled);
-        commandBuffer.Transition(currentDistanceAtlas, default, TextureLayout.Storage, TextureLayout.Sampled);
-        commandBuffer.Transition(currentProbeOffsets, default, TextureLayout.Storage, TextureLayout.Sampled);
-        commandBuffer.Barrier(BarrierStages.ComputeShading, BarrierStages.ComputeShading);
-
-        (previousIrradianceAtlas, currentIrradianceAtlas) = (currentIrradianceAtlas, previousIrradianceAtlas);
-        (previousDistanceAtlas, currentDistanceAtlas) = (currentDistanceAtlas, previousDistanceAtlas);
-        (previousProbeOffsets, currentProbeOffsets) = (currentProbeOffsets, previousProbeOffsets);
     }
 
     private static Texture CreateAtlasTexture(PixelFormat format, uint width, uint height)
@@ -256,50 +231,59 @@ file struct GIProbeConstants
     public uint FrameIndex;
 
     [FieldOffset(4)]
-    public float Hysteresis;
+    public float IrradianceHysteresis;
 
     [FieldOffset(8)]
-    public uint ProbeStride;
+    public float DistanceHysteresis;
 
     [FieldOffset(12)]
-    public uint PhaseAndReset;
+    public uint ProbeStride;
 
     [FieldOffset(16)]
+    public uint ProbePhase;
+
+    [FieldOffset(32)]
     public SceneEnvironment Environment;
 
-    [FieldOffset(112)]
+    [FieldOffset(128)]
     public ResourceHandle Scene;
 
-    [FieldOffset(120)]
+    [FieldOffset(136)]
     public ResourceHandle Vertices;
 
-    [FieldOffset(128)]
+    [FieldOffset(144)]
     public ResourceHandle Indices;
 
-    [FieldOffset(136)]
+    [FieldOffset(152)]
     public ResourceHandle Materials;
 
-    [FieldOffset(144)]
+    [FieldOffset(160)]
     public ResourceHandle Instances;
 
-    [FieldOffset(152)]
+    [FieldOffset(168)]
     public ResourceHandle PreviousIrradianceAtlas;
 
-    [FieldOffset(160)]
+    [FieldOffset(176)]
     public ResourceHandle PreviousDistanceAtlas;
 
-    [FieldOffset(168)]
-    public ResourceHandle CurrentIrradianceAtlas;
-
-    [FieldOffset(176)]
-    public ResourceHandle CurrentDistanceAtlas;
-
     [FieldOffset(184)]
-    public ResourceHandle LinearSampler;
-
-    [FieldOffset(192)]
     public ResourceHandle PreviousProbeOffsets;
 
+    [FieldOffset(192)]
+    public ResourceHandle CurrentIrradianceAtlas;
+
     [FieldOffset(200)]
+    public ResourceHandle CurrentDistanceAtlas;
+
+    [FieldOffset(208)]
     public ResourceHandle CurrentProbeOffsets;
+
+    [FieldOffset(216)]
+    public ResourceHandle LinearSampler;
+
+    [FieldOffset(224)]
+    public ResourceHandle SkyLut;
+
+    [FieldOffset(232)]
+    public ResourceHandle SkySampler;
 }
