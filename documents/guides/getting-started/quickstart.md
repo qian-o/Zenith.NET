@@ -1,20 +1,20 @@
 ﻿---
-title: '@quickstart.title'
-description: '@quickstart.description'
+title: '@guides.gettingStarted.quickstart.title'
+description: '@guides.gettingStarted.quickstart.description'
 ---
 
 <h1 id="quickstart">
-    <resource key="quickstart.title"></resource>
+    <resource key="guides.gettingStarted.quickstart.title"></resource>
 </h1>
 <p>
-    <resource key="quickstart.description"></resource>
+    <resource key="guides.gettingStarted.quickstart.description"></resource>
 </p>
 
 <h2 id="setup">
-    <resource key="quickstart.setup.title"></resource>
+    <resource key="guides.gettingStarted.quickstart.setup.title"></resource>
 </h2>
 <p>
-    <resource key="quickstart.setup.body">
+    <resource key="guides.gettingStarted.quickstart.setup.body">
         <slot name="csproj"><code>Quickstart.csproj</code></slot>
         <slot name="allowUnsafe"><code>AllowUnsafeBlocks</code></slot>
     </resource>
@@ -37,7 +37,7 @@ dotnet add package Zenith.NET.Vulkan
 ```
 
 <p>
-    <resource key="quickstart.setup.macos">
+    <resource key="guides.gettingStarted.quickstart.setup.macos">
         <slot name="cocoaHelper"><a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Helpers/CocoaHelper.cs"><code>CocoaHelper.cs</code></a></slot>
         <slot name="metalLayer"><code>CAMetalLayer</code></slot>
         <slot name="surfaceApple"><a class="xref" href="xref:Zenith.NET.Surface.Apple(System.IntPtr,System.UInt32,System.UInt32)"><code>Surface.Apple</code></a></slot>
@@ -45,10 +45,10 @@ dotnet add package Zenith.NET.Vulkan
 </p>
 
 <h2 id="minimal-application">
-    <resource key="quickstart.code.title"></resource>
+    <resource key="guides.gettingStarted.quickstart.application.title"></resource>
 </h2>
 <p>
-    <resource key="quickstart.code.body">
+    <resource key="guides.gettingStarted.quickstart.application.body">
         <slot name="program"><code>Program.cs</code></slot>
         <slot name="compileFromSource"><a class="xref" href="xref:Zenith.NET.ZenithCompiler.CompileFromSource(Zenith.NET.GraphicsApi,System.String,System.String,System.Collections.Generic.Dictionary{System.String,System.String},System.String[])"><code>ZenithCompiler.CompileFromSource</code></a></slot>
     </resource>
@@ -271,11 +271,11 @@ file readonly struct Vertex(Vector3 position, Vector4 color)
 ```
 
 <h2 id="how-it-works">
-    <resource key="quickstart.walkthrough.title"></resource>
+    <resource key="guides.gettingStarted.quickstart.walkthrough.title"></resource>
 </h2>
 <ul>
     <li>
-        <resource key="quickstart.walkthrough.context">
+        <resource key="guides.gettingStarted.quickstart.walkthrough.context">
             <slot name="graphicsContext"><a class="xref" href="xref:Zenith.NET.GraphicsContext"><code>GraphicsContext</code></a></slot>
             <slot name="validationMessage"><a class="xref" href="xref:Zenith.NET.GraphicsContext.ValidationMessage"><code>ValidationMessage</code></a></slot>
             <slot name="surface"><a class="xref" href="xref:Zenith.NET.Surface"><code>Surface</code></a></slot>
@@ -283,14 +283,14 @@ file readonly struct Vertex(Vector3 position, Vector4 color)
         </resource>
     </li>
     <li>
-        <resource key="quickstart.walkthrough.pipeline">
+        <resource key="guides.gettingStarted.quickstart.walkthrough.pipeline">
             <slot name="compileFromSource"><a class="xref" href="xref:Zenith.NET.ZenithCompiler.CompileFromSource(Zenith.NET.GraphicsApi,System.String,System.String,System.Collections.Generic.Dictionary{System.String,System.String},System.String[])"><code>ZenithCompiler.CompileFromSource</code></a></slot>
             <slot name="graphicsPipeline"><a class="xref" href="xref:Zenith.NET.GraphicsPipeline"><code>GraphicsPipeline</code></a></slot>
             <slot name="shader"><a class="xref" href="xref:Zenith.NET.Shader"><code>Shader</code></a></slot>
         </resource>
     </li>
     <li>
-        <resource key="quickstart.walkthrough.frame">
+        <resource key="guides.gettingStarted.quickstart.walkthrough.frame">
             <slot name="commandBuffer"><a class="xref" href="xref:Zenith.NET.CommandBuffer"><code>CommandBuffer</code></a></slot>
             <slot name="drawable"><a class="xref" href="xref:Zenith.NET.SwapChain.Drawable"><code>SwapChain.Drawable</code></a></slot>
             <slot name="colorAttachment"><a class="xref" href="xref:Zenith.NET.TextureLayout.ColorAttachment"><code>TextureLayout.ColorAttachment</code></a></slot>
@@ -298,7 +298,7 @@ file readonly struct Vertex(Vector3 position, Vector4 color)
         </resource>
     </li>
     <li>
-        <resource key="quickstart.walkthrough.cleanup">
+        <resource key="guides.gettingStarted.quickstart.walkthrough.cleanup">
             <slot name="waitIdle"><a class="xref" href="xref:Zenith.NET.GraphicsContext.WaitIdle"><code>GraphicsContext.WaitIdle</code></a></slot>
             <slot name="resize"><a class="xref" href="xref:Zenith.NET.SwapChain.Resize(System.UInt32,System.UInt32)"><code>SwapChain.Resize</code></a></slot>
         </resource>
@@ -306,22 +306,22 @@ file readonly struct Vertex(Vector3 position, Vector4 color)
 </ul>
 
 <h2 id="next-steps">
-    <resource key="quickstart.next.title"></resource>
+    <resource key="guides.gettingStarted.quickstart.nextSteps.title"></resource>
 </h2>
 <ul>
     <li>
-        <resource key="quickstart.next.core">
-            <slot name="link"><a href="~/guides/core/context-and-queues.md"><resource key="coreContext.title"></resource></a></slot>
+        <resource key="guides.gettingStarted.quickstart.nextSteps.core">
+            <slot name="link"><a href="~/guides/core/context-and-queues.md"><resource key="guides.core.context.title"></resource></a></slot>
         </resource>
     </li>
     <li>
-        <resource key="quickstart.next.views">
-            <slot name="link"><a href="~/guides/views/architecture.md"><resource key="views.title"></resource></a></slot>
+        <resource key="guides.gettingStarted.quickstart.nextSteps.views">
+            <slot name="link"><a href="~/guides/views/architecture.md"><resource key="guides.views.title"></resource></a></slot>
             <slot name="zenithView"><a class="xref" href="xref:Zenith.NET.Views.IZenithView"><code>IZenithView</code></a></slot>
         </resource>
     </li>
     <li>
-        <resource key="quickstart.next.samples">
+        <resource key="guides.gettingStarted.quickstart.nextSteps.samples">
             <slot name="link"><a href="~/samples/index.md"><resource key="samples.title"></resource></a></slot>
         </resource>
     </li>

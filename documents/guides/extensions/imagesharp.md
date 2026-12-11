@@ -1,20 +1,20 @@
 ﻿---
-title: '@extImageSharp.title'
-description: '@extImageSharp.description'
+title: '@guides.extensions.imageSharp.title'
+description: '@guides.extensions.imageSharp.description'
 ---
 
 <h1 id="imagesharp">
-    <resource key="extImageSharp.title"></resource>
+    <resource key="guides.extensions.imageSharp.title"></resource>
 </h1>
 <p>
-    <resource key="extImageSharp.description"></resource>
+    <resource key="guides.extensions.imageSharp.description"></resource>
 </p>
 
 <h2 id="loading-textures">
-    <resource key="extImageSharp.usage.title"></resource>
+    <resource key="guides.extensions.imageSharp.loading.title"></resource>
 </h2>
 <p>
-    <resource key="extImageSharp.usage.body">
+    <resource key="guides.extensions.imageSharp.loading.body">
         <slot name="package"><a href="~/api/Zenith.NET.Extensions.ImageSharp.yml"><code>Zenith.NET.Extensions.ImageSharp</code></a></slot>
         <slot name="graphicsContext"><a class="xref" href="xref:Zenith.NET.GraphicsContext"><code>GraphicsContext</code></a></slot>
         <slot name="loadFile"><code>LoadTextureFromFile</code></slot>
@@ -33,14 +33,14 @@ Texture normalMap = context.LoadTextureFromStream(stream, srgb: false, mipmaps: 
 ```
 
 <h2 id="behavior-and-layout">
-    <resource key="extImageSharp.details.title"></resource>
+    <resource key="guides.extensions.imageSharp.parameters.title"></resource>
 </h2>
 <table>
     <thead>
         <tr>
-            <th><resource key="extImageSharp.details.table.item"></resource></th>
-            <th><resource key="extImageSharp.details.table.defaultValue"></resource></th>
-            <th><resource key="extImageSharp.details.table.behavior"></resource></th>
+            <th><resource key="guides.extensions.imageSharp.parameters.table.item"></resource></th>
+            <th><resource key="guides.extensions.imageSharp.parameters.table.defaultValue"></resource></th>
+            <th><resource key="guides.extensions.imageSharp.parameters.table.behavior"></resource></th>
         </tr>
     </thead>
     <tbody>
@@ -48,7 +48,7 @@ Texture normalMap = context.LoadTextureFromStream(stream, srgb: false, mipmaps: 
             <td><code>srgb</code></td>
             <td><code>true</code></td>
             <td>
-                <resource key="extImageSharp.details.table.srgbBehavior">
+                <resource key="guides.extensions.imageSharp.parameters.table.srgbBehavior">
                     <slot name="trueVal"><code>true</code></slot>
                     <slot name="falseVal"><code>false</code></slot>
                     <slot name="srgb"><a class="xref" href="xref:Zenith.NET.PixelFormat.R8G8B8A8SRgb"><code>R8G8B8A8SRgb</code></a></slot>
@@ -60,17 +60,17 @@ Texture normalMap = context.LoadTextureFromStream(stream, srgb: false, mipmaps: 
             <td><code>mipmaps</code></td>
             <td><code>true</code></td>
             <td>
-                <resource key="extImageSharp.details.table.mipmapsBehavior">
+                <resource key="guides.extensions.imageSharp.parameters.table.mipmapsBehavior">
                     <slot name="trueVal"><code>true</code></slot>
                     <slot name="falseVal"><code>false</code></slot>
                 </resource>
             </td>
         </tr>
         <tr>
-            <td><resource key="extImageSharp.details.table.outputItem"></resource></td>
+            <td><resource key="guides.extensions.imageSharp.parameters.table.outputItem"></resource></td>
             <td><a class="xref" href="xref:Zenith.NET.TextureLayout.Sampled"><code>TextureLayout.Sampled</code></a></td>
             <td>
-                <resource key="extImageSharp.details.table.outputBehavior">
+                <resource key="guides.extensions.imageSharp.parameters.table.outputBehavior">
                     <slot name="sampledHandle"><a class="xref" href="xref:Zenith.NET.Texture.SampledHandle"><code>SampledHandle</code></a></slot>
                 </resource>
             </td>

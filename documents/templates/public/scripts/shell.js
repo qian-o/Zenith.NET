@@ -694,7 +694,7 @@ function buildOutlinePopover(article) {
     trigger.setAttribute('aria-expanded', 'false');
     trigger.setAttribute('aria-haspopup', 'menu');
     const triggerLabel = document.createElement('span');
-    triggerLabel.textContent = t('ui.outline.title');
+    triggerLabel.textContent = t('ui.page.outline');
     trigger.append(triggerLabel, svgIcon('chevron-down'));
 
     const menu = document.createElement('div');
@@ -868,7 +868,7 @@ function hydrateNavigation(items, initialApi) {
             const apiNamespaces = initialApi;
             const apiLoadFailed = !initialApi;
             const apiReferenceHref = pageUrl('api/index.html');
-            const apiReferenceTitle = t('reference.title');
+            const apiReferenceTitle = t('api.title');
 
             const persistExpanded = () => writeCachedJson(expandedKey, [...expandedNamespaces]);
 
@@ -1315,11 +1315,11 @@ function hydrateNavigation(items, initialApi) {
 
         const breadcrumb = document.createElement('nav');
         breadcrumb.className = 'guide-breadcrumb';
-        breadcrumb.setAttribute('aria-label', t('ui.navigation.label'));
+        breadcrumb.setAttribute('aria-label', t('ui.nav.label'));
 
         const guidesLink = document.createElement('a');
         guidesLink.href = pageUrl('guides/getting-started/overview.html');
-        guidesLink.textContent = t('ui.navigation.guides');
+        guidesLink.textContent = t('ui.nav.guides');
         breadcrumb.append(guidesLink);
 
         if (currentGroup) {
@@ -1358,11 +1358,11 @@ function hydrateNavigation(items, initialApi) {
 
     const related = document.createElement('section');
     related.className = 'related-guides';
-    related.setAttribute('aria-label', t('ui.related.guides'));
+    related.setAttribute('aria-label', t('ui.page.relatedGuides'));
 
     const relatedLabel = document.createElement('div');
     relatedLabel.className = 'related-guides-label';
-    relatedLabel.textContent = t('ui.related.guides');
+    relatedLabel.textContent = t('ui.page.relatedGuides');
     related.append(relatedLabel);
 
     const wrap = document.createElement('div');

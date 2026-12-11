@@ -1,24 +1,24 @@
 ﻿---
-title: '@viewsFrameworks.title'
-description: '@viewsFrameworks.description'
+title: '@guides.views.frameworks.title'
+description: '@guides.views.frameworks.description'
 ---
 
 <h1 id="framework-integration">
-    <resource key="viewsFrameworks.title"></resource>
+    <resource key="guides.views.frameworks.title"></resource>
 </h1>
 <p>
-    <resource key="viewsFrameworks.description"></resource>
+    <resource key="guides.views.frameworks.description"></resource>
 </p>
 
 <h2 id="support-matrix">
-    <resource key="viewsFrameworks.matrix.title"></resource>
+    <resource key="guides.views.frameworks.matrix.title"></resource>
 </h2>
 <table>
     <thead>
         <tr>
-            <th><resource key="viewsFrameworks.matrix.framework"></resource></th>
-            <th><resource key="viewsFrameworks.matrix.package"></resource></th>
-            <th><resource key="viewsFrameworks.matrix.platforms"></resource></th>
+            <th><resource key="guides.views.frameworks.matrix.table.framework"></resource></th>
+            <th><resource key="guides.views.frameworks.matrix.table.package"></resource></th>
+            <th><resource key="guides.views.frameworks.matrix.table.platforms"></resource></th>
         </tr>
     </thead>
     <tbody>
@@ -56,10 +56,10 @@ description: '@viewsFrameworks.description'
 </table>
 
 <h2 id="shared-scene">
-    <resource key="viewsFrameworks.shared.title"></resource>
+    <resource key="guides.views.frameworks.renderer.title"></resource>
 </h2>
 <p>
-    <resource key="viewsFrameworks.shared.body">
+    <resource key="guides.views.frameworks.renderer.body">
         <slot name="iZenithView"><a class="xref" href="xref:Zenith.NET.Views.IZenithView"><code>IZenithView</code></a></slot>
         <slot name="renderRequested"><a class="xref" href="xref:Zenith.NET.Views.IZenithView.RenderRequested"><code>RenderRequested</code></a></slot>
     </resource>
@@ -107,10 +107,10 @@ public class AppRenderer(GraphicsContext context) : DisposableObject
 ```
 
 <h2 id="host-setup">
-    <resource key="viewsFrameworks.hosts.title"></resource>
+    <resource key="guides.views.frameworks.templates.title"></resource>
 </h2>
 <p>
-    <resource key="viewsFrameworks.hosts.body">
+    <resource key="guides.views.frameworks.templates.body">
         <slot name="zenithView"><code>ZenithView</code></slot>
         <slot name="appRenderer"><code>AppRenderer</code></slot>
     </resource>

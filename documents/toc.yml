@@ -1,34 +1,34 @@
 ﻿- name: '@guides.gettingStarted.title'
   items:
-    - name: '@overview.title'
+    - name: '@guides.gettingStarted.overview.title'
       href: guides/getting-started/overview.md
-    - name: '@quickstart.title'
+    - name: '@guides.gettingStarted.quickstart.title'
       href: guides/getting-started/quickstart.md
 - name: '@guides.core.title'
   items:
-    - name: '@coreContext.title'
+    - name: '@guides.core.context.title'
       href: guides/core/context-and-queues.md
-    - name: '@coreResources.title'
+    - name: '@guides.core.resources.title'
       href: guides/core/resources-and-memory.md
-    - name: '@coreShaders.title'
+    - name: '@guides.core.shaders.title'
       href: guides/core/shaders-and-bindless.md
-    - name: '@corePipelines.title'
+    - name: '@guides.core.pipelines.title'
       href: guides/core/pipelines-and-workloads.md
-    - name: '@coreSync.title'
+    - name: '@guides.core.synchronization.title'
       href: guides/core/synchronization.md
-- name: '@extensions.title'
+- name: '@guides.extensions.title'
   items:
-    - name: '@extImageSharp.title'
+    - name: '@guides.extensions.imageSharp.title'
       href: guides/extensions/imagesharp.md
-    - name: '@extImGui.title'
+    - name: '@guides.extensions.imGui.title'
       href: guides/extensions/imgui.md
-    - name: '@extSkia.title'
+    - name: '@guides.extensions.skia.title'
       href: guides/extensions/skia.md
-    - name: '@extUpscaling.title'
+    - name: '@guides.extensions.upscaling.title'
       href: guides/extensions/upscaling.md
-- name: '@views.title'
+- name: '@guides.views.title'
   items:
-    - name: '@viewsArch.title'
+    - name: '@guides.views.architecture.title'
       href: guides/views/architecture.md
-    - name: '@viewsFrameworks.title'
+    - name: '@guides.views.frameworks.title'
       href: guides/views/frameworks.md

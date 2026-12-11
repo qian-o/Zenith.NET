@@ -1,20 +1,20 @@
 ﻿---
-title: '@extImGui.title'
-description: '@extImGui.description'
+title: '@guides.extensions.imGui.title'
+description: '@guides.extensions.imGui.description'
 ---
 
 <h1 id="imgui">
-    <resource key="extImGui.title"></resource>
+    <resource key="guides.extensions.imGui.title"></resource>
 </h1>
 <p>
-    <resource key="extImGui.description"></resource>
+    <resource key="guides.extensions.imGui.description"></resource>
 </p>
 
 <h2 id="platform-and-initialization">
-    <resource key="extImGui.setup.title"></resource>
+    <resource key="guides.extensions.imGui.setup.title"></resource>
 </h2>
 <p>
-    <resource key="extImGui.setup.body">
+    <resource key="guides.extensions.imGui.setup.body">
         <slot name="package"><a href="~/api/Zenith.NET.Extensions.ImGui.yml"><code>Zenith.NET.Extensions.ImGui</code></a></slot>
         <slot name="platform"><a class="xref" href="xref:Zenith.NET.Extensions.ImGui.IImGuiPlatform"><code>IImGuiPlatform</code></a></slot>
         <slot name="inputArgs"><a class="xref" href="xref:Zenith.NET.Extensions.ImGui.ImGuiInputArgs"><code>ImGuiInputArgs</code></a></slot>
@@ -37,10 +37,10 @@ context.InitializeImGui(platform, new()
 ```
 
 <h2 id="frame-loop">
-    <resource key="extImGui.frame.title"></resource>
+    <resource key="guides.extensions.imGui.frame.title"></resource>
 </h2>
 <p>
-    <resource key="extImGui.frame.body">
+    <resource key="guides.extensions.imGui.frame.body">
         <slot name="begin"><code>BeginImGuiFrame</code></slot>
         <slot name="end"><code>EndImGuiFrame</code></slot>
         <slot name="colorAttachment"><a class="xref" href="xref:Zenith.NET.TextureLayout.ColorAttachment"><code>TextureLayout.ColorAttachment</code></a></slot>
@@ -64,10 +64,10 @@ context.EndImGuiFrame(commandBuffer, ColorAttachment.Load(drawable));
 ```
 
 <h2 id="texture-bindings">
-    <resource key="extImGui.textures.title"></resource>
+    <resource key="guides.extensions.imGui.textures.title"></resource>
 </h2>
 <p>
-    <resource key="extImGui.textures.body">
+    <resource key="guides.extensions.imGui.textures.body">
         <slot name="binding"><code>ImGuiBinding</code></slot>
         <slot name="texture"><a class="xref" href="xref:Zenith.NET.Texture"><code>Texture</code></a></slot>
         <slot name="textureView"><a class="xref" href="xref:Zenith.NET.TextureView"><code>TextureView</code></a></slot>

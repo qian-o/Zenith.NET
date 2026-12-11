@@ -7,8 +7,8 @@ const maxCurrentMemberHits = 12;
 const guideGroupKeys = {
     'getting-started': 'guides.gettingStarted.title',
     core: 'guides.core.title',
-    extensions: 'extensions.title',
-    views: 'views.title'
+    extensions: 'guides.extensions.title',
+    views: 'guides.views.title'
 };
 
 function pageIdentity(href) {
@@ -24,7 +24,7 @@ function pageTitles(items) {
     const titles = new Map([
         ['index.html', 'home.title'],
         ['samples/index.html', 'samples.title'],
-        ['api/index.html', 'reference.title']
+        ['api/index.html', 'api.title']
     ]);
     const visit = item => {
         const href = item.topicHref || item.href;
@@ -56,7 +56,7 @@ export function initializeSearch() {
     const normalize = text => String(text || '').normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
 
     const currentMembers = [...document.querySelectorAll('.api-reference > .api-group')].flatMap(section => {
-        const groupName = section.querySelector('.api-group-heading h2')?.textContent.trim() || t('ui.navigation.api');
+        const groupName = section.querySelector('.api-group-heading h2')?.textContent.trim() || t('ui.nav.api');
         return [...section.querySelectorAll('.api-member-heading h3[id], .api-enum-value h3[id]')].map(heading => {
             const name = heading.textContent.trim();
             const signature = heading.closest('.api-member')?.querySelector(':scope > pre > code')?.textContent?.replace(/\s+/g, ' ').trim() || '';
@@ -188,13 +188,13 @@ export function initializeSearch() {
                 title.textContent = hit.title.replace(/\s*\|\s*Zenith\.NET\s*$/, '');
                 const segments = path.split('/');
                 const categoryKey = path === 'index.html'
-                    ? 'ui.navigation.home'
+                    ? 'ui.nav.home'
                     : segments[0] === 'samples'
                         ? 'samples.title'
                         : segments[0] === 'guides'
-                            ? guideGroupKeys[segments[1]] || 'ui.navigation.guides'
-                            : 'ui.navigation.guides';
-                category.textContent = apiResult ? t('ui.navigation.api') : t(categoryKey);
+                            ? guideGroupKeys[segments[1]] || 'ui.nav.guides'
+                            : 'ui.nav.guides';
+                category.textContent = apiResult ? t('ui.nav.api') : t(categoryKey);
                 heading.append(title, category);
                 link.append(heading);
                 if (apiResult || hit.summary) {
@@ -252,7 +252,7 @@ export function initializeSearch() {
                     }
                     const prefix = key.slice(0, -'.title'.length);
                     const values = Object.entries(strings).filter(([k]) => k.startsWith(prefix + '.')).map(([, v]) => v);
-                    const description = strings[prefix + '.description'] || strings[prefix + '.meta.description'];
+                    const description = strings[prefix + '.description'];
                     const page = { ...original, title: t(key), summary: description && !description.includes('{') ? description : '' };
                     const body = `${values.join(' ')} ${original.href} ${original.keywords || ''} ${original.summary || ''}`;
                     return { page, title: normalize(page.title), body: normalize(body) };

@@ -1,20 +1,20 @@
 ﻿---
-title: '@coreResources.title'
-description: '@coreResources.description'
+title: '@guides.core.resources.title'
+description: '@guides.core.resources.description'
 ---
 
 <h1 id="resources-and-memory">
-    <resource key="coreResources.title"></resource>
+    <resource key="guides.core.resources.title"></resource>
 </h1>
 <p>
-    <resource key="coreResources.description"></resource>
+    <resource key="guides.core.resources.description"></resource>
 </p>
 
 <h2 id="memory-residency">
-    <resource key="coreResources.residency.title"></resource>
+    <resource key="guides.core.resources.residency.title"></resource>
 </h2>
 <p>
-    <resource key="coreResources.residency.body">
+    <resource key="guides.core.resources.residency.body">
         <slot name="residency"><a class="xref" href="xref:Zenith.NET.MemoryResidency"><code>MemoryResidency</code></a></slot>
         <slot name="bufferDesc"><a class="xref" href="xref:Zenith.NET.BufferDesc"><code>BufferDesc</code></a></slot>
         <slot name="heapDesc"><a class="xref" href="xref:Zenith.NET.HeapDesc"><code>HeapDesc</code></a></slot>
@@ -25,42 +25,42 @@ description: '@coreResources.description'
 <table>
     <thead>
         <tr>
-            <th><resource key="coreResources.residency.table.residency"></resource></th>
-            <th><resource key="coreResources.residency.table.cpuAccess"></resource></th>
-            <th><resource key="coreResources.residency.table.pattern"></resource></th>
+            <th><resource key="guides.core.resources.residency.table.residency"></resource></th>
+            <th><resource key="guides.core.resources.residency.table.cpuAccess"></resource></th>
+            <th><resource key="guides.core.resources.residency.table.pattern"></resource></th>
         </tr>
     </thead>
     <tbody>
         <tr>
             <td><a class="xref" href="xref:Zenith.NET.MemoryResidency.GpuOnly"><code>GpuOnly</code></a></td>
-            <td><resource key="coreResources.residency.table.gpuOnlyAccess"></resource></td>
-            <td><resource key="coreResources.residency.table.gpuOnlyPattern"></resource></td>
+            <td><resource key="guides.core.resources.residency.table.gpuOnlyAccess"></resource></td>
+            <td><resource key="guides.core.resources.residency.table.gpuOnlyPattern"></resource></td>
         </tr>
         <tr>
             <td><a class="xref" href="xref:Zenith.NET.MemoryResidency.CpuWriteOnly"><code>CpuWriteOnly</code></a></td>
-            <td><resource key="coreResources.residency.table.cpuWriteAccess"></resource></td>
-            <td><resource key="coreResources.residency.table.cpuWritePattern"></resource></td>
+            <td><resource key="guides.core.resources.residency.table.cpuWriteAccess"></resource></td>
+            <td><resource key="guides.core.resources.residency.table.cpuWritePattern"></resource></td>
         </tr>
         <tr>
             <td><a class="xref" href="xref:Zenith.NET.MemoryResidency.CpuReadOnly"><code>CpuReadOnly</code></a></td>
-            <td><resource key="coreResources.residency.table.cpuReadAccess"></resource></td>
-            <td><resource key="coreResources.residency.table.cpuReadPattern"></resource></td>
+            <td><resource key="guides.core.resources.residency.table.cpuReadAccess"></resource></td>
+            <td><resource key="guides.core.resources.residency.table.cpuReadPattern"></resource></td>
         </tr>
     </tbody>
 </table>
 
 <h2 id="buffers">
-    <resource key="coreResources.buffers.title"></resource>
+    <resource key="guides.core.resources.buffers.title"></resource>
 </h2>
 <p>
-    <resource key="coreResources.buffers.body">
+    <resource key="guides.core.resources.buffers.body">
         <slot name="createBuffer"><a class="xref" href="xref:Zenith.NET.GraphicsContext.CreateBuffer(Zenith.NET.BufferDesc)"><code>CreateBuffer</code></a></slot>
         <slot name="bufferDesc"><a class="xref" href="xref:Zenith.NET.BufferDesc"><code>BufferDesc</code></a></slot>
         <slot name="bufferUsages"><a class="xref" href="xref:Zenith.NET.BufferUsages"><code>BufferUsages</code></a></slot>
     </resource>
 </p>
 <p>
-    <resource key="coreResources.buffers.syncTransfers">
+    <resource key="guides.core.resources.buffers.syncTransfers">
         <slot name="bufferUpload"><a class="xref" href="xref:Zenith.NET.Buffer.Upload(System.UInt32,Zenith.NET.BufferData)"><code>Buffer.Upload</code></a></slot>
         <slot name="bufferDownload"><a class="xref" href="xref:Zenith.NET.Buffer.Download(System.UInt32,Zenith.NET.BufferData)"><code>Buffer.Download</code></a></slot>
         <slot name="cpuWriteOnly"><a class="xref" href="xref:Zenith.NET.MemoryResidency.CpuWriteOnly"><code>CpuWriteOnly</code></a></slot>
@@ -70,12 +70,12 @@ description: '@coreResources.description'
     </resource>
 </p>
 <p>
-    <resource key="coreResources.buffers.batchedTransfers">
+    <resource key="guides.core.resources.buffers.batchedTransfers">
         <slot name="commandUpload"><a class="xref" href="xref:Zenith.NET.CommandBuffer.Upload(Zenith.NET.Buffer,System.UInt32,Zenith.NET.BufferData)"><code>CommandBuffer.Upload</code></a></slot>
         <slot name="commandDownload"><a class="xref" href="xref:Zenith.NET.CommandBuffer.Download(Zenith.NET.Buffer,System.UInt32,Zenith.NET.BufferData)"><code>CommandBuffer.Download</code></a></slot>
         <slot name="transferDst"><a class="xref" href="xref:Zenith.NET.BufferUsages.TransferDst"><code>BufferUsages.TransferDst</code></a></slot>
         <slot name="transferSrc"><a class="xref" href="xref:Zenith.NET.BufferUsages.TransferSrc"><code>BufferUsages.TransferSrc</code></a></slot>
-        <slot name="wait"><a class="xref" href="xref:Zenith.NET.Submission.Wait"><code>Wait</code></a></slot>
+        <slot name="wait"><a class="xref" href="xref:Zenith.NET.Submission.Wait"><code>Submission.Wait</code></a></slot>
     </resource>
 </p>
 
@@ -112,16 +112,16 @@ commandBuffer.Submit().Wait();
 ```
 
 <h2 id="textures">
-    <resource key="coreResources.textures.title"></resource>
+    <resource key="guides.core.resources.textures.title"></resource>
 </h2>
 <p>
-    <resource key="coreResources.textures.body">
+    <resource key="guides.core.resources.textures.body">
         <slot name="createTexture"><a class="xref" href="xref:Zenith.NET.GraphicsContext.CreateTexture(Zenith.NET.TextureDesc)"><code>CreateTexture</code></a></slot>
         <slot name="textureDesc"><a class="xref" href="xref:Zenith.NET.TextureDesc"><code>TextureDesc</code></a></slot>
     </resource>
 </p>
 <p>
-    <resource key="coreResources.textures.upload">
+    <resource key="guides.core.resources.textures.transfers">
         <slot name="textureUpload"><a class="xref" href="xref:Zenith.NET.Texture.Upload(Zenith.NET.TextureSubresource,Zenith.NET.TextureLayout,Zenith.NET.TextureLayout,Zenith.NET.Offset3D,Zenith.NET.Extent3D,Zenith.NET.TextureData)"><code>Texture.Upload</code></a></slot>
         <slot name="commandUpload"><a class="xref" href="xref:Zenith.NET.CommandBuffer.Upload(Zenith.NET.Texture,Zenith.NET.TextureSubresource,Zenith.NET.Offset3D,Zenith.NET.Extent3D,Zenith.NET.TextureData)"><code>CommandBuffer.Upload</code></a></slot>
         <slot name="imageSharp"><a href="~/guides/extensions/imagesharp.md"><code>Zenith.NET.Extensions.ImageSharp</code></a></slot>
@@ -163,10 +163,10 @@ Texture computeOutput = context.CreateTexture(new()
 ```
 
 <h2 id="samplers">
-    <resource key="coreResources.samplers.title"></resource>
+    <resource key="guides.core.resources.samplers.title"></resource>
 </h2>
 <p>
-    <resource key="coreResources.samplers.body">
+    <resource key="guides.core.resources.samplers.body">
         <slot name="sampler"><a class="xref" href="xref:Zenith.NET.Sampler"><code>Sampler</code></a></slot>
         <slot name="samplerDesc"><a class="xref" href="xref:Zenith.NET.SamplerDesc"><code>SamplerDesc</code></a></slot>
     </resource>
@@ -178,10 +178,10 @@ Sampler anisotropic = context.CreateSampler(SamplerDesc.Anisotropic(16));
 ```
 
 <h2 id="resource-views">
-    <resource key="coreResources.views.title"></resource>
+    <resource key="guides.core.resources.views.title"></resource>
 </h2>
 <p>
-    <resource key="coreResources.views.body">
+    <resource key="guides.core.resources.views.body">
         <slot name="bufferView"><a class="xref" href="xref:Zenith.NET.BufferView"><code>BufferView</code></a></slot>
         <slot name="textureView"><a class="xref" href="xref:Zenith.NET.TextureView"><code>TextureView</code></a></slot>
     </resource>
@@ -206,10 +206,10 @@ TextureView mipView = context.CreateTextureView(new()
 ```
 
 <h2 id="heaps-and-lifetime">
-    <resource key="coreResources.heaps.title"></resource>
+    <resource key="guides.core.resources.heaps.title"></resource>
 </h2>
 <p>
-    <resource key="coreResources.heaps.body">
+    <resource key="guides.core.resources.heaps.body">
         <slot name="getSizeAndAlignment"><a class="xref" href="xref:Zenith.NET.GraphicsContext.GetSizeAndAlignment*"><code>GetSizeAndAlignment</code></a></slot>
         <slot name="heap"><a class="xref" href="xref:Zenith.NET.Heap"><code>Heap</code></a></slot>
         <slot name="createBuffer"><a class="xref" href="xref:Zenith.NET.Heap.CreateBuffer(System.UInt64,Zenith.NET.BufferDesc)"><code>CreateBuffer</code></a></slot>
@@ -232,7 +232,7 @@ using Texture placedTexture = heap.CreateTexture(0, desc);
 
 <aside class="geist-callout geist-callout-warn">
     <p>
-        <resource key="coreResources.heaps.lifetime">
+        <resource key="guides.core.resources.heaps.warning">
             <slot name="heap"><a class="xref" href="xref:Zenith.NET.Heap"><code>Heap</code></a></slot>
         </resource>
     </p>

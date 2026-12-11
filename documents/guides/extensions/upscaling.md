@@ -1,13 +1,13 @@
 ﻿---
-title: '@extUpscaling.title'
-description: '@extUpscaling.description'
+title: '@guides.extensions.upscaling.title'
+description: '@guides.extensions.upscaling.description'
 ---
 
 <h1 id="upscaling">
-    <resource key="extUpscaling.title"></resource>
+    <resource key="guides.extensions.upscaling.title"></resource>
 </h1>
 <p>
-    <resource key="extUpscaling.description"></resource>
+    <resource key="guides.extensions.upscaling.description"></resource>
 </p>
 
 ```mermaid
@@ -18,10 +18,10 @@ flowchart LR
 ```
 
 <h2 id="setup-and-capabilities">
-    <resource key="extUpscaling.setup.title"></resource>
+    <resource key="guides.extensions.upscaling.setup.title"></resource>
 </h2>
 <p>
-    <resource key="extUpscaling.setup.body">
+    <resource key="guides.extensions.upscaling.setup.body">
         <slot name="package"><a href="~/api/Zenith.NET.Extensions.Upscaling.yml"><code>Zenith.NET.Extensions.Upscaling</code></a></slot>
         <slot name="csproj"><code>.csproj</code></slot>
         <slot name="ngxRuntime"><code>NGXRuntime</code></slot>
@@ -53,10 +53,10 @@ Texture colorTexture = context.CreateTexture(colorDesc with { Usages = colorDesc
 ```
 
 <h2 id="super-resolution">
-    <resource key="extUpscaling.superResolution.title"></resource>
+    <resource key="guides.extensions.upscaling.superResolution.title"></resource>
 </h2>
 <p>
-    <resource key="extUpscaling.superResolution.body">
+    <resource key="guides.extensions.upscaling.superResolution.body">
         <slot name="superResolution"><a class="xref" href="xref:Zenith.NET.Extensions.Upscaling.SuperResolution"><code>SuperResolution</code></a></slot>
         <slot name="preset"><a class="xref" href="xref:Zenith.NET.Extensions.Upscaling.SuperResolutionDesc.Preset(Zenith.NET.PixelFormat,System.UInt32,System.UInt32,Zenith.NET.Extensions.Upscaling.UpscalingQuality)"><code>SuperResolutionDesc.Preset</code></a></slot>
         <slot name="helper"><a class="xref" href="xref:Zenith.NET.Extensions.Upscaling.UpscalingHelper"><code>UpscalingHelper</code></a></slot>
@@ -87,10 +87,10 @@ Texture upscaled = superResolution.Output;
 ```
 
 <h2 id="ray-reconstruction">
-    <resource key="extUpscaling.rayReconstruction.title"></resource>
+    <resource key="guides.extensions.upscaling.rayReconstruction.title"></resource>
 </h2>
 <p>
-    <resource key="extUpscaling.rayReconstruction.body">
+    <resource key="guides.extensions.upscaling.rayReconstruction.body">
         <slot name="preset"><a class="xref" href="xref:Zenith.NET.Extensions.Upscaling.RayReconstructionDesc.Preset(Zenith.NET.PixelFormat,System.UInt32,System.UInt32,Zenith.NET.Extensions.Upscaling.UpscalingQuality)"><code>RayReconstructionDesc.Preset</code></a></slot>
         <slot name="rayReconstruction"><a class="xref" href="xref:Zenith.NET.Extensions.Upscaling.RayReconstruction"><code>RayReconstruction</code></a></slot>
         <slot name="helper"><a class="xref" href="xref:Zenith.NET.Extensions.Upscaling.UpscalingHelper"><code>UpscalingHelper</code></a></slot>
@@ -127,15 +127,17 @@ Texture upscaled = rayReconstruction.Output;
 ```
 
 <h2 id="frame-generation">
-    <resource key="extUpscaling.frameGeneration.title"></resource>
+    <resource key="guides.extensions.upscaling.frameGeneration.title"></resource>
 </h2>
 <p>
-    <resource key="extUpscaling.frameGeneration.body">
+    <resource key="guides.extensions.upscaling.frameGeneration.body">
         <slot name="swapChain"><a class="xref" href="xref:Zenith.NET.Extensions.Upscaling.FrameGenerationSwapChain"><code>FrameGenerationSwapChain</code></a></slot>
         <slot name="graphicsQueue"><a class="xref" href="xref:Zenith.NET.GraphicsContext.GraphicsQueue"><code>GraphicsQueue</code></a></slot>
         <slot name="drawable"><a class="xref" href="xref:Zenith.NET.Extensions.Upscaling.FrameGenerationSwapChain.Drawable"><code>Drawable</code></a></slot>
         <slot name="sampled"><a class="xref" href="xref:Zenith.NET.TextureLayout.Sampled"><code>TextureLayout.Sampled</code></a></slot>
+        <slot name="submission"><a class="xref" href="xref:Zenith.NET.Submission"><code>Submission</code></a></slot>
         <slot name="args"><a class="xref" href="xref:Zenith.NET.Extensions.Upscaling.FrameGenerationSwapChainArgs"><code>FrameGenerationSwapChainArgs</code></a></slot>
+        <slot name="present"><a class="xref" href="xref:Zenith.NET.Extensions.Upscaling.FrameGenerationSwapChain.Present*"><code>Present</code></a></slot>
         <slot name="frameGeneration"><a class="xref" href="xref:Zenith.NET.Extensions.Upscaling.FrameGeneration"><code>FrameGeneration</code></a></slot>
     </resource>
 </p>
@@ -153,11 +155,11 @@ commandBuffer.Transition(swapChain.Drawable, default, TextureLayout.Undefined, T
 commandBuffer.BeginRenderPass([ColorAttachment.Clear(swapChain.Drawable, clearColor)], null);
 commandBuffer.EndRenderPass();
 commandBuffer.Transition(swapChain.Drawable, default, TextureLayout.ColorAttachment, TextureLayout.Sampled);
-commandBuffer.Submit();
+Submission submission = commandBuffer.Submit();
 
 if (isFrameGenerationEnabled)
 {
-    swapChain.Present(new()
+    swapChain.Present(new FrameGenerationSwapChainArgs
     {
         Depth = depthTexture,
         MotionVectors = motionVectorsTexture,
@@ -167,10 +169,10 @@ if (isFrameGenerationEnabled)
         Projection = projection,
         DeltaTimeInSeconds = (float)deltaSeconds,
         Reset = reset
-    });
+    }, submission);
 }
 else
 {
-    swapChain.Present();
+    swapChain.Present(submission);
 }
 ```

@@ -79,7 +79,7 @@ async function start() {
     syncPlatformShortcut();
     await initializeI18n();
     initializeShell({ onThemeChange: () => renderMermaid(getMermaidConfig).catch(console.error) });
-    attachCodeCopyButtons(t('ui.action.copy'));
+    attachCodeCopyButtons(t('ui.page.copy'));
     initializeSearch();
     initializeApi();
     const heroCanvas = document.getElementById('hero-polyhedron');

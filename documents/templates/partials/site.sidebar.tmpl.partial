@@ -1,16 +1,16 @@
 ﻿<div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
-<aside class="geist-sidebar" id="site-sidebar" data-resource-label="ui.contents.title" aria-label="{{r.ui.contents.title}}">
+<aside class="geist-sidebar" id="site-sidebar" data-resource-label="ui.nav.contents" aria-label="{{r.ui.nav.contents}}">
     <div class="sidebar-mobile-head">
-        <span class="sidebar-mobile-title" data-resource="ui.contents.title">{{r.ui.contents.title}}</span>
-        <button type="button" class="sidebar-close" id="sidebar-close" data-resource-label="ui.contents.close" aria-label="{{r.ui.contents.close}}">
+        <span class="sidebar-mobile-title" data-resource="ui.nav.contents">{{r.ui.nav.contents}}</span>
+        <button type="button" class="sidebar-close" id="sidebar-close" data-resource-label="ui.nav.closeContents" aria-label="{{r.ui.nav.closeContents}}">
             <svg class="geist-icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg>
         </button>
     </div>
     <div class="sidebar-filter-bar" id="sidebar-filter-bar" hidden>
         <svg class="geist-icon" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.25" cy="7.25" r="4.75"/><path d="m10.75 10.75 3 3"/></svg>
-        <input id="navigator-filter" type="search" data-resource-label="ui.sidebar.filterTypes" aria-label="{{r.ui.sidebar.filterTypes}}" aria-controls="navigator-tree" data-resource-placeholder="ui.sidebar.filterTypes" placeholder="{{r.ui.sidebar.filterTypes}}" autocomplete="off">
+        <input id="navigator-filter" type="search" data-resource-label="ui.api.filterTypes" aria-label="{{r.ui.api.filterTypes}}" aria-controls="navigator-tree" data-resource-placeholder="ui.api.filterTypes" placeholder="{{r.ui.api.filterTypes}}" autocomplete="off">
         <kbd class="sidebar-filter-kbd" id="navigator-kbd" aria-hidden="true">/</kbd>
-        <button id="navigator-clear" type="button" data-resource-label="ui.api.clearTypeSearch" aria-label="{{r.ui.api.clearTypeSearch}}" hidden>
+        <button id="navigator-clear" type="button" data-resource-label="ui.api.clearFilter" aria-label="{{r.ui.api.clearFilter}}" hidden>
             <svg class="geist-icon" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg>
         </button>
     </div>

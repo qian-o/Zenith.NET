@@ -1,15 +1,15 @@
 ﻿<header class="site-header">
-    <nav class="site-nav" data-resource-label="ui.navigation.label" aria-label="{{r.ui.navigation.label}}">
-        <a class="skip-link visually-hidden-focusable" href="#main-content" data-resource="ui.navigation.skip">{{r.ui.navigation.skip}}</a>
+    <nav class="site-nav" data-resource-label="ui.nav.label" aria-label="{{r.ui.nav.label}}">
+        <a class="skip-link visually-hidden-focusable" href="#main-content" data-resource="ui.nav.skip">{{r.ui.nav.skip}}</a>
         <div class="site-left">
-            <a class="navbar-brand" data-resource-label="ui.navigation.home" aria-label="{{r.ui.navigation.home}}" href="{{_rel}}index.html">
+            <a class="navbar-brand" data-resource-label="ui.nav.home" aria-label="{{r.ui.nav.home}}" href="{{_rel}}index.html">
                 <img id="logo" src="{{_rel}}{{{_appFaviconPath}}}" width="22" height="22" alt="" aria-hidden="true">
                 <span class="brand-wordmark">Zenith.NET</span>
             </a>
             <div class="channel-nav" id="primary-navigation">
-                <a class="channel-link" data-channel="guides" href="{{_rel}}guides/getting-started/overview.html" data-resource="ui.navigation.guides">{{r.ui.navigation.guides}}</a>
-                <a class="channel-link" data-channel="samples" href="{{_rel}}samples/index.html" data-resource="samples.title">{{r.samples.title}}</a>
-                <a class="channel-link" data-channel="api" href="{{_rel}}api/index.html" data-resource="ui.navigation.api">{{r.ui.navigation.api}}</a>
+                <a class="channel-link" data-channel="guides" href="{{_rel}}guides/getting-started/overview.html" data-resource="ui.nav.guides">{{r.ui.nav.guides}}</a>
+                <a class="channel-link" data-channel="samples" href="{{_rel}}samples/index.html" data-resource="ui.nav.samples">{{r.ui.nav.samples}}</a>
+                <a class="channel-link" data-channel="api" href="{{_rel}}api/index.html" data-resource="ui.nav.api">{{r.ui.nav.api}}</a>
             </div>
         </div>
         <div class="site-actions">
@@ -20,7 +20,7 @@
                     <kbd class="search-launcher-kbd" id="search-kbd" aria-hidden="true">⌘K</kbd>
                 </button>
             {{/_enableSearch}}
-            <button class="theme-toggle" id="theme-toggle" type="button" data-resource-label="ui.theme.toggle" aria-label="{{r.ui.theme.toggle}}">
+            <button class="theme-toggle" id="theme-toggle" type="button" data-resource-label="ui.nav.theme" aria-label="{{r.ui.nav.theme}}">
                 <svg class="geist-icon theme-icon-light" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="2.75"/><path d="M8 1.75v1.5M8 12.75v1.5M1.75 8h1.5M12.75 8h1.5M3.58 3.58l1.06 1.06M11.36 11.36l1.06 1.06M12.42 3.58l-1.06 1.06M4.64 11.36l-1.06 1.06"/></svg>
                 <svg class="geist-icon theme-icon-dark" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.25 9.75a5.5 5.5 0 1 1-7-7 4.25 4.25 0 0 0 7 7Z"/></svg>
             </button>

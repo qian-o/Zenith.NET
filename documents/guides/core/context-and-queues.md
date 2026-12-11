@@ -1,20 +1,20 @@
 ﻿---
-title: '@coreContext.title'
-description: '@coreContext.description'
+title: '@guides.core.context.title'
+description: '@guides.core.context.description'
 ---
 
 <h1 id="context-and-queues">
-    <resource key="coreContext.title"></resource>
+    <resource key="guides.core.context.title"></resource>
 </h1>
 <p>
-    <resource key="coreContext.description"></resource>
+    <resource key="guides.core.context.description"></resource>
 </p>
 
 <h2 id="creating-a-context">
-    <resource key="coreContext.context.title"></resource>
+    <resource key="guides.core.context.creation.title"></resource>
 </h2>
 <p>
-    <resource key="coreContext.context.body">
+    <resource key="guides.core.context.creation.body">
         <slot name="graphicsContext"><a class="xref" href="xref:Zenith.NET.GraphicsContext"><code>GraphicsContext</code></a></slot>
         <slot name="validationMessage"><a class="xref" href="xref:Zenith.NET.GraphicsContext.ValidationMessage"><code>ValidationMessage</code></a></slot>
         <slot name="capabilities"><a class="xref" href="xref:Zenith.NET.Capabilities"><code>Capabilities</code></a></slot>
@@ -44,10 +44,10 @@ Console.WriteLine($"Mesh Shading: {context.Capabilities.MeshShadingSupported}");
 ```
 
 <h2 id="command-queues">
-    <resource key="coreContext.queues.title"></resource>
+    <resource key="guides.core.context.queues.title"></resource>
 </h2>
 <p>
-    <resource key="coreContext.queues.body">
+    <resource key="guides.core.context.queues.body">
         <slot name="graphicsQueue"><a class="xref" href="xref:Zenith.NET.GraphicsContext.GraphicsQueue"><code>GraphicsQueue</code></a></slot>
     </resource>
 </p>
@@ -55,42 +55,43 @@ Console.WriteLine($"Mesh Shading: {context.Capabilities.MeshShadingSupported}");
 <table>
     <thead>
         <tr>
-            <th><resource key="coreContext.queues.table.queue"></resource></th>
-            <th><resource key="coreContext.queues.table.work"></resource></th>
+            <th><resource key="guides.core.context.queues.table.queue"></resource></th>
+            <th><resource key="guides.core.context.queues.table.work"></resource></th>
         </tr>
     </thead>
     <tbody>
         <tr>
             <td><a class="xref" href="xref:Zenith.NET.GraphicsContext.GraphicsQueue"><code>GraphicsQueue</code></a></td>
-            <td><resource key="coreContext.queues.table.graphics"></resource></td>
+            <td><resource key="guides.core.context.queues.table.graphics"></resource></td>
         </tr>
         <tr>
             <td><a class="xref" href="xref:Zenith.NET.GraphicsContext.ComputeQueue"><code>ComputeQueue</code></a></td>
-            <td><resource key="coreContext.queues.table.compute"></resource></td>
+            <td><resource key="guides.core.context.queues.table.compute"></resource></td>
         </tr>
         <tr>
             <td><a class="xref" href="xref:Zenith.NET.GraphicsContext.TransferQueue"><code>TransferQueue</code></a></td>
-            <td><resource key="coreContext.queues.table.transfer"></resource></td>
+            <td><resource key="guides.core.context.queues.table.transfer"></resource></td>
         </tr>
         <tr>
             <td><a class="xref" href="xref:Zenith.NET.GraphicsContext.PresentQueue"><code>PresentQueue</code></a></td>
-            <td><resource key="coreContext.queues.table.present"><slot name="flag"><a class="xref" href="xref:Zenith.NET.SwapChainDesc.IsPresentQueueEnabled"><code>SwapChainDesc.IsPresentQueueEnabled</code></a></slot></resource></td>
+            <td><resource key="guides.core.context.queues.table.present"><slot name="flag"><a class="xref" href="xref:Zenith.NET.SwapChainDesc.IsPresentQueueEnabled"><code>SwapChainDesc.IsPresentQueueEnabled</code></a></slot></resource></td>
         </tr>
     </tbody>
 </table>
 
 <h2 id="command-buffer-lifecycle">
-    <resource key="coreContext.recording.title"></resource>
+    <resource key="guides.core.context.lifecycle.title"></resource>
 </h2>
 <p>
-    <resource key="coreContext.recording.body">
+    <resource key="guides.core.context.lifecycle.body">
         <slot name="commandBuffer"><a class="xref" href="xref:Zenith.NET.CommandBuffer"><code>CommandBuffer</code></a></slot>
         <slot name="submit"><a class="xref" href="xref:Zenith.NET.CommandBuffer.Submit(System.ReadOnlySpan{Zenith.NET.Submission})"><code>Submit</code></a></slot>
         <slot name="submission"><a class="xref" href="xref:Zenith.NET.Submission"><code>Submission</code></a></slot>
+        <slot name="wait"><a class="xref" href="xref:Zenith.NET.Submission.Wait"><code>Wait</code></a></slot>
     </resource>
 </p>
 <p>
-    <resource key="coreContext.recording.pooling">
+    <resource key="guides.core.context.lifecycle.pooling">
         <slot name="commandBuffer"><a class="xref" href="xref:Zenith.NET.CommandBuffer"><code>CommandBuffer</code></a></slot>
         <slot name="submit"><a class="xref" href="xref:Zenith.NET.CommandBuffer.Submit(System.ReadOnlySpan{Zenith.NET.Submission})"><code>Submit</code></a></slot>
     </resource>
@@ -111,10 +112,10 @@ submission.Wait();
 ```
 
 <h2 id="debug-markers">
-    <resource key="coreContext.debug.title"></resource>
+    <resource key="guides.core.context.debug.title"></resource>
 </h2>
 <p>
-    <resource key="coreContext.debug.body">
+    <resource key="guides.core.context.debug.body">
         <slot name="name"><a class="xref" href="xref:Zenith.NET.GraphicsResource.Name"><code>Name</code></a></slot>
         <slot name="beginDebugEvent"><a class="xref" href="xref:Zenith.NET.CommandBuffer.BeginDebugEvent(System.String)"><code>BeginDebugEvent</code></a></slot>
         <slot name="endDebugEvent"><a class="xref" href="xref:Zenith.NET.CommandBuffer.EndDebugEvent"><code>EndDebugEvent</code></a></slot>

@@ -10,16 +10,15 @@ description: '@samples.description'
         <div class="samples-toolbar">
             <div class="hero-install">
                 <code><span class="hero-install-prompt">$</span> git clone https://github.com/qian-o/ZenithTutorials.git</code>
-                <button aria-label="@ui.action.copy" class="hero-install-copy" data-copy-text="git clone https://github.com/qian-o/ZenithTutorials.git" data-resource-label="ui.action.copy" type="button">
+                <button aria-label="@ui.page.copy" class="hero-install-copy" data-copy-text="git clone https://github.com/qian-o/ZenithTutorials.git" data-resource-label="ui.page.copy" type="button">
                     <svg class="geist-icon icon-copy" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M3.5 10.5h-1a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v1"/></svg>
                     <svg class="geist-icon icon-check" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.25 8.5 6.5 11.75 12.75 4.75"/></svg>
                 </button>
             </div>
             <div class="samples-filters" role="group">
-                <button class="filter-pill active" data-sample-filter="all" type="button" aria-pressed="true"><resource key="samples.filter.all"></resource><span>14</span></button>
+                <button class="filter-pill active" data-sample-filter="all" type="button" aria-pressed="true"><resource key="samples.filter.all"></resource><span>12</span></button>
                 <button class="filter-pill" data-sample-filter="core" type="button" aria-pressed="false"><resource key="samples.filter.core"></resource><span>7</span></button>
                 <button class="filter-pill" data-sample-filter="ext" type="button" aria-pressed="false"><resource key="samples.filter.extensions"></resource><span>5</span></button>
-                <button class="filter-pill" data-sample-filter="exp" type="button" aria-pressed="false"><resource key="samples.filter.experiments"></resource><span>2</span></button>
             </div>
         </div>
     </header>
@@ -167,31 +166,9 @@ description: '@samples.description'
                     <a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Assets/Shaders/FrameGeneration.slang" target="_blank" rel="noopener noreferrer">Shader<span class="cell-arrow" aria-hidden="true"><svg class="geist-icon" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 11.5 11.5 4.5M5.75 4.5h5.75v5.75"/></svg></span></a>
                 </div>
             </article>
-            <article class="sample-card" data-sample-cat="exp">
-                <div class="sample-card-top">
-                    <span class="sample-index">EXP</span>
-                    <a class="sample-tag sample-tag-link" href="https://github.com/qian-o/Zenith.NET/tree/master/sources/Experiments" target="_blank" rel="noopener noreferrer"><resource key="samples.filter.experiments"></resource></a>
-                </div>
-                <h2>CornellBox</h2>
-                <p><resource key="samples.experiments.table.cornellBox"></resource></p>
-                <div class="sample-links">
-                    <a href="https://github.com/qian-o/Zenith.NET/tree/master/sources/Experiments/CornellBox" target="_blank" rel="noopener noreferrer">sources/Experiments/CornellBox<span class="cell-arrow" aria-hidden="true"><svg class="geist-icon" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 11.5 11.5 4.5M5.75 4.5h5.75v5.75"/></svg></span></a>
-                </div>
-            </article>
-            <article class="sample-card" data-sample-cat="exp">
-                <div class="sample-card-top">
-                    <span class="sample-index">EXP</span>
-                    <a class="sample-tag sample-tag-link" href="https://github.com/qian-o/Zenith.NET/tree/master/sources/Experiments" target="_blank" rel="noopener noreferrer"><resource key="samples.filter.experiments"></resource></a>
-                </div>
-                <h2>InkCanvas</h2>
-                <p><resource key="samples.experiments.table.inkCanvas"></resource></p>
-                <div class="sample-links">
-                    <a href="https://github.com/qian-o/Zenith.NET/tree/master/sources/Experiments/InkCanvas" target="_blank" rel="noopener noreferrer">sources/Experiments/InkCanvas<span class="cell-arrow" aria-hidden="true"><svg class="geist-icon" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 11.5 11.5 4.5M5.75 4.5h5.75v5.75"/></svg></span></a>
-                </div>
-            </article>
         </div>
     </div>
     <footer class="samples-footer">
-        <p><resource key="samples.host.body"><slot name="app"><a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/App.cs" target="_blank" rel="noopener noreferrer"><code>App.cs</code></a></slot><slot name="renderer"><a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Renderer.cs" target="_blank" rel="noopener noreferrer"><code>Renderer.cs</code></a></slot></resource></p>
+        <p><resource key="samples.footer.body"><slot name="app"><a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/App.cs" target="_blank" rel="noopener noreferrer"><code>App.cs</code></a></slot><slot name="renderer"><a href="https://github.com/qian-o/ZenithTutorials/blob/master/ZenithTutorials/Renderer.cs" target="_blank" rel="noopener noreferrer"><code>Renderer.cs</code></a></slot></resource></p>
     </footer>
 </div>

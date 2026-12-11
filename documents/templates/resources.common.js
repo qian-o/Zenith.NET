@@ -58,7 +58,7 @@ exports.validate = function (model) {
 
 exports.prepare = function (model) {
     const source = exports.source(model);
-    const isClientKey = key => key.startsWith('ui.') || /^[^.]+\.(?:title|summary)$/.test(key) || /^guides\.[^.]+\.title$/.test(key);
+    const isClientKey = key => key.startsWith('ui.') || /^(?:home|samples|api|guides\.[^.]+(?:\.[^.]+)?)\.(?:title|summary)$/.test(key);
     const interfaceEntries = Object.entries(source).filter(([key]) => isClientKey(key));
     model.r = Object.create(null);
     for (const [key, value] of interfaceEntries) {

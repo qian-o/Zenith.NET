@@ -163,7 +163,7 @@ function initializeMemberToolbar() {
             return button;
         };
 
-        pillsWrap.append(makePill('all', t('ui.filter.all'), totalMembers, true));
+        pillsWrap.append(makePill('all', t('ui.api.allMembers'), totalMembers, true));
         for (const group of groups) {
             pillsWrap.append(makePill(group.key, group.title, group.items.length, false));
         }
@@ -190,14 +190,14 @@ function initializeMemberToolbar() {
     const input = document.createElement('input');
     input.id = 'api-member-filter';
     input.type = 'search';
-    input.placeholder = t('ui.members.filter');
-    input.setAttribute('aria-label', t('ui.members.filter'));
+    input.placeholder = t('ui.api.filterMembers');
+    input.setAttribute('aria-label', t('ui.api.filterMembers'));
     input.autocomplete = 'off';
 
     const clearBtn = document.createElement('button');
     clearBtn.type = 'button';
     clearBtn.className = 'api-inline-clear';
-    clearBtn.setAttribute('aria-label', t('ui.api.clearTypeSearch'));
+    clearBtn.setAttribute('aria-label', t('ui.api.clearFilter'));
     clearBtn.hidden = true;
     clearBtn.append(svgIcon('close'));
 
@@ -208,7 +208,7 @@ function initializeMemberToolbar() {
     empty.className = 'api-filter-empty';
     empty.setAttribute('role', 'status');
     empty.hidden = true;
-    empty.textContent = t('ui.members.empty');
+    empty.textContent = t('ui.api.noMembers');
 
     groups[0].section.before(toolbar);
     groups[groups.length - 1].section.after(empty);

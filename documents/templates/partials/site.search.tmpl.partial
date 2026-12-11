@@ -11,7 +11,7 @@
             <p id="search-status" role="status" aria-live="polite" hidden></p>
             <div class="search-shortcuts" id="search-shortcuts">
                 <a href="{{_rel}}guides/getting-started/quickstart.html" data-search-item>
-                    <span data-resource="quickstart.title">{{r.quickstart.title}}</span>
+                    <span data-resource="guides.gettingStarted.quickstart.title">{{r.guides.gettingStarted.quickstart.title}}</span>
                     <span class="cell-arrow" aria-hidden="true"><svg class="geist-icon" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.25 8h9.5M8.75 4l4 4-4 4"/></svg></span>
                 </a>
                 <a href="{{_rel}}samples/index.html" data-search-item>
@@ -19,7 +19,7 @@
                     <span class="cell-arrow" aria-hidden="true"><svg class="geist-icon" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.25 8h9.5M8.75 4l4 4-4 4"/></svg></span>
                 </a>
                 <a href="{{_rel}}api/index.html" data-search-item>
-                    <span data-resource="reference.title">{{r.reference.title}}</span>
+                    <span data-resource="api.title">{{r.api.title}}</span>
                     <span class="cell-arrow" aria-hidden="true"><svg class="geist-icon" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.25 8h9.5M8.75 4l4 4-4 4"/></svg></span>
                 </a>
             </div>

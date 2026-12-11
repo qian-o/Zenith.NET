@@ -107,7 +107,7 @@ function applyResources(code) {
         if (descMeta) descMeta.content = t(description);
     }
     for (const callout of document.querySelectorAll('article .geist-callout-warn')) {
-        callout.dataset.asideLabel = t('ui.aside.warning');
+        callout.dataset.asideLabel = t('ui.page.warning');
     }
 }
 

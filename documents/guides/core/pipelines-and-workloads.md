@@ -1,20 +1,20 @@
 ﻿---
-title: '@corePipelines.title'
-description: '@corePipelines.description'
+title: '@guides.core.pipelines.title'
+description: '@guides.core.pipelines.description'
 ---
 
 <h1 id="pipelines-and-workloads">
-    <resource key="corePipelines.title"></resource>
+    <resource key="guides.core.pipelines.title"></resource>
 </h1>
 <p>
-    <resource key="corePipelines.description"></resource>
+    <resource key="guides.core.pipelines.description"></resource>
 </p>
 
 <h2 id="graphics-passes">
-    <resource key="corePipelines.graphics.title"></resource>
+    <resource key="guides.core.pipelines.graphics.title"></resource>
 </h2>
 <p>
-    <resource key="corePipelines.graphics.body">
+    <resource key="guides.core.pipelines.graphics.body">
         <slot name="graphicsPipeline"><a class="xref" href="xref:Zenith.NET.GraphicsPipeline"><code>GraphicsPipeline</code></a></slot>
         <slot name="attachmentFormats"><a class="xref" href="xref:Zenith.NET.AttachmentFormats"><code>AttachmentFormats</code></a></slot>
         <slot name="renderState"><a class="xref" href="xref:Zenith.NET.RenderState"><code>RenderState</code></a></slot>
@@ -58,10 +58,10 @@ commandBuffer.EndRenderPass();
 ```
 
 <h2 id="compute-pipelines">
-    <resource key="corePipelines.compute.title"></resource>
+    <resource key="guides.core.pipelines.compute.title"></resource>
 </h2>
 <p>
-    <resource key="corePipelines.compute.body">
+    <resource key="guides.core.pipelines.compute.body">
         <slot name="computePipeline"><a class="xref" href="xref:Zenith.NET.ComputePipeline"><code>ComputePipeline</code></a></slot>
         <slot name="threadGroup"><a class="xref" href="xref:Zenith.NET.ShaderDesc.ThreadGroup"><code>ShaderDesc.ThreadGroup</code></a></slot>
         <slot name="dispatch"><a class="xref" href="xref:Zenith.NET.CommandBuffer.Dispatch(System.UInt32,System.UInt32,System.UInt32)"><code>Dispatch</code></a></slot>
@@ -84,10 +84,10 @@ commandBuffer.Dispatch(groupCountX, groupCountY, 1);
 ```
 
 <h2 id="indirect-workloads">
-    <resource key="corePipelines.indirect.title"></resource>
+    <resource key="guides.core.pipelines.indirect.title"></resource>
 </h2>
 <p>
-    <resource key="corePipelines.indirect.body">
+    <resource key="guides.core.pipelines.indirect.body">
         <slot name="indirectUsage"><a class="xref" href="xref:Zenith.NET.BufferUsages.Indirect"><code>BufferUsages.Indirect</code></a></slot>
         <slot name="drawIndirect"><a class="xref" href="xref:Zenith.NET.CommandBuffer.DrawIndirect(Zenith.NET.Buffer,System.UInt32,System.UInt32)"><code>DrawIndirect</code></a></slot>
         <slot name="drawIndexedIndirect"><a class="xref" href="xref:Zenith.NET.CommandBuffer.DrawIndexedIndirect(Zenith.NET.Buffer,System.UInt32,System.UInt32)"><code>DrawIndexedIndirect</code></a></slot>
@@ -121,10 +121,10 @@ commandBuffer.EndRenderPass();
 ```
 
 <h2 id="ray-tracing">
-    <resource key="corePipelines.rayTracing.title"></resource>
+    <resource key="guides.core.pipelines.rayTracing.title"></resource>
 </h2>
 <p>
-    <resource key="corePipelines.rayTracing.body">
+    <resource key="guides.core.pipelines.rayTracing.body">
         <slot name="supported"><a class="xref" href="xref:Zenith.NET.Capabilities.RayTracingSupported"><code>Capabilities.RayTracingSupported</code></a></slot>
         <slot name="blas"><a class="xref" href="xref:Zenith.NET.BottomLevelAccelerationStructure"><code>BottomLevelAccelerationStructure</code></a></slot>
         <slot name="tlas"><a class="xref" href="xref:Zenith.NET.TopLevelAccelerationStructure"><code>TopLevelAccelerationStructure</code></a></slot>
@@ -230,10 +230,10 @@ float TraceDistance(float3 origin, float3 direction)
 ***
 
 <h2 id="mesh-shading">
-    <resource key="corePipelines.meshShading.title"></resource>
+    <resource key="guides.core.pipelines.meshShading.title"></resource>
 </h2>
 <p>
-    <resource key="corePipelines.meshShading.body">
+    <resource key="guides.core.pipelines.meshShading.body">
         <slot name="supported"><a class="xref" href="xref:Zenith.NET.Capabilities.MeshShadingSupported"><code>Capabilities.MeshShadingSupported</code></a></slot>
         <slot name="pipeline"><a class="xref" href="xref:Zenith.NET.MeshShadingPipeline"><code>MeshShadingPipeline</code></a></slot>
         <slot name="taskShader"><a class="xref" href="xref:Zenith.NET.MeshShadingPipelineDesc.TaskShader"><code>TaskShader</code></a></slot>
@@ -272,10 +272,10 @@ commandBuffer.EndRenderPass();
 ```
 
 <h2 id="queries">
-    <resource key="corePipelines.queries.title"></resource>
+    <resource key="guides.core.pipelines.queries.title"></resource>
 </h2>
 <p>
-    <resource key="corePipelines.queries.body">
+    <resource key="guides.core.pipelines.queries.body">
         <slot name="queryHeap"><a class="xref" href="xref:Zenith.NET.QueryHeap"><code>QueryHeap</code></a></slot>
         <slot name="beginQuery"><a class="xref" href="xref:Zenith.NET.CommandBuffer.BeginQuery(Zenith.NET.QueryHeap,System.UInt32)"><code>BeginQuery</code></a></slot>
         <slot name="endQuery"><a class="xref" href="xref:Zenith.NET.CommandBuffer.EndQuery(Zenith.NET.QueryHeap,System.UInt32)"><code>EndQuery</code></a></slot>

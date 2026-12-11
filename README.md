@@ -93,7 +93,7 @@ swapChain.Present();
 
 | Package | Description |
 | --- | --- |
-| [Zenith.NET](https://www.nuget.org/packages/Zenith.NET) | Shared RHI types, resources, pipelines, queues, and synchronization |
+| [Zenith.NET](https://www.nuget.org/packages/Zenith.NET) | Shared RHI abstractions, resources, pipelines, queues, synchronization, and swap chains |
 | [Zenith.NET.Compiler](https://www.nuget.org/packages/Zenith.NET.Compiler) | Slang shader compilation to DXIL, MetalLib, and SPIR-V |
 | [Zenith.NET.DirectX12](https://www.nuget.org/packages/Zenith.NET.DirectX12) | DirectX 12 implementation for Windows |
 | [Zenith.NET.Metal](https://www.nuget.org/packages/Zenith.NET.Metal) | Metal 4 implementation for macOS, iOS, and Mac Catalyst |
