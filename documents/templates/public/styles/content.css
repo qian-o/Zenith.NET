@@ -26,24 +26,24 @@ article pre {
     scrollbar-width: thin;
 }
 
-    article pre[data-language] {
-        --code-header-height: 36px;
-        --code-content-padding: 14px var(--code-padding-inline) 16px;
-    }
+article pre[data-language] {
+    --code-header-height: 36px;
+    --code-content-padding: 14px var(--code-padding-inline) 16px;
+}
 
-        article pre[data-language]::before {
-            content: attr(data-language);
-            position: absolute;
-            inset: 0 0 auto;
-            display: flex;
-            align-items: center;
-            height: var(--code-header-height);
-            padding: 0 44px 0 18px;
-            border-bottom: 1px solid var(--geist-border);
-            background: var(--geist-bg);
-            color: var(--geist-muted);
-            font: 500 12px/1 var(--geist-font-mono);
-        }
+article pre[data-language]::before {
+    content: attr(data-language);
+    position: absolute;
+    inset: 0 0 auto;
+    display: flex;
+    align-items: center;
+    height: var(--code-header-height);
+    padding: 0 44px 0 18px;
+    border-bottom: 1px solid var(--geist-border);
+    background: var(--geist-bg);
+    color: var(--geist-muted);
+    font: 500 12px/1 var(--geist-font-mono);
+}
 
 .zenith-geist article pre code.hljs {
     display: block;
@@ -65,9 +65,9 @@ article pre {
     scrollbar-width: thin;
 }
 
-    .zenith-geist article pre > code:not([data-api-symbol]):focus-visible {
-        outline-offset: -2px;
-    }
+.zenith-geist article pre > code:not([data-api-symbol]):focus-visible {
+    outline-offset: -2px;
+}
 
 article pre .code-action {
     position: absolute;
@@ -88,58 +88,58 @@ article pre .code-action {
     transition: background-color var(--geist-fast) var(--geist-ease), color var(--geist-fast) var(--geist-ease), transform var(--geist-fast) var(--geist-ease);
 }
 
-    article pre .code-action:hover {
-        background: var(--geist-surface-hover);
-        color: var(--geist-text);
-    }
+article pre .code-action:hover {
+    background: var(--geist-surface-hover);
+    color: var(--geist-text);
+}
 
-    article pre .code-action:active,
-    .hero-install-copy:active {
-        transform: scale(0.94);
-    }
+article pre .code-action:active,
+.hero-install-copy:active {
+    transform: scale(0.94);
+}
 
 .code-action,
 .hero-install-copy {
     position: relative;
 }
 
-    .code-action .icon-copy,
-    .code-action .icon-check,
-    .hero-install-copy .icon-copy,
-    .hero-install-copy .icon-check {
-        position: absolute;
-        transition: transform 180ms var(--geist-ease), opacity 160ms var(--geist-ease);
-    }
+.code-action .icon-copy,
+.code-action .icon-check,
+.hero-install-copy .icon-copy,
+.hero-install-copy .icon-check {
+    position: absolute;
+    transition: transform 180ms var(--geist-ease), opacity 160ms var(--geist-ease);
+}
 
-    .code-action .icon-copy,
-    .hero-install-copy .icon-copy {
-        opacity: 1;
-        transform: scale(1);
-    }
+.code-action .icon-copy,
+.hero-install-copy .icon-copy {
+    opacity: 1;
+    transform: scale(1);
+}
 
-    .code-action .icon-check,
-    .hero-install-copy .icon-check {
-        opacity: 0;
-        transform: scale(0.55);
-    }
+.code-action .icon-check,
+.hero-install-copy .icon-check {
+    opacity: 0;
+    transform: scale(0.55);
+}
 
-    .code-action.is-copied,
-    .hero-install-copy.is-copied {
-        background: var(--geist-success-bg) !important;
-        color: var(--geist-copied) !important;
-    }
+.code-action.is-copied,
+.hero-install-copy.is-copied {
+    background: var(--geist-success-bg) !important;
+    color: var(--geist-copied) !important;
+}
 
-        .code-action.is-copied .icon-copy,
-        .hero-install-copy.is-copied .icon-copy {
-            opacity: 0;
-            transform: scale(0.55);
-        }
+.code-action.is-copied .icon-copy,
+.hero-install-copy.is-copied .icon-copy {
+    opacity: 0;
+    transform: scale(0.55);
+}
 
-        .code-action.is-copied .icon-check,
-        .hero-install-copy.is-copied .icon-check {
-            opacity: 1;
-            transform: scale(1);
-        }
+.code-action.is-copied .icon-check,
+.hero-install-copy.is-copied .icon-check {
+    opacity: 1;
+    transform: scale(1);
+}
 
 /* Light syntax palette */
 .zenith-geist article :is(.hljs-keyword, .hljs-selector-tag, .hljs-literal) {
@@ -284,11 +284,11 @@ article code[data-api-symbol] a.code-reference * {
     cursor: pointer;
 }
 
-    article code[data-api-symbol] a.code-reference:hover,
-    article code[data-api-symbol] a.code-reference:hover * {
-        color: var(--geist-accent);
-        text-decoration: underline;
-    }
+article code[data-api-symbol] a.code-reference:hover,
+article code[data-api-symbol] a.code-reference:hover * {
+    color: var(--geist-accent);
+    text-decoration: underline;
+}
 
 /* Tabs */
 article .tabGroup {
@@ -299,98 +299,98 @@ article .tabGroup {
     overflow: visible;
 }
 
-    article .tabGroup > ul[role="tablist"] {
-        position: relative;
-        display: flex;
-        flex-wrap: wrap;
-        gap: 20px;
-        margin: 0;
-        padding: 0;
-        list-style: none;
-        background: transparent;
-        border-bottom: 1px solid var(--geist-border);
-    }
+article .tabGroup > ul[role="tablist"] {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    background: transparent;
+    border-bottom: 1px solid var(--geist-border);
+}
 
-        article .tabGroup > ul[role="tablist"].has-tab-glider::after {
-            content: "";
-            position: absolute;
-            left: 0;
-            bottom: -1px;
-            height: 2px;
-            width: var(--tab-glider-w, 0px);
-            background: var(--geist-text);
-            transform: translate3d(var(--tab-glider-x, 0px), 0, 0);
-            transition: transform 220ms var(--geist-ease), width 220ms var(--geist-ease);
-            pointer-events: none;
-        }
+article .tabGroup > ul[role="tablist"].has-tab-glider::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: -1px;
+    height: 2px;
+    width: var(--tab-glider-w, 0px);
+    background: var(--geist-text);
+    transform: translate3d(var(--tab-glider-x, 0px), 0, 0);
+    transition: transform 220ms var(--geist-ease), width 220ms var(--geist-ease);
+    pointer-events: none;
+}
 
-        article .tabGroup > ul[role="tablist"].has-tab-glider.is-instant::after {
-            transition: none;
-        }
+article .tabGroup > ul[role="tablist"].has-tab-glider.is-instant::after {
+    transition: none;
+}
 
-        article .tabGroup > ul[role="tablist"].has-tab-glider a::after {
-            display: none;
-        }
+article .tabGroup > ul[role="tablist"].has-tab-glider a::after {
+    display: none;
+}
 
-        article .tabGroup > ul[role="tablist"] > li {
-            margin: 0;
-        }
+article .tabGroup > ul[role="tablist"] > li {
+    margin: 0;
+}
 
-        article .tabGroup > ul[role="tablist"] a {
-            position: relative;
-            display: inline-block;
-            padding: 8px 0 10px;
-            border: 0;
-            border-radius: 0;
-            background: transparent;
-            color: var(--geist-muted);
-            font: 450 13.5px/1.25 var(--geist-font-sans);
-            text-decoration: none;
-            transition: color var(--geist-fast) var(--geist-ease);
-        }
+article .tabGroup > ul[role="tablist"] a {
+    position: relative;
+    display: inline-block;
+    padding: 8px 0 10px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--geist-muted);
+    font: 450 13.5px/1.25 var(--geist-font-sans);
+    text-decoration: none;
+    transition: color var(--geist-fast) var(--geist-ease);
+}
 
-            article .tabGroup > ul[role="tablist"] a:hover {
-                color: var(--geist-text);
-                background: transparent;
-                text-decoration: none;
-            }
+article .tabGroup > ul[role="tablist"] a:hover {
+    color: var(--geist-text);
+    background: transparent;
+    text-decoration: none;
+}
 
-            article .tabGroup > ul[role="tablist"] a[aria-selected="true"] {
-                color: var(--geist-text);
-                font-weight: 560;
-                background: transparent;
-            }
+article .tabGroup > ul[role="tablist"] a[aria-selected="true"] {
+    color: var(--geist-text);
+    font-weight: 560;
+    background: transparent;
+}
 
-                article .tabGroup > ul[role="tablist"] a[aria-selected="true"]::after {
-                    content: "";
-                    position: absolute;
-                    left: 0;
-                    right: 0;
-                    bottom: -1px;
-                    height: 2px;
-                    background: var(--geist-text);
-                }
+article .tabGroup > ul[role="tablist"] a[aria-selected="true"]::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: var(--geist-text);
+}
 
-    article .tabGroup > section[role="tabpanel"] {
-        margin: 0;
-        padding: 16px 0 0;
-        border: 0 !important;
-        border-radius: 0 !important;
-        background: transparent !important;
-        animation: geistItemIn 160ms var(--geist-ease);
-    }
+article .tabGroup > section[role="tabpanel"] {
+    margin: 0;
+    padding: 16px 0 0;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    animation: geistItemIn 160ms var(--geist-ease);
+}
 
-        article .tabGroup > section[role="tabpanel"] > :first-child {
-            margin-top: 0;
-        }
+article .tabGroup > section[role="tabpanel"] > :first-child {
+    margin-top: 0;
+}
 
-        article .tabGroup > section[role="tabpanel"] > :last-child {
-            margin-bottom: 0;
-        }
+article .tabGroup > section[role="tabpanel"] > :last-child {
+    margin-bottom: 0;
+}
 
-        article .tabGroup > section[role="tabpanel"] pre {
-            margin-block: 14px;
-        }
+article .tabGroup > section[role="tabpanel"] pre {
+    margin-block: 14px;
+}
 
 /* Mermaid diagrams */
 html[data-js="true"] article pre:has(> code.lang-mermaid) {
@@ -414,25 +414,25 @@ article pre.mermaid {
     word-break: normal;
 }
 
-    article pre.mermaid > svg {
-        display: block;
-        max-width: 100%;
-        height: auto;
-        margin-inline: auto;
-    }
+article pre.mermaid > svg {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin-inline: auto;
+}
 
-    article pre.mermaid :is(.node rect, .node polygon, .actor) {
-        rx: 6px;
-        ry: 6px;
-    }
+article pre.mermaid :is(.node rect, .node polygon, .actor) {
+    rx: 6px;
+    ry: 6px;
+}
 
-    article pre.mermaid .edgeLabel {
-        font-size: 12px;
-    }
+article pre.mermaid .edgeLabel {
+    font-size: 12px;
+}
 
-        article pre.mermaid .edgeLabel:empty {
-            display: none;
-        }
+article pre.mermaid .edgeLabel:empty {
+    display: none;
+}
 
 /* Tables */
 article .table-responsive {
@@ -454,82 +454,82 @@ article table {
     overflow-wrap: normal;
 }
 
-    article table > :not(caption),
-    article table > :not(caption) > * {
-        border-width: 0;
-    }
+article table > :not(caption),
+article table > :not(caption) > * {
+    border-width: 0;
+}
 
-        article table > :not(caption) > * > * {
-            padding: 13px 28px 13px 0;
-            border-width: 0 0 1px;
-            border-style: solid;
-            border-color: var(--geist-border-subtle);
-            background: transparent;
-            color: var(--geist-secondary);
-            vertical-align: top;
-        }
+article table > :not(caption) > * > * {
+    padding: 13px 28px 13px 0;
+    border-width: 0 0 1px;
+    border-style: solid;
+    border-color: var(--geist-border-subtle);
+    background: transparent;
+    color: var(--geist-secondary);
+    vertical-align: top;
+}
 
-    article table > thead > tr > th,
-    article table th {
-        padding-top: 0;
-        padding-bottom: 10px;
-        border-bottom: 1px solid var(--geist-border);
-        background: transparent;
-        color: var(--geist-muted);
-        font-size: 12.5px;
-        font-weight: 600;
-        letter-spacing: -.005em;
-        text-align: left;
-        white-space: nowrap;
-    }
+article table > thead > tr > th,
+article table th {
+    padding-top: 0;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--geist-border);
+    background: transparent;
+    color: var(--geist-muted);
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: -.005em;
+    text-align: left;
+    white-space: nowrap;
+}
 
-    article table > tbody > tr:last-child > * {
-        border-bottom-width: 0;
-    }
+article table > tbody > tr:last-child > * {
+    border-bottom-width: 0;
+}
 
-    article table > :not(caption) > * > :last-child {
-        padding-right: 0;
-    }
+article table > :not(caption) > * > :last-child {
+    padding-right: 0;
+}
 
-    article table td:first-child {
-        color: var(--geist-text);
-        font-weight: 500;
-    }
+article table td:first-child {
+    color: var(--geist-text);
+    font-weight: 500;
+}
 
-    article table td code {
-        padding: 0;
-        border: 0;
-        border-radius: 0;
-        background: none;
-        color: var(--geist-text);
-        font-size: 13px;
-    }
+article table td code {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: var(--geist-text);
+    font-size: 13px;
+}
 
-        article table td a[href] > code,
-        article table td code :is(a.code-reference, a.xref) {
-            color: var(--geist-accent);
-        }
+article table td a[href] > code,
+article table td code :is(a.code-reference, a.xref) {
+    color: var(--geist-accent);
+}
 
-            article table td a[href]:hover > code,
-            article table td code :is(a.code-reference, a.xref):hover {
-                background: none;
-                text-decoration: underline;
-            }
+article table td a[href]:hover > code,
+article table td code :is(a.code-reference, a.xref):hover {
+    background: none;
+    text-decoration: underline;
+}
 
-    article table td:first-child,
-    article table td code,
-    article table td a.xref {
-        white-space: nowrap;
-        overflow-wrap: normal;
-    }
+article table td:first-child,
+article table td code,
+article table td a.xref {
+    white-space: nowrap;
+    overflow-wrap: normal;
+}
 
-    article table td wbr {
-        display: none;
-    }
+article table td wbr {
+    display: none;
+}
 
-    article table:focus-visible {
-        outline-offset: -2px;
-    }
+article table:focus-visible {
+    outline-offset: -2px;
+}
 
 /* Callouts */
 article .geist-callout {
@@ -549,18 +549,18 @@ article .geist-callout-warn {
     border-color: var(--geist-warn-border);
 }
 
-    article .geist-callout-warn::before {
-        content: attr(data-aside-label);
-        display: block;
-        margin-bottom: 5px;
-        color: var(--geist-warn-label);
-        font: 600 12.5px/1.3 var(--geist-font-sans);
-        letter-spacing: .01em;
-    }
+article .geist-callout-warn::before {
+    content: attr(data-aside-label);
+    display: block;
+    margin-bottom: 5px;
+    color: var(--geist-warn-label);
+    font: 600 12.5px/1.3 var(--geist-font-sans);
+    letter-spacing: .01em;
+}
 
-    article .geist-callout-warn:not([data-aside-label])::before {
-        content: "Warning";
-    }
+article .geist-callout-warn:not([data-aside-label])::before {
+    content: "Warning";
+}
 
 article .geist-callout > :last-child {
     margin-bottom: 0;
@@ -604,17 +604,17 @@ article .xref {
     min-width: 0;
 }
 
-    .geist-hero-stage::before {
-        content: "";
-        position: absolute;
-        inset: -8px 0;
-        background-image: linear-gradient(to right, var(--geist-border-subtle) 1px, transparent 1px), linear-gradient(to bottom, var(--geist-border-subtle) 1px, transparent 1px);
-        background-size: 24px 24px;
-        background-position: center center;
-        -webkit-mask-image: radial-gradient(ellipse 68% 72% at 50% 50%, #000 16%, transparent 74%);
-        mask-image: radial-gradient(ellipse 68% 72% at 50% 50%, #000 16%, transparent 74%);
-        pointer-events: none;
-    }
+.geist-hero-stage::before {
+    content: "";
+    position: absolute;
+    inset: -8px 0;
+    background-image: linear-gradient(to right, var(--geist-border-subtle) 1px, transparent 1px), linear-gradient(to bottom, var(--geist-border-subtle) 1px, transparent 1px);
+    background-size: 24px 24px;
+    background-position: center center;
+    -webkit-mask-image: radial-gradient(ellipse 68% 72% at 50% 50%, #000 16%, transparent 74%);
+    mask-image: radial-gradient(ellipse 68% 72% at 50% 50%, #000 16%, transparent 74%);
+    pointer-events: none;
+}
 
 .geist-polyhedron {
     position: relative;
@@ -627,9 +627,9 @@ article .xref {
     user-select: none;
 }
 
-    .geist-polyhedron.is-dragging {
-        cursor: grabbing;
-    }
+.geist-polyhedron.is-dragging {
+    cursor: grabbing;
+}
 
 @media (max-width: 959.98px) {
     .geist-hero {
@@ -703,16 +703,16 @@ article .xref {
     transition: background-color var(--geist-fast) var(--geist-ease), border-color var(--geist-fast) var(--geist-ease), color var(--geist-fast) var(--geist-ease), transform var(--geist-fast) var(--geist-ease);
 }
 
-    .btn-geist-primary:hover {
-        background: var(--geist-cta-hover);
-        border-color: var(--geist-cta-hover);
-        color: var(--geist-cta-fg);
-        text-decoration: none;
-    }
+.btn-geist-primary:hover {
+    background: var(--geist-cta-hover);
+    border-color: var(--geist-cta-hover);
+    color: var(--geist-cta-fg);
+    text-decoration: none;
+}
 
-    .btn-geist-primary:active {
-        transform: scale(0.98);
-    }
+.btn-geist-primary:active {
+    transform: scale(0.98);
+}
 
 .hero-install {
     display: inline-flex;
@@ -726,15 +726,15 @@ article .xref {
     background: var(--geist-surface);
 }
 
-    .hero-install code {
-        padding: 0;
-        border: 0;
-        background: none;
-        color: var(--geist-text);
-        font-size: 13px;
-        white-space: nowrap;
-        overflow-x: auto;
-    }
+.hero-install code {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--geist-text);
+    font-size: 13px;
+    white-space: nowrap;
+    overflow-x: auto;
+}
 
 .hero-install-prompt {
     color: var(--geist-muted);
@@ -757,10 +757,10 @@ article .xref {
     transition: background-color var(--geist-fast) var(--geist-ease), color var(--geist-fast) var(--geist-ease), transform var(--geist-fast) var(--geist-ease);
 }
 
-    .hero-install-copy:hover {
-        background: var(--geist-surface-hover);
-        color: var(--geist-text);
-    }
+.hero-install-copy:hover {
+    background: var(--geist-surface-hover);
+    color: var(--geist-text);
+}
 
 /* Home capability pillars */
 .geist-pillars-grid {
@@ -782,10 +782,10 @@ article .xref {
     transition: background-color var(--geist-fast) var(--geist-ease);
 }
 
-    .geist-pillar:hover {
-        background: var(--geist-surface);
-        text-decoration: none;
-    }
+.geist-pillar:hover {
+    background: var(--geist-surface);
+    text-decoration: none;
+}
 
 .geist-pillar-head {
     display: flex;
@@ -837,13 +837,13 @@ article a.geist-pillar:hover > code {
     border-bottom: 1px solid var(--geist-border);
 }
 
-    .samples-hero h1 {
-        margin: 0 0 10px;
-    }
+.samples-hero h1 {
+    margin: 0 0 10px;
+}
 
-    .samples-hero .page-intro {
-        margin-bottom: 24px;
-    }
+.samples-hero .page-intro {
+    margin-bottom: 24px;
+}
 
 .samples-toolbar {
     display: flex;
@@ -884,12 +884,12 @@ article a.geist-pillar:hover > code {
     z-index: 1;
 }
 
-    .has-pill-glider .filter-pill.active,
-    .has-pill-glider .filter-pill.active:hover {
-        border-color: transparent;
-        background: transparent;
-        color: var(--geist-cta-fg);
-    }
+.has-pill-glider .filter-pill.active,
+.has-pill-glider .filter-pill.active:hover {
+    border-color: transparent;
+    background: transparent;
+    color: var(--geist-cta-fg);
+}
 
 .filter-pill {
     display: inline-flex;
@@ -906,26 +906,26 @@ article a.geist-pillar:hover > code {
     transition: background-color var(--geist-fast) var(--geist-ease), border-color var(--geist-fast) var(--geist-ease), color var(--geist-fast) var(--geist-ease), transform var(--geist-fast) var(--geist-ease);
 }
 
-    .filter-pill:hover {
-        border-color: var(--geist-border-strong);
-        background: var(--geist-surface-hover);
-        color: var(--geist-text);
-    }
+.filter-pill:hover {
+    border-color: var(--geist-border-strong);
+    background: var(--geist-surface-hover);
+    color: var(--geist-text);
+}
 
-    .filter-pill:active {
-        transform: scale(0.97);
-    }
+.filter-pill:active {
+    transform: scale(0.97);
+}
 
-    .filter-pill.active {
-        border-color: var(--geist-cta-bg);
-        background: var(--geist-cta-bg);
-        color: var(--geist-cta-fg);
-    }
+.filter-pill.active {
+    border-color: var(--geist-cta-bg);
+    background: var(--geist-cta-bg);
+    color: var(--geist-cta-fg);
+}
 
-    .filter-pill > span {
-        font: 500 11.5px/1 var(--geist-font-mono);
-        opacity: .68;
-    }
+.filter-pill > span {
+    font: 500 11.5px/1 var(--geist-font-mono);
+    opacity: .68;
+}
 
 .samples-grid {
     display: grid;
@@ -944,18 +944,18 @@ article a.geist-pillar:hover > code {
     transition: background-color var(--geist-fast) var(--geist-ease);
 }
 
-    .sample-card:hover {
-        background: var(--geist-surface);
-    }
+.sample-card:hover {
+    background: var(--geist-surface);
+}
 
-    .sample-card[hidden] {
-        display: none;
-    }
+.sample-card[hidden] {
+    display: none;
+}
 
-    .sample-card.is-entering {
-        animation: geistItemIn 200ms var(--geist-ease) both;
-        animation-delay: calc(var(--stagger, 0) * 16ms);
-    }
+.sample-card.is-entering {
+    animation: geistItemIn 200ms var(--geist-ease) both;
+    animation-delay: calc(var(--stagger, 0) * 16ms);
+}
 
 .sample-card-top {
     display: flex;
@@ -1023,24 +1023,24 @@ article a.geist-pillar:hover > code {
     border-top: 1px solid var(--geist-border-subtle);
 }
 
-    .sample-links a {
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        color: var(--geist-text);
-        font: 500 12.5px/1.3 var(--geist-font-mono);
-        text-decoration: none;
-    }
+.sample-links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--geist-text);
+    font: 500 12.5px/1.3 var(--geist-font-mono);
+    text-decoration: none;
+}
 
-        .sample-links a:hover {
-            color: var(--geist-accent);
-            text-decoration: none;
-        }
+.sample-links a:hover {
+    color: var(--geist-accent);
+    text-decoration: none;
+}
 
-            .sample-links a:hover .cell-arrow {
-                color: var(--geist-accent);
-                transform: translate(2px, -2px);
-            }
+.sample-links a:hover .cell-arrow {
+    color: var(--geist-accent);
+    transform: translate(2px, -2px);
+}
 
 .samples-footer {
     padding: 20px clamp(24px, 4.5vw, 56px) 32px;
@@ -1048,12 +1048,12 @@ article a.geist-pillar:hover > code {
     background: var(--geist-surface);
 }
 
-    .samples-footer p {
-        margin: 0;
-        color: var(--geist-secondary);
-        font-size: 13px;
-        line-height: 1.65;
-    }
+.samples-footer p {
+    margin: 0;
+    color: var(--geist-secondary);
+    font-size: 13px;
+    line-height: 1.65;
+}
 
 @media (hover: hover) {
     .geist-pillar:hover,

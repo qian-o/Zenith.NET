@@ -1,74 +1,81 @@
 ﻿{
-  "$schema": "https://raw.githubusercontent.com/dotnet/docfx/main/schemas/docfx.schema.json",
-  "metadata": [
-    {
-      "src": [
+    "$schema": "https://raw.githubusercontent.com/dotnet/docfx/main/schemas/docfx.schema.json",
+    "metadata": [
         {
-          "src": "../sources",
-          "files": "**/*.csproj",
-          "exclude": "Experiments/**"
+            "src": [
+                {
+                    "src": "../sources",
+                    "files": "**/*.csproj",
+                    "exclude": "Experiments/**"
+                }
+            ],
+            "output": "api",
+            "filter": "api/filter.yml",
+            "enumSortOrder": "declaringOrder"
         }
-      ],
-      "output": "api",
-      "filter": "api/filter.yml",
-      "enumSortOrder": "declaringOrder"
-    }
-  ],
-  "build": {
-    "content": [
-      {
-        "files": "**/*.{md,yml}",
-        "exclude": [ "_site/**", "api/filter.yml" ]
-      }
     ],
-    "resource": {
-      "files": "images/Zenith.NET.svg"
-    },
-    "template": [ "default", "modern", "templates" ],
-    "fileMetadata": {
-      "_section": {
-        "index.md": "home",
-        "guides/**": "guides",
-        "samples/**": "samples",
-        "api/**": "api"
-      },
-      "_layout": {
-        "**": "split",
-        "index.md": "full",
-        "samples/**": "full"
-      }
-    },
-    "globalMetadata": {
-      "_appTitle": "Zenith.NET",
-      "_appFaviconPath": "images/Zenith.NET.svg",
-      "_enableSearch": true,
-      "_lang": "en-US",
-      "_gitContribute": {
-        "repo": "https://github.com/qian-o/Zenith.NET",
-        "branch": "master"
-      },
-      "_languages": [
-        {
-          "code": "en-US",
-          "label": "English"
+    "build": {
+        "content": [
+            {
+                "files": "**/*.{md,yml}",
+                "exclude": [
+                    "_site/**",
+                    "api/filter.yml"
+                ]
+            }
+        ],
+        "resource": {
+            "files": "images/Zenith.NET.svg"
         },
-        {
-          "code": "ja-JP",
-          "label": "日本語"
+        "template": [
+            "default",
+            "modern",
+            "templates"
+        ],
+        "fileMetadata": {
+            "_section": {
+                "index.md": "home",
+                "guides/**": "guides",
+                "samples/**": "samples",
+                "api/**": "api"
+            },
+            "_layout": {
+                "**": "split",
+                "index.md": "full",
+                "samples/**": "full"
+            }
         },
-        {
-          "code": "ko-KR",
-          "label": "한국어"
+        "globalMetadata": {
+            "_appTitle": "Zenith.NET",
+            "_appFaviconPath": "images/Zenith.NET.svg",
+            "_enableSearch": true,
+            "_lang": "en-US",
+            "_gitContribute": {
+                "repo": "https://github.com/qian-o/Zenith.NET",
+                "branch": "master"
+            },
+            "_languages": [
+                {
+                    "code": "en-US",
+                    "label": "English"
+                },
+                {
+                    "code": "ja-JP",
+                    "label": "日本語"
+                },
+                {
+                    "code": "ko-KR",
+                    "label": "한국어"
+                },
+                {
+                    "code": "zh-CN",
+                    "label": "简体中文"
+                }
+            ]
         },
-        {
-          "code": "zh-CN",
-          "label": "简体中文"
+        "output": "_site",
+        "sitemap": {
+            "baseUrl": "https://qian-o.github.io/Zenith.NET/"
         }
-      ]
-    },
-    "output": "_site",
-    "sitemap": {
-      "baseUrl": "https://qian-o.github.io/Zenith.NET/"
     }
-  }
 }

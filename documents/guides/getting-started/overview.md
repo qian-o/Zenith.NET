@@ -3,19 +3,11 @@ title: '@guides.gettingStarted.overview.title'
 description: '@guides.gettingStarted.overview.description'
 ---
 
-<h1 id="architecture-and-packages">
-    <resource key="guides.gettingStarted.overview.title"></resource>
-</h1>
-<p>
-    <resource key="guides.gettingStarted.overview.description"></resource>
-</p>
+<h1 id="architecture-and-packages"><resource key="guides.gettingStarted.overview.title"></resource></h1>
+<p><resource key="guides.gettingStarted.overview.description"></resource></p>
 
-<h2 id="architecture">
-    <resource key="guides.gettingStarted.overview.architecture.title"></resource>
-</h2>
-<p>
-    <resource key="guides.gettingStarted.overview.architecture.body"></resource>
-</p>
+<h2 id="architecture"><resource key="guides.gettingStarted.overview.architecture.title"></resource></h2>
+<p><resource key="guides.gettingStarted.overview.architecture.body"></resource></p>
 
 ```mermaid
 flowchart TD
@@ -31,18 +23,14 @@ flowchart TD
     Core --> Vulkan["Zenith.NET.Vulkan"]
 ```
 
-<h2 id="packages">
-    <resource key="guides.gettingStarted.overview.packages.title"></resource>
-</h2>
+<h2 id="packages"><resource key="guides.gettingStarted.overview.packages.title"></resource></h2>
 <p>
     <resource key="guides.gettingStarted.overview.packages.body">
         <slot name="core"><a href="~/api/Zenith.NET.yml"><code>Zenith.NET</code></a></slot>
     </resource>
 </p>
 
-<h3 id="core-and-graphics-apis">
-    <resource key="guides.gettingStarted.overview.packages.core.title"></resource>
-</h3>
+<h3 id="core-and-graphics-apis"><resource key="guides.gettingStarted.overview.packages.core.title"></resource></h3>
 <table>
     <thead>
         <tr>
@@ -74,9 +62,7 @@ flowchart TD
     </tbody>
 </table>
 
-<h3 id="extensions-packages">
-    <resource key="guides.gettingStarted.overview.packages.extensions.title"></resource>
-</h3>
+<h3 id="extensions-packages"><resource key="guides.gettingStarted.overview.packages.extensions.title"></resource></h3>
 <table>
     <thead>
         <tr>
@@ -104,9 +90,7 @@ flowchart TD
     </tbody>
 </table>
 
-<h3 id="views-packages">
-    <resource key="guides.gettingStarted.overview.packages.views.title"></resource>
-</h3>
+<h3 id="views-packages"><resource key="guides.gettingStarted.overview.packages.views.title"></resource></h3>
 <table>
     <thead>
         <tr>
@@ -117,7 +101,12 @@ flowchart TD
     <tbody>
         <tr>
             <td><a href="~/guides/views/architecture.md"><code>Zenith.NET.Views</code></a></td>
-            <td><resource key="guides.gettingStarted.overview.packages.views.base"><slot name="iZenithView"><a class="xref" href="xref:Zenith.NET.Views.IZenithView"><code>IZenithView</code></a></slot><slot name="frameScheduler"><a class="xref" href="xref:Zenith.NET.Views.FrameScheduler"><code>FrameScheduler</code></a></slot></resource></td>
+            <td>
+                <resource key="guides.gettingStarted.overview.packages.views.base">
+                    <slot name="iZenithView"><a class="xref" href="xref:Zenith.NET.Views.IZenithView"><code>IZenithView</code></a></slot>
+                    <slot name="frameScheduler"><a class="xref" href="xref:Zenith.NET.Views.FrameScheduler"><code>FrameScheduler</code></a></slot>
+                </resource>
+            </td>
         </tr>
         <tr>
             <td><a href="~/guides/views/frameworks.md"><code>Zenith.NET.Views.Avalonia</code></a></td>
@@ -142,12 +131,9 @@ flowchart TD
     </tbody>
 </table>
 
-<h2 id="requirements">
-    <resource key="guides.gettingStarted.overview.requirements.title"></resource>
-</h2>
-<p>
-    <resource key="guides.gettingStarted.overview.requirements.body"></resource>
-</p>
+<h2 id="requirements"><resource key="guides.gettingStarted.overview.requirements.title"></resource></h2>
+<p><resource key="guides.gettingStarted.overview.requirements.body"></resource></p>
+
 <table>
     <thead>
         <tr>

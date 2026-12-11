@@ -3,16 +3,10 @@ title: '@guides.extensions.imGui.title'
 description: '@guides.extensions.imGui.description'
 ---
 
-<h1 id="imgui">
-    <resource key="guides.extensions.imGui.title"></resource>
-</h1>
-<p>
-    <resource key="guides.extensions.imGui.description"></resource>
-</p>
+<h1 id="imgui"><resource key="guides.extensions.imGui.title"></resource></h1>
+<p><resource key="guides.extensions.imGui.description"></resource></p>
 
-<h2 id="platform-and-initialization">
-    <resource key="guides.extensions.imGui.setup.title"></resource>
-</h2>
+<h2 id="platform-and-initialization"><resource key="guides.extensions.imGui.setup.title"></resource></h2>
 <p>
     <resource key="guides.extensions.imGui.setup.body">
         <slot name="package"><a href="~/api/Zenith.NET.Extensions.ImGui.yml"><code>Zenith.NET.Extensions.ImGui</code></a></slot>
@@ -36,9 +30,7 @@ context.InitializeImGui(platform, new()
 }, ImGuiColorSpace.Legacy);
 ```
 
-<h2 id="frame-loop">
-    <resource key="guides.extensions.imGui.frame.title"></resource>
-</h2>
+<h2 id="frame-loop"><resource key="guides.extensions.imGui.frame.title"></resource></h2>
 <p>
     <resource key="guides.extensions.imGui.frame.body">
         <slot name="begin"><code>BeginImGuiFrame</code></slot>
@@ -63,9 +55,7 @@ ImGui.End();
 context.EndImGuiFrame(commandBuffer, ColorAttachment.Load(drawable));
 ```
 
-<h2 id="texture-bindings">
-    <resource key="guides.extensions.imGui.textures.title"></resource>
-</h2>
+<h2 id="texture-bindings"><resource key="guides.extensions.imGui.textures.title"></resource></h2>
 <p>
     <resource key="guides.extensions.imGui.textures.body">
         <slot name="binding"><code>ImGuiBinding</code></slot>

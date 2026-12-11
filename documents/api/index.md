@@ -5,12 +5,8 @@ description: '@api.description'
 
 <div class="api-reference">
     <header class="api-heading">
-        <h1>
-            <resource key="api.title"></resource>
-        </h1>
-        <p class="api-intro">
-            <resource key="api.description"></resource>
-        </p>
+        <h1><resource key="api.title"></resource></h1>
+        <p class="api-intro"><resource key="api.description"></resource></p>
     </header>
     <div class="geist-hairline-wrap api-start-wrap">
         <div class="api-start-grid">
@@ -50,18 +46,14 @@ description: '@api.description'
     </div>
     <section class="api-group">
         <div class="api-group-heading">
-            <h2>
-                <resource key="api.namespaces.title"></resource>
-            </h2>
+            <h2><resource key="api.namespaces.title"></resource></h2>
         </div>
         <div class="geist-hairline-wrap">
             <div class="api-namespace-grid" id="api-namespace-grid"></div>
         </div>
         <noscript>
             <p>
-                <a href="~/api/Zenith.NET.yml">
-                    <resource key="api.namespaces.fallback"></resource>
-                </a>
+                <a href="~/api/Zenith.NET.yml"><resource key="api.namespaces.fallback"></resource></a>
             </p>
         </noscript>
     </section>

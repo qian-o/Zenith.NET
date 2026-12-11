@@ -3,16 +3,10 @@ title: '@guides.views.frameworks.title'
 description: '@guides.views.frameworks.description'
 ---
 
-<h1 id="framework-integration">
-    <resource key="guides.views.frameworks.title"></resource>
-</h1>
-<p>
-    <resource key="guides.views.frameworks.description"></resource>
-</p>
+<h1 id="framework-integration"><resource key="guides.views.frameworks.title"></resource></h1>
+<p><resource key="guides.views.frameworks.description"></resource></p>
 
-<h2 id="support-matrix">
-    <resource key="guides.views.frameworks.matrix.title"></resource>
-</h2>
+<h2 id="support-matrix"><resource key="guides.views.frameworks.matrix.title"></resource></h2>
 <table>
     <thead>
         <tr>
@@ -55,9 +49,7 @@ description: '@guides.views.frameworks.description'
     </tbody>
 </table>
 
-<h2 id="shared-scene">
-    <resource key="guides.views.frameworks.renderer.title"></resource>
-</h2>
+<h2 id="shared-scene"><resource key="guides.views.frameworks.renderer.title"></resource></h2>
 <p>
     <resource key="guides.views.frameworks.renderer.body">
         <slot name="iZenithView"><a class="xref" href="xref:Zenith.NET.Views.IZenithView"><code>IZenithView</code></a></slot>
@@ -106,9 +98,7 @@ public class AppRenderer(GraphicsContext context) : DisposableObject
 }
 ```
 
-<h2 id="host-setup">
-    <resource key="guides.views.frameworks.templates.title"></resource>
-</h2>
+<h2 id="host-setup"><resource key="guides.views.frameworks.templates.title"></resource></h2>
 <p>
     <resource key="guides.views.frameworks.templates.body">
         <slot name="zenithView"><code>ZenithView</code></slot>

@@ -3,19 +3,11 @@ title: '@guides.core.synchronization.title'
 description: '@guides.core.synchronization.description'
 ---
 
-<h1 id="synchronization-and-presentation">
-    <resource key="guides.core.synchronization.title"></resource>
-</h1>
-<p>
-    <resource key="guides.core.synchronization.description"></resource>
-</p>
+<h1 id="synchronization-and-presentation"><resource key="guides.core.synchronization.title"></resource></h1>
+<p><resource key="guides.core.synchronization.description"></resource></p>
 
-<h2 id="synchronization-primitives">
-    <resource key="guides.core.synchronization.mechanisms.title"></resource>
-</h2>
-<p>
-    <resource key="guides.core.synchronization.mechanisms.body"></resource>
-</p>
+<h2 id="synchronization-primitives"><resource key="guides.core.synchronization.mechanisms.title"></resource></h2>
+<p><resource key="guides.core.synchronization.mechanisms.body"></resource></p>
 
 ```mermaid
 flowchart LR
@@ -43,7 +35,12 @@ flowchart LR
         </tr>
         <tr>
             <td><resource key="guides.core.synchronization.mechanisms.table.crossQueue"></resource></td>
-            <td><resource key="guides.core.synchronization.mechanisms.table.crossQueueApi"><slot name="submission"><a class="xref" href="xref:Zenith.NET.Submission"><code>Submission</code></a></slot><slot name="submit"><a class="xref" href="xref:Zenith.NET.CommandBuffer.Submit(System.ReadOnlySpan{Zenith.NET.Submission})"><code>CommandBuffer.Submit</code></a></slot></resource></td>
+            <td>
+                <resource key="guides.core.synchronization.mechanisms.table.crossQueueApi">
+                    <slot name="submission"><a class="xref" href="xref:Zenith.NET.Submission"><code>Submission</code></a></slot>
+                    <slot name="submit"><a class="xref" href="xref:Zenith.NET.CommandBuffer.Submit(System.ReadOnlySpan{Zenith.NET.Submission})"><code>CommandBuffer.Submit</code></a></slot>
+                </resource>
+            </td>
         </tr>
         <tr>
             <td><resource key="guides.core.synchronization.mechanisms.table.cpuWait"></resource></td>
@@ -52,9 +49,7 @@ flowchart LR
     </tbody>
 </table>
 
-<h2 id="barriers-and-transitions">
-    <resource key="guides.core.synchronization.barriers.title"></resource>
-</h2>
+<h2 id="barriers-and-transitions"><resource key="guides.core.synchronization.barriers.title"></resource></h2>
 <p>
     <resource key="guides.core.synchronization.barriers.body">
         <slot name="barrier"><a class="xref" href="xref:Zenith.NET.CommandBuffer.Barrier(Zenith.NET.BarrierStages,Zenith.NET.BarrierStages)"><code>Barrier</code></a></slot>
@@ -87,9 +82,7 @@ commandBuffer.Transition(outputTexture, default, TextureLayout.Storage, TextureL
     </p>
 </aside>
 
-<h2 id="submissions-and-waiting">
-    <resource key="guides.core.synchronization.submissions.title"></resource>
-</h2>
+<h2 id="submissions-and-waiting"><resource key="guides.core.synchronization.submissions.title"></resource></h2>
 <p>
     <resource key="guides.core.synchronization.submissions.body">
         <slot name="submit"><a class="xref" href="xref:Zenith.NET.CommandBuffer.Submit(System.ReadOnlySpan{Zenith.NET.Submission})"><code>Submit</code></a></slot>
@@ -115,9 +108,7 @@ Submission computed = computeCommands.Submit(uploaded);
 computed.Wait();
 ```
 
-<h2 id="native-presentation">
-    <resource key="guides.core.synchronization.presentation.title"></resource>
-</h2>
+<h2 id="native-presentation"><resource key="guides.core.synchronization.presentation.title"></resource></h2>
 <p>
     <resource key="guides.core.synchronization.presentation.body">
         <slot name="surface"><a class="xref" href="xref:Zenith.NET.Surface"><code>Surface</code></a></slot>

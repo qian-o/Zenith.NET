@@ -3,16 +3,10 @@ title: '@guides.extensions.skia.title'
 description: '@guides.extensions.skia.description'
 ---
 
-<h1 id="skia">
-    <resource key="guides.extensions.skia.title"></resource>
-</h1>
-<p>
-    <resource key="guides.extensions.skia.description"></resource>
-</p>
+<h1 id="skia"><resource key="guides.extensions.skia.title"></resource></h1>
+<p><resource key="guides.extensions.skia.description"></resource></p>
 
-<h2 id="setup-and-drawing">
-    <resource key="guides.extensions.skia.setup.title"></resource>
-</h2>
+<h2 id="setup-and-drawing"><resource key="guides.extensions.skia.setup.title"></resource></h2>
 <p>
     <resource key="guides.extensions.skia.setup.body">
         <slot name="package"><a href="~/api/Zenith.NET.Extensions.Skia.yml"><code>Zenith.NET.Extensions.Skia</code></a></slot>
@@ -54,9 +48,7 @@ canvasTexture.Render(static canvas =>
 });
 ```
 
-<h2 id="compositing-and-layout">
-    <resource key="guides.extensions.skia.interop.title"></resource>
-</h2>
+<h2 id="compositing-and-layout"><resource key="guides.extensions.skia.interop.title"></resource></h2>
 <p>
     <resource key="guides.extensions.skia.interop.body">
         <slot name="skiaTexture"><a class="xref" href="xref:Zenith.NET.Extensions.Skia.SkiaTexture"><code>SkiaTexture</code></a></slot>

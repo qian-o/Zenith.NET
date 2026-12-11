@@ -3,12 +3,8 @@ title: '@guides.extensions.upscaling.title'
 description: '@guides.extensions.upscaling.description'
 ---
 
-<h1 id="upscaling">
-    <resource key="guides.extensions.upscaling.title"></resource>
-</h1>
-<p>
-    <resource key="guides.extensions.upscaling.description"></resource>
-</p>
+<h1 id="upscaling"><resource key="guides.extensions.upscaling.title"></resource></h1>
+<p><resource key="guides.extensions.upscaling.description"></resource></p>
 
 ```mermaid
 flowchart LR
@@ -17,9 +13,7 @@ flowchart LR
     API -->|"Metal 4"| MetalFX["Apple MetalFX"]
 ```
 
-<h2 id="setup-and-capabilities">
-    <resource key="guides.extensions.upscaling.setup.title"></resource>
-</h2>
+<h2 id="setup-and-capabilities"><resource key="guides.extensions.upscaling.setup.title"></resource></h2>
 <p>
     <resource key="guides.extensions.upscaling.setup.body">
         <slot name="package"><a href="~/api/Zenith.NET.Extensions.Upscaling.yml"><code>Zenith.NET.Extensions.Upscaling</code></a></slot>
@@ -52,9 +46,7 @@ TextureDesc colorDesc = TextureDesc.ColorAttachment(PixelFormat.R16G16B16A16Floa
 Texture colorTexture = context.CreateTexture(colorDesc with { Usages = colorDesc.Usages | TextureUsages.UpscalingInput });
 ```
 
-<h2 id="super-resolution">
-    <resource key="guides.extensions.upscaling.superResolution.title"></resource>
-</h2>
+<h2 id="super-resolution"><resource key="guides.extensions.upscaling.superResolution.title"></resource></h2>
 <p>
     <resource key="guides.extensions.upscaling.superResolution.body">
         <slot name="superResolution"><a class="xref" href="xref:Zenith.NET.Extensions.Upscaling.SuperResolution"><code>SuperResolution</code></a></slot>
@@ -86,9 +78,7 @@ superResolution.Dispatch(commandBuffer, new()
 Texture upscaled = superResolution.Output;
 ```
 
-<h2 id="ray-reconstruction">
-    <resource key="guides.extensions.upscaling.rayReconstruction.title"></resource>
-</h2>
+<h2 id="ray-reconstruction"><resource key="guides.extensions.upscaling.rayReconstruction.title"></resource></h2>
 <p>
     <resource key="guides.extensions.upscaling.rayReconstruction.body">
         <slot name="preset"><a class="xref" href="xref:Zenith.NET.Extensions.Upscaling.RayReconstructionDesc.Preset(Zenith.NET.PixelFormat,System.UInt32,System.UInt32,Zenith.NET.Extensions.Upscaling.UpscalingQuality)"><code>RayReconstructionDesc.Preset</code></a></slot>
@@ -126,9 +116,7 @@ rayReconstruction.Dispatch(commandBuffer, new()
 Texture upscaled = rayReconstruction.Output;
 ```
 
-<h2 id="frame-generation">
-    <resource key="guides.extensions.upscaling.frameGeneration.title"></resource>
-</h2>
+<h2 id="frame-generation"><resource key="guides.extensions.upscaling.frameGeneration.title"></resource></h2>
 <p>
     <resource key="guides.extensions.upscaling.frameGeneration.body">
         <slot name="swapChain"><a class="xref" href="xref:Zenith.NET.Extensions.Upscaling.FrameGenerationSwapChain"><code>FrameGenerationSwapChain</code></a></slot>

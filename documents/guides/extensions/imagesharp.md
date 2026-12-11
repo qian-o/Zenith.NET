@@ -3,16 +3,10 @@ title: '@guides.extensions.imageSharp.title'
 description: '@guides.extensions.imageSharp.description'
 ---
 
-<h1 id="imagesharp">
-    <resource key="guides.extensions.imageSharp.title"></resource>
-</h1>
-<p>
-    <resource key="guides.extensions.imageSharp.description"></resource>
-</p>
+<h1 id="imagesharp"><resource key="guides.extensions.imageSharp.title"></resource></h1>
+<p><resource key="guides.extensions.imageSharp.description"></resource></p>
 
-<h2 id="loading-textures">
-    <resource key="guides.extensions.imageSharp.loading.title"></resource>
-</h2>
+<h2 id="loading-textures"><resource key="guides.extensions.imageSharp.loading.title"></resource></h2>
 <p>
     <resource key="guides.extensions.imageSharp.loading.body">
         <slot name="package"><a href="~/api/Zenith.NET.Extensions.ImageSharp.yml"><code>Zenith.NET.Extensions.ImageSharp</code></a></slot>
@@ -32,9 +26,7 @@ using FileStream stream = File.OpenRead("Assets/Textures/normal.png");
 Texture normalMap = context.LoadTextureFromStream(stream, srgb: false, mipmaps: false);
 ```
 
-<h2 id="behavior-and-layout">
-    <resource key="guides.extensions.imageSharp.parameters.title"></resource>
-</h2>
+<h2 id="behavior-and-layout"><resource key="guides.extensions.imageSharp.parameters.title"></resource></h2>
 <table>
     <thead>
         <tr>

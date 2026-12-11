@@ -11,9 +11,7 @@ description: '@home.description'
                 <span>DirectX 12 · Metal 4 · Vulkan 1.4</span>
             </div>
             <h1>Zenith.NET</h1>
-            <p class="hero-lead">
-                <resource key="home.description"></resource>
-            </p>
+            <p class="hero-lead"><resource key="home.description"></resource></p>
             <div class="geist-hero-actions">
                 <a class="btn-geist-primary" href="~/guides/getting-started/quickstart.md">
                     <resource key="home.action.start"></resource>

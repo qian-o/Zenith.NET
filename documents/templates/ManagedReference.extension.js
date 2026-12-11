@@ -1,4 +1,5 @@
 ﻿const resources = require('./resources.common.js');
+
 const trivialBases = new Set(['System.Object', 'System.ValueType', 'System.Enum', 'System.Delegate', 'System.MulticastDelegate']);
 const isZenithMember = entry => String(entry?.definition || entry?.uid || '').startsWith('Zenith.NET.');
 

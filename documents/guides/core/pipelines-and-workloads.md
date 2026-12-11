@@ -3,16 +3,10 @@ title: '@guides.core.pipelines.title'
 description: '@guides.core.pipelines.description'
 ---
 
-<h1 id="pipelines-and-workloads">
-    <resource key="guides.core.pipelines.title"></resource>
-</h1>
-<p>
-    <resource key="guides.core.pipelines.description"></resource>
-</p>
+<h1 id="pipelines-and-workloads"><resource key="guides.core.pipelines.title"></resource></h1>
+<p><resource key="guides.core.pipelines.description"></resource></p>
 
-<h2 id="graphics-passes">
-    <resource key="guides.core.pipelines.graphics.title"></resource>
-</h2>
+<h2 id="graphics-passes"><resource key="guides.core.pipelines.graphics.title"></resource></h2>
 <p>
     <resource key="guides.core.pipelines.graphics.body">
         <slot name="graphicsPipeline"><a class="xref" href="xref:Zenith.NET.GraphicsPipeline"><code>GraphicsPipeline</code></a></slot>
@@ -57,9 +51,7 @@ commandBuffer.DrawIndexed(indexCount, instanceCount, 0, 0, 0);
 commandBuffer.EndRenderPass();
 ```
 
-<h2 id="compute-pipelines">
-    <resource key="guides.core.pipelines.compute.title"></resource>
-</h2>
+<h2 id="compute-pipelines"><resource key="guides.core.pipelines.compute.title"></resource></h2>
 <p>
     <resource key="guides.core.pipelines.compute.body">
         <slot name="computePipeline"><a class="xref" href="xref:Zenith.NET.ComputePipeline"><code>ComputePipeline</code></a></slot>
@@ -83,9 +75,7 @@ commandBuffer.SetConstantBuffer(constantBuffer, 0);
 commandBuffer.Dispatch(groupCountX, groupCountY, 1);
 ```
 
-<h2 id="indirect-workloads">
-    <resource key="guides.core.pipelines.indirect.title"></resource>
-</h2>
+<h2 id="indirect-workloads"><resource key="guides.core.pipelines.indirect.title"></resource></h2>
 <p>
     <resource key="guides.core.pipelines.indirect.body">
         <slot name="indirectUsage"><a class="xref" href="xref:Zenith.NET.BufferUsages.Indirect"><code>BufferUsages.Indirect</code></a></slot>
@@ -120,9 +110,7 @@ commandBuffer.DrawIndexedIndirect(indirectBuffer, 0, 1);
 commandBuffer.EndRenderPass();
 ```
 
-<h2 id="ray-tracing">
-    <resource key="guides.core.pipelines.rayTracing.title"></resource>
-</h2>
+<h2 id="ray-tracing"><resource key="guides.core.pipelines.rayTracing.title"></resource></h2>
 <p>
     <resource key="guides.core.pipelines.rayTracing.body">
         <slot name="supported"><a class="xref" href="xref:Zenith.NET.Capabilities.RayTracingSupported"><code>Capabilities.RayTracingSupported</code></a></slot>
@@ -229,9 +217,7 @@ float TraceDistance(float3 origin, float3 direction)
 
 ***
 
-<h2 id="mesh-shading">
-    <resource key="guides.core.pipelines.meshShading.title"></resource>
-</h2>
+<h2 id="mesh-shading"><resource key="guides.core.pipelines.meshShading.title"></resource></h2>
 <p>
     <resource key="guides.core.pipelines.meshShading.body">
         <slot name="supported"><a class="xref" href="xref:Zenith.NET.Capabilities.MeshShadingSupported"><code>Capabilities.MeshShadingSupported</code></a></slot>
@@ -271,9 +257,7 @@ commandBuffer.DispatchMesh(taskGroupCount, 1, 1);
 commandBuffer.EndRenderPass();
 ```
 
-<h2 id="queries">
-    <resource key="guides.core.pipelines.queries.title"></resource>
-</h2>
+<h2 id="queries"><resource key="guides.core.pipelines.queries.title"></resource></h2>
 <p>
     <resource key="guides.core.pipelines.queries.body">
         <slot name="queryHeap"><a class="xref" href="xref:Zenith.NET.QueryHeap"><code>QueryHeap</code></a></slot>

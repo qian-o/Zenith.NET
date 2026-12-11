@@ -3,16 +3,10 @@ title: '@guides.gettingStarted.quickstart.title'
 description: '@guides.gettingStarted.quickstart.description'
 ---
 
-<h1 id="quickstart">
-    <resource key="guides.gettingStarted.quickstart.title"></resource>
-</h1>
-<p>
-    <resource key="guides.gettingStarted.quickstart.description"></resource>
-</p>
+<h1 id="quickstart"><resource key="guides.gettingStarted.quickstart.title"></resource></h1>
+<p><resource key="guides.gettingStarted.quickstart.description"></resource></p>
 
-<h2 id="setup">
-    <resource key="guides.gettingStarted.quickstart.setup.title"></resource>
-</h2>
+<h2 id="setup"><resource key="guides.gettingStarted.quickstart.setup.title"></resource></h2>
 <p>
     <resource key="guides.gettingStarted.quickstart.setup.body">
         <slot name="csproj"><code>Quickstart.csproj</code></slot>
@@ -44,9 +38,7 @@ dotnet add package Zenith.NET.Vulkan
     </resource>
 </p>
 
-<h2 id="minimal-application">
-    <resource key="guides.gettingStarted.quickstart.application.title"></resource>
-</h2>
+<h2 id="minimal-application"><resource key="guides.gettingStarted.quickstart.application.title"></resource></h2>
 <p>
     <resource key="guides.gettingStarted.quickstart.application.body">
         <slot name="program"><code>Program.cs</code></slot>
@@ -270,9 +262,7 @@ file readonly struct Vertex(Vector3 position, Vector4 color)
 }
 ```
 
-<h2 id="how-it-works">
-    <resource key="guides.gettingStarted.quickstart.walkthrough.title"></resource>
-</h2>
+<h2 id="how-it-works"><resource key="guides.gettingStarted.quickstart.walkthrough.title"></resource></h2>
 <ul>
     <li>
         <resource key="guides.gettingStarted.quickstart.walkthrough.context">
@@ -305,9 +295,7 @@ file readonly struct Vertex(Vector3 position, Vector4 color)
     </li>
 </ul>
 
-<h2 id="next-steps">
-    <resource key="guides.gettingStarted.quickstart.nextSteps.title"></resource>
-</h2>
+<h2 id="next-steps"><resource key="guides.gettingStarted.quickstart.nextSteps.title"></resource></h2>
 <ul>
     <li>
         <resource key="guides.gettingStarted.quickstart.nextSteps.core">

@@ -3,16 +3,10 @@ title: '@guides.core.resources.title'
 description: '@guides.core.resources.description'
 ---
 
-<h1 id="resources-and-memory">
-    <resource key="guides.core.resources.title"></resource>
-</h1>
-<p>
-    <resource key="guides.core.resources.description"></resource>
-</p>
+<h1 id="resources-and-memory"><resource key="guides.core.resources.title"></resource></h1>
+<p><resource key="guides.core.resources.description"></resource></p>
 
-<h2 id="memory-residency">
-    <resource key="guides.core.resources.residency.title"></resource>
-</h2>
+<h2 id="memory-residency"><resource key="guides.core.resources.residency.title"></resource></h2>
 <p>
     <resource key="guides.core.resources.residency.body">
         <slot name="residency"><a class="xref" href="xref:Zenith.NET.MemoryResidency"><code>MemoryResidency</code></a></slot>
@@ -49,9 +43,7 @@ description: '@guides.core.resources.description'
     </tbody>
 </table>
 
-<h2 id="buffers">
-    <resource key="guides.core.resources.buffers.title"></resource>
-</h2>
+<h2 id="buffers"><resource key="guides.core.resources.buffers.title"></resource></h2>
 <p>
     <resource key="guides.core.resources.buffers.body">
         <slot name="createBuffer"><a class="xref" href="xref:Zenith.NET.GraphicsContext.CreateBuffer(Zenith.NET.BufferDesc)"><code>CreateBuffer</code></a></slot>
@@ -111,9 +103,7 @@ commandBuffer.Upload(indexBuffer, 0, new()
 commandBuffer.Submit().Wait();
 ```
 
-<h2 id="textures">
-    <resource key="guides.core.resources.textures.title"></resource>
-</h2>
+<h2 id="textures"><resource key="guides.core.resources.textures.title"></resource></h2>
 <p>
     <resource key="guides.core.resources.textures.body">
         <slot name="createTexture"><a class="xref" href="xref:Zenith.NET.GraphicsContext.CreateTexture(Zenith.NET.TextureDesc)"><code>CreateTexture</code></a></slot>
@@ -162,9 +152,7 @@ Texture computeOutput = context.CreateTexture(new()
 });
 ```
 
-<h2 id="samplers">
-    <resource key="guides.core.resources.samplers.title"></resource>
-</h2>
+<h2 id="samplers"><resource key="guides.core.resources.samplers.title"></resource></h2>
 <p>
     <resource key="guides.core.resources.samplers.body">
         <slot name="sampler"><a class="xref" href="xref:Zenith.NET.Sampler"><code>Sampler</code></a></slot>
@@ -177,9 +165,7 @@ Sampler linearClamp = context.CreateSampler(SamplerDesc.LinearClamp());
 Sampler anisotropic = context.CreateSampler(SamplerDesc.Anisotropic(16));
 ```
 
-<h2 id="resource-views">
-    <resource key="guides.core.resources.views.title"></resource>
-</h2>
+<h2 id="resource-views"><resource key="guides.core.resources.views.title"></resource></h2>
 <p>
     <resource key="guides.core.resources.views.body">
         <slot name="bufferView"><a class="xref" href="xref:Zenith.NET.BufferView"><code>BufferView</code></a></slot>
@@ -205,9 +191,7 @@ TextureView mipView = context.CreateTextureView(new()
 });
 ```
 
-<h2 id="heaps-and-lifetime">
-    <resource key="guides.core.resources.heaps.title"></resource>
-</h2>
+<h2 id="heaps-and-lifetime"><resource key="guides.core.resources.heaps.title"></resource></h2>
 <p>
     <resource key="guides.core.resources.heaps.body">
         <slot name="getSizeAndAlignment"><a class="xref" href="xref:Zenith.NET.GraphicsContext.GetSizeAndAlignment*"><code>GetSizeAndAlignment</code></a></slot>

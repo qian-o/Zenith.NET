@@ -10,7 +10,7 @@
         <script>
             (() => {
                 let stored = null;
-                try { stored = localStorage.getItem('theme'); } catch {}
+                try { stored = localStorage.getItem('theme'); } catch { }
                 const resolved = stored === 'light' || stored === 'dark'
                     ? stored
                     : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');

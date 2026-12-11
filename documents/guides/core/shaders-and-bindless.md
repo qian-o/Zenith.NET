@@ -3,16 +3,10 @@ title: '@guides.core.shaders.title'
 description: '@guides.core.shaders.description'
 ---
 
-<h1 id="shaders-and-bindless">
-    <resource key="guides.core.shaders.title"></resource>
-</h1>
-<p>
-    <resource key="guides.core.shaders.description"></resource>
-</p>
+<h1 id="shaders-and-bindless"><resource key="guides.core.shaders.title"></resource></h1>
+<p><resource key="guides.core.shaders.description"></resource></p>
 
-<h2 id="compiling-slang">
-    <resource key="guides.core.shaders.compilation.title"></resource>
-</h2>
+<h2 id="compiling-slang"><resource key="guides.core.shaders.compilation.title"></resource></h2>
 <p>
     <resource key="guides.core.shaders.compilation.runtime">
         <slot name="compilerPackage"><code>Zenith.NET.Compiler</code></slot>
@@ -52,9 +46,7 @@ using Shader computeShader = context.CreateShader(new()
 });
 ```
 
-<h2 id="bindless-model">
-    <resource key="guides.core.shaders.bindless.title"></resource>
-</h2>
+<h2 id="bindless-model"><resource key="guides.core.shaders.bindless.title"></resource></h2>
 <p>
     <resource key="guides.core.shaders.bindless.body">
         <slot name="resourceHandle"><a class="xref" href="xref:Zenith.NET.ResourceHandle"><code>ResourceHandle</code></a></slot>
@@ -137,15 +129,14 @@ float4 MainFS(float2 uv : TEXCOORD0) : SV_TARGET
 
 ***
 
-<h2 id="handle-mapping">
-    <resource key="guides.core.shaders.mapping.title"></resource>
-</h2>
+<h2 id="handle-mapping"><resource key="guides.core.shaders.mapping.title"></resource></h2>
 <p>
     <resource key="guides.core.shaders.mapping.body">
         <slot name="bufferView"><a class="xref" href="xref:Zenith.NET.BufferView"><code>BufferView</code></a></slot>
         <slot name="textureView"><a class="xref" href="xref:Zenith.NET.TextureView"><code>TextureView</code></a></slot>
     </resource>
 </p>
+
 <table>
     <thead>
         <tr>
@@ -193,9 +184,7 @@ float4 MainFS(float2 uv : TEXCOORD0) : SV_TARGET
     </tbody>
 </table>
 
-<h2 id="layout-and-matrices">
-    <resource key="guides.core.shaders.layout.title"></resource>
-</h2>
+<h2 id="layout-and-matrices"><resource key="guides.core.shaders.layout.title"></resource></h2>
 <ul>
     <li>
         <resource key="guides.core.shaders.layout.vertex">

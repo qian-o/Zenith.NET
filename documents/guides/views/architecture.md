@@ -3,16 +3,10 @@ title: '@guides.views.architecture.title'
 description: '@guides.views.architecture.description'
 ---
 
-<h1 id="views-architecture">
-    <resource key="guides.views.architecture.title"></resource>
-</h1>
-<p>
-    <resource key="guides.views.architecture.description"></resource>
-</p>
+<h1 id="views-architecture"><resource key="guides.views.architecture.title"></resource></h1>
+<p><resource key="guides.views.architecture.description"></resource></p>
 
-<h2 id="frame-lifecycle">
-    <resource key="guides.views.architecture.lifecycle.title"></resource>
-</h2>
+<h2 id="frame-lifecycle"><resource key="guides.views.architecture.lifecycle.title"></resource></h2>
 <p>
     <resource key="guides.views.architecture.lifecycle.body">
         <slot name="iZenithView"><a class="xref" href="xref:Zenith.NET.Views.IZenithView"><code>IZenithView</code></a></slot>
@@ -34,9 +28,7 @@ sequenceDiagram
     Note over View: Submit() & Present()
 ```
 
-<h2 id="handler-contract">
-    <resource key="guides.views.architecture.contract.title"></resource>
-</h2>
+<h2 id="handler-contract"><resource key="guides.views.architecture.contract.title"></resource></h2>
 <ul>
     <li>
         <resource key="guides.views.architecture.contract.dimensions">
@@ -63,9 +55,7 @@ sequenceDiagram
     </li>
 </ul>
 
-<h2 id="views-vs-swapchain">
-    <resource key="guides.views.architecture.comparison.title"></resource>
-</h2>
+<h2 id="views-vs-swapchain"><resource key="guides.views.architecture.comparison.title"></resource></h2>
 <table>
     <thead>
         <tr>
@@ -83,12 +73,21 @@ sequenceDiagram
         <tr>
             <td><resource key="guides.views.architecture.comparison.table.presentation"></resource></td>
             <td><resource key="guides.views.architecture.comparison.table.viewsPresentation"></resource></td>
-            <td><resource key="guides.views.architecture.comparison.table.swapChainPresentation"><slot name="resize"><a class="xref" href="xref:Zenith.NET.SwapChain.Resize(System.UInt32,System.UInt32)"><code>Resize</code></a></slot><slot name="refresh"><a class="xref" href="xref:Zenith.NET.SwapChain.Refresh(Zenith.NET.Surface)"><code>Refresh</code></a></slot></resource></td>
+            <td>
+                <resource key="guides.views.architecture.comparison.table.swapChainPresentation">
+                    <slot name="resize"><a class="xref" href="xref:Zenith.NET.SwapChain.Resize(System.UInt32,System.UInt32)"><code>Resize</code></a></slot>
+                    <slot name="refresh"><a class="xref" href="xref:Zenith.NET.SwapChain.Refresh(Zenith.NET.Surface)"><code>Refresh</code></a></slot>
+                </resource>
+            </td>
         </tr>
         <tr>
             <td><resource key="guides.views.architecture.comparison.table.frameGeneration"></resource></td>
             <td><resource key="guides.views.architecture.comparison.table.viewsFrameGeneration"></resource></td>
-            <td><resource key="guides.views.architecture.comparison.table.swapChainFrameGeneration"><slot name="fgSwapChain"><a class="xref" href="xref:Zenith.NET.Extensions.Upscaling.FrameGenerationSwapChain"><code>FrameGenerationSwapChain</code></a></slot></resource></td>
+            <td>
+                <resource key="guides.views.architecture.comparison.table.swapChainFrameGeneration">
+                    <slot name="fgSwapChain"><a class="xref" href="xref:Zenith.NET.Extensions.Upscaling.FrameGenerationSwapChain"><code>FrameGenerationSwapChain</code></a></slot>
+                </resource>
+            </td>
         </tr>
     </tbody>
 </table>

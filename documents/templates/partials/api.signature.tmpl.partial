@@ -33,7 +33,8 @@
     {{#showType}}
         <dl class="api-value">
             <dt data-resource="{{labelKey}}">{{label}}</dt>
-            <dd>{{{type}}}
+            <dd>
+                {{{type}}}
                 {{#description}}
                     <div>{{{description}}}</div>
                 {{/description}}
