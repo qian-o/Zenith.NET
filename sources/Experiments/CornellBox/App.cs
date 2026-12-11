@@ -187,15 +187,15 @@ internal static unsafe class App
         Context.EndImGuiFrame(commandBuffer, ColorAttachment.Clear(drawable, default));
         commandBuffer.Transition(drawable, default, TextureLayout.ColorAttachment, TextureLayout.Sampled);
 
-        commandBuffer.Submit();
+        Submission submission = commandBuffer.Submit();
 
         if (isFrameGenerationEnabled)
         {
-            swapChain.Present(args);
+            swapChain.Present(args, submission);
         }
         else
         {
-            swapChain.Present();
+            swapChain.Present(submission);
         }
     }
 

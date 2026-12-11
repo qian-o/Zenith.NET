@@ -34,25 +34,29 @@ public class FrameGenerationSwapChain : GraphicsResource
 
     public Texture Drawable => drawable ??= UpscalingBridge.CreateOutput(Context, Desc.Format, Desc.Surface.Width, Desc.Surface.Height);
 
-    public void Present()
+    public void Present(params ReadOnlySpan<Submission> waits)
     {
         Texture color = Drawable;
 
         FlushPendingPresent();
-        Context.GraphicsQueue.WaitIdle();
 
-        Copy(color);
+        if (waits.IsEmpty)
+        {
+            Context.WaitIdle();
+        }
+
+        Copy(color, waits);
         swapChain.Present();
 
         pacer.Next(false);
         hasPendingReset = true;
     }
 
-    public void Present(FrameGenerationSwapChainArgs args)
+    public void Present(FrameGenerationSwapChainArgs args, params ReadOnlySpan<Submission> waits)
     {
         if (cooldown.IsRunning && cooldown.Elapsed.TotalSeconds < ResizeCooldownInSeconds)
         {
-            Present();
+            Present(waits);
 
             return;
         }
@@ -82,7 +86,7 @@ public class FrameGenerationSwapChain : GraphicsResource
             Reset = args.Reset
         });
 
-        Submission wait = commandBuffer.Submit();
+        Submission wait = commandBuffer.Submit(waits);
 
         FlushPendingPresent();
 
@@ -188,13 +192,7 @@ public class FrameGenerationSwapChain : GraphicsResource
 
         FlushPendingPresent();
 
-        if (frameGeneration is not null)
-        {
-            Context.GraphicsQueue.WaitIdle();
-
-            frameGeneration.Dispose();
-        }
-
+        frameGeneration?.Dispose();
         frameGeneration = Context.CreateFrameGeneration(new()
         {
             Format = Desc.Format,
@@ -211,7 +209,7 @@ public class FrameGenerationSwapChain : GraphicsResource
     {
         if (frameGeneration is not null || drawable is not null)
         {
-            Context.GraphicsQueue.WaitIdle();
+            Context.WaitIdle();
         }
 
         frameGeneration?.Dispose();
