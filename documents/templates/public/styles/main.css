@@ -6,7 +6,6 @@
 :root {
     color-scheme: light;
     scroll-behavior: auto;
-
     /* Motion tokens */
     --geist-ease: cubic-bezier(0.16, 1, 0.3, 1);
     --geist-spring: cubic-bezier(0.22, 1, 0.36, 1);
@@ -14,7 +13,6 @@
     --geist-fast: 140ms;
     --geist-normal: 220ms;
     --geist-spotlight: rgb(0 0 0 / 2.4%);
-
     /* Light theme tokens */
     --geist-bg: #ffffff;
     --geist-surface: #fafafa;
@@ -44,7 +42,6 @@
     --geist-warn-border: rgb(217 119 6 / 34%);
     --geist-warn-label: #b45309;
     --geist-success-bg: rgb(34 197 94 / 8%);
-
     /* Layout geometry */
     --geist-radius-sm: 6px;
     --geist-radius-md: 8px;
@@ -55,7 +52,6 @@
     --geist-frame-pad: 24px;
     --geist-sidebar-guides: 248px;
     --geist-sidebar-api: 300px;
-
     /* Typography stacks */
     --geist-font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", "PingFang SC", "Hiragino Sans", "Hiragino Sans GB", "Apple SD Gothic Neo", "Microsoft YaHei UI", "Microsoft YaHei", "Yu Gothic UI", "Malgun Gothic", "Noto Sans SC", "Noto Sans JP", "Noto Sans KR", sans-serif;
     --geist-font-mono: "SFMono-Regular", ui-monospace, Menlo, "Cascadia Mono", Consolas, "Liberation Mono", "PingFang SC", "Hiragino Sans", "Apple SD Gothic Neo", "Microsoft YaHei UI", "Microsoft YaHei", "Yu Gothic UI", "Malgun Gothic", "Noto Sans SC", "Noto Sans JP", "Noto Sans KR", monospace;
@@ -63,7 +59,6 @@
 
 [data-theme="dark"] {
     color-scheme: dark;
-
     /* Dark theme tokens */
     --geist-spotlight: rgb(255 255 255 / 4%);
     --geist-bg: #0a0a0a;
@@ -134,16 +129,17 @@ img, svg {
     vertical-align: middle;
 }
 
-svg.geist-icon {
-    display: block;
-    flex-shrink: 0;
-}
+    svg.geist-icon {
+        display: block;
+        flex-shrink: 0;
+    }
 
 @keyframes geistPopoverIn {
     from {
         opacity: 0;
         transform: translateY(-4px) scale(0.97);
     }
+
     to {
         opacity: 1;
         transform: translateY(0) scale(1);
@@ -155,6 +151,7 @@ svg.geist-icon {
         opacity: 0;
         transform: translateY(4px);
     }
+
     to {
         opacity: 1;
         transform: translateY(0);
@@ -165,6 +162,7 @@ svg.geist-icon {
     0% {
         background-color: var(--geist-accent-soft);
     }
+
     100% {
         background-color: transparent;
     }
@@ -225,25 +223,25 @@ a {
     transition: color var(--geist-fast) var(--geist-ease);
 }
 
-a:hover {
-    color: var(--geist-accent);
-    text-decoration: underline;
-}
+    a:hover {
+        color: var(--geist-accent);
+        text-decoration: underline;
+    }
 
 article {
     overflow-wrap: anywhere;
 }
 
-article :is(h1, h2, h3, h4, h5, h6) {
-    color: var(--geist-text);
-    font-weight: 650;
-    line-height: 1.25;
-}
+    article :is(h1, h2, h3, h4, h5, h6) {
+        color: var(--geist-text);
+        font-weight: 650;
+        line-height: 1.25;
+    }
 
-article :is(h2, h3).is-targeted {
-    border-radius: 4px;
-    animation: geistTargetFlash 1.1s var(--geist-ease);
-}
+    article :is(h2, h3).is-targeted {
+        border-radius: 4px;
+        animation: geistTargetFlash 1.1s var(--geist-ease);
+    }
 
 body.zenith-geist article,
 body.zenith-geist article [id] {
@@ -321,9 +319,9 @@ article blockquote {
     color: var(--geist-secondary);
 }
 
-article blockquote > :last-child {
-    margin-bottom: 0;
-}
+    article blockquote > :last-child {
+        margin-bottom: 0;
+    }
 
 hr {
     margin: 32px 0;

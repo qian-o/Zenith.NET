@@ -671,7 +671,7 @@ function enhanceArticleElements() {
         const button = event.target.closest('.code-action, [data-copy-text]');
         if (!button) return;
         if (button.hasAttribute('data-copy-text')) {
-            navigator.clipboard?.writeText(button.dataset.copyText).catch(() => {});
+            navigator.clipboard?.writeText(button.dataset.copyText).catch(() => { });
         }
         clearTimeout(button._copyTimer);
         button.classList.add('is-copied');
