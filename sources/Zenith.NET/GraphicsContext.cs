@@ -140,8 +140,6 @@ public abstract class GraphicsContext : DisposableObject
 
     protected override void Destroy()
     {
-        WaitIdle();
-
         Capabilities.Dispose();
         GraphicsQueue.Dispose();
         ComputeQueue.Dispose();
