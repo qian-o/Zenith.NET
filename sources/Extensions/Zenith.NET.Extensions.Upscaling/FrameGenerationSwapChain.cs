@@ -71,6 +71,12 @@ public class FrameGenerationSwapChain : GraphicsResource
             hasPendingReset = false;
         }
 
+        if (waits.IsEmpty)
+        {
+            FlushPendingPresent();
+            Context.WaitIdle();
+        }
+
         CommandBuffer commandBuffer = Context.GraphicsQueue.CommandBuffer();
 
         frameGeneration!.Dispatch(commandBuffer, new()
