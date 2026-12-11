@@ -635,7 +635,7 @@ internal class OverlayPass : DisposableObject
         float textWidth = smallFont.MeasureText(text);
         float pillWidth = textWidth + 18.0f;
 
-        float left = Math.Clamp(anchor.MidX - (pillWidth * 0.5f), OverlayHandler.Margin, App.LogicalWidth - OverlayHandler.Margin - pillWidth);
+        float left = Math.Clamp(anchor.MidX - (pillWidth * 0.5f), OverlayHandler.Margin, MathF.Max(OverlayHandler.Margin, App.LogicalWidth - OverlayHandler.Margin - pillWidth));
         float top = anchor.Top > App.LogicalHeight * 0.5f ? anchor.Top - PillHeight - 10.0f : anchor.Bottom + 10.0f;
         SKRect pill = new(left, top, left + pillWidth, top + PillHeight);
 

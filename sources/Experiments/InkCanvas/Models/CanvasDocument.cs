@@ -342,11 +342,17 @@ internal class CanvasDocument : DisposableObject
 
     public int FindTopmostStrokeAt(SKPoint worldPoint, float tolerance)
     {
-        for (int i = strokes.Count - 1; i >= 0; i--)
+        for (int layer = 0; layer < 2; layer++)
         {
-            if (strokes[i].HitTest(worldPoint, tolerance))
+            bool matchHighlighter = layer is 1;
+
+            for (int i = strokes.Count - 1; i >= 0; i--)
             {
-                return i;
+                InkStroke stroke = strokes[i];
+                if (stroke.IsHighlighter == matchHighlighter && stroke.HitTest(worldPoint, tolerance))
+                {
+                    return i;
+                }
             }
         }
 

@@ -561,7 +561,7 @@ internal class OverlayHandler(float telemetryStatsWidth)
             const float PopoverWidth = (Padding * 2.0f) + (CardWidth * 2.0f) + CardGap;
             const float PopoverHeight = Padding + HeaderHeight + (CardHeight * 3.0f) + (CardGap * 2.0f) + Padding;
 
-            float left = Math.Clamp(QuickActionsRect.Right - PopoverWidth, Margin, logicalWidth - Margin - PopoverWidth);
+            float left = Math.Clamp(QuickActionsRect.Right - PopoverWidth, Margin, MathF.Max(Margin, logicalWidth - Margin - PopoverWidth));
             float top = QuickActionsRect.Bottom + 8.0f;
 
             ThemePopoverRect = new(left, top, left + PopoverWidth, top + PopoverHeight);
