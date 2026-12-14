@@ -5,19 +5,11 @@ namespace Zenith.NET.Views.WinUI;
 
 public partial class ZenithView : SwapChainPanel, IZenithView
 {
-    public static readonly DependencyProperty GraphicsContextProperty = DependencyProperty.Register(nameof(GraphicsContext),
-                                                                                                    typeof(GraphicsContext),
-                                                                                                    typeof(ZenithView),
-                                                                                                    new(null));
-
-    private readonly FrameScheduler scheduler;
+    public static readonly DependencyProperty GraphicsContextProperty = DependencyProperty.Register(nameof(GraphicsContext), typeof(GraphicsContext), typeof(ZenithView), new(null, OnGraphicsContextChanged));
 
     public ZenithView()
     {
-        scheduler = new(this);
-
-        Loaded += async (_, _) => await scheduler.StartAsync();
-        Unloaded += async (_, _) => await scheduler.StopAsync();
+        Unloaded += (_, _) => ReleaseResources();
     }
 
     public GraphicsContext? GraphicsContext
@@ -26,12 +18,17 @@ public partial class ZenithView : SwapChainPanel, IZenithView
         set => SetValue(GraphicsContextProperty, value);
     }
 
-    public event EventHandler<UpdateEventArgs>? UpdateRequested;
+    public Texture? Drawable => EnsureResources();
 
-    public event EventHandler<RenderEventArgs>? RenderRequested;
+    public TextureLayout PresentLayout => PresentLayoutImpl;
 
-    void IZenithView.UI(Action action)
+    public void Present()
     {
-        DispatcherQueue.TryEnqueue(action.Invoke);
+        PresentImpl();
+    }
+
+    private static void OnGraphicsContextChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        ((ZenithView)d).ReleaseResources();
     }
 }

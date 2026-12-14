@@ -3,7 +3,9 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Media;
-using Avalonia.Threading;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
+using AvaloniaPixelFormat = Avalonia.Platform.PixelFormat;
 
 namespace Zenith.NET.Views.Avalonia;
 
@@ -11,16 +13,12 @@ public class ZenithView : TemplatedControl, IZenithView
 {
     public static readonly StyledProperty<GraphicsContext?> GraphicsContextProperty = AvaloniaProperty.Register<ZenithView, GraphicsContext?>(nameof(GraphicsContext));
 
-    private readonly FrameScheduler scheduler;
-
-    private Surface? surface;
+    private ReadbackSurface? surface;
+    private WriteableBitmap? bitmap;
 
     public ZenithView()
     {
-        scheduler = new(this);
-
-        Loaded += async (_, _) => await scheduler.StartAsync();
-        Unloaded += async (_, _) => await scheduler.StopAsync();
+        Unloaded += (_, _) => ReleaseResources();
     }
 
     public GraphicsContext? GraphicsContext
@@ -29,15 +27,28 @@ public class ZenithView : TemplatedControl, IZenithView
         set => SetValue(GraphicsContextProperty, value);
     }
 
-    public event EventHandler<UpdateEventArgs>? UpdateRequested;
+    public Texture? Drawable => EnsureResources();
 
-    public event EventHandler<RenderEventArgs>? RenderRequested;
+    public TextureLayout PresentLayout => TextureLayout.CopySrc;
+
+    public void Present()
+    {
+        if (surface is null || bitmap is null)
+        {
+            return;
+        }
+
+        using ILockedFramebuffer framebuffer = bitmap.Lock();
+        surface.Flush(framebuffer.Address, (uint)framebuffer.RowBytes, IZenithView.Format is PixelFormat.B8G8R8A8UNorm);
+
+        InvalidateVisual();
+    }
 
     public override void Render(DrawingContext context)
     {
-        if (surface is not null)
+        if (bitmap is not null && Bounds.Width > 0.0 && Bounds.Height > 0.0)
         {
-            context.DrawImage(surface.Bitmap, new(0, 0, Bounds.Width, Bounds.Height));
+            context.DrawImage(bitmap, new(0.0, 0.0, Bounds.Width, Bounds.Height));
         }
 
         if (Design.IsDesignMode)
@@ -47,8 +58,7 @@ public class ZenithView : TemplatedControl, IZenithView
                 StartPoint = new(0.0, 0.0, RelativeUnit.Relative),
                 EndPoint = new(1.0, 1.0, RelativeUnit.Relative),
                 SpreadMethod = GradientSpreadMethod.Reflect,
-                GradientStops = [new(Color.FromRgb(0x51, 0x2B, 0xD4), 0.0), new(Color.FromRgb(0x8A, 0x58, 0xFF), 0.45), new(Color.FromRgb(0x00, 0xA4, 0xEF), 1.0)],
-                Transform = new TranslateTransform(scheduler.TotalSeconds * 0.06 % 1.0, scheduler.TotalSeconds * 0.06 % 1.0)
+                GradientStops = [new(Color.FromRgb(0x51, 0x2B, 0xD4), 0.0), new(Color.FromRgb(0x8A, 0x58, 0xFF), 0.45), new(Color.FromRgb(0x00, 0xA4, 0xEF), 1.0)]
             };
 
             context.DrawRectangle(brush, null, new(0.0, 0.0, Bounds.Width, Bounds.Height));
@@ -79,55 +89,45 @@ public class ZenithView : TemplatedControl, IZenithView
         }
     }
 
-    void IZenithView.UI(Action action)
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
-        Dispatcher.InvokeAsync(action);
+        base.OnPropertyChanged(change);
+
+        if (change.Property == GraphicsContextProperty)
+        {
+            ReleaseResources();
+        }
     }
 
-    void IZenithView.EnsureResources()
+    private Texture? EnsureResources()
     {
-        if (GraphicsContext is null)
+        if (GraphicsContext is null || Bounds.Width <= 0.0 || Bounds.Height <= 0.0)
         {
-            return;
+            return null;
         }
 
-        uint width = Math.Clamp((uint)Math.Ceiling(Bounds.Width), 1, uint.MaxValue);
-        uint height = Math.Clamp((uint)Math.Ceiling(Bounds.Height), 1, uint.MaxValue);
+        double scale = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1.0;
+        uint width = (uint)Math.Ceiling(Bounds.Width * scale);
+        uint height = (uint)Math.Ceiling(Bounds.Height * scale);
 
-        if (surface is null || surface.Width != width || surface.Height != height)
+        if (surface is null || surface.Context != GraphicsContext || surface.Width != width || surface.Height != height)
         {
-            ((IZenithView)this).ReleaseResources();
+            ReleaseResources();
+
+            AvaloniaPixelFormat format = IZenithView.Format is PixelFormat.R8G8B8A8UNorm ? AvaloniaPixelFormat.Rgba8888 : AvaloniaPixelFormat.Bgra8888;
 
             surface = new(GraphicsContext, width, height);
-        }
-    }
-
-    void IZenithView.Tick()
-    {
-        if (GraphicsContext is null || surface is null)
-        {
-            return;
+            bitmap = new(new((int)width, (int)height), new(96.0, 96.0), format, AlphaFormat.Premul);
         }
 
-        CommandBuffer commandBuffer = GraphicsContext.GraphicsQueue.CommandBuffer();
-
-        commandBuffer.Transition(surface.Drawable, default, TextureLayout.Undefined, TextureLayout.ColorAttachment);
-
-        UpdateRequested?.Invoke(this, new(scheduler.UpdateSeconds, scheduler.TotalSeconds));
-        RenderRequested?.Invoke(this, new(scheduler.RenderSeconds, scheduler.TotalSeconds, commandBuffer, surface.Drawable));
-
-        commandBuffer.Transition(surface.Drawable, default, TextureLayout.ColorAttachment, TextureLayout.CopySrc);
-
-        surface.Flush(commandBuffer);
+        return surface.Drawable;
     }
 
-    void IZenithView.Present()
+    private void ReleaseResources()
     {
-        InvalidateVisual();
-    }
+        bitmap?.Dispose();
+        bitmap = null;
 
-    void IZenithView.ReleaseResources()
-    {
         surface?.Dispose();
         surface = null;
     }

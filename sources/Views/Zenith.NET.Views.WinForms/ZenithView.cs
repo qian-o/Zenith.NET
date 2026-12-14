@@ -6,24 +6,36 @@ namespace Zenith.NET.Views.WinForms;
 
 public class ZenithView : Control, IZenithView
 {
-    private readonly FrameScheduler scheduler;
-
     private SwapChain? swapChain;
 
     public ZenithView()
     {
-        scheduler = new(this);
-
-        HandleCreated += async (_, _) => await scheduler.StartAsync();
-        HandleDestroyed += async (_, _) => await scheduler.StopAsync();
+        HandleDestroyed += (_, _) => ReleaseResources();
     }
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-    public GraphicsContext? GraphicsContext { get; set; }
+    public GraphicsContext? GraphicsContext
+    {
+        get;
+        set
+        {
+            if (field != value)
+            {
+                field = value;
 
-    public event EventHandler<UpdateEventArgs>? UpdateRequested;
+                ReleaseResources();
+            }
+        }
+    }
 
-    public event EventHandler<RenderEventArgs>? RenderRequested;
+    public Texture? Drawable => EnsureResources();
+
+    public TextureLayout PresentLayout => TextureLayout.Present;
+
+    public void Present()
+    {
+        swapChain?.Present();
+    }
 
     protected override void OnPaint(PaintEventArgs e)
     {
@@ -32,8 +44,6 @@ public class ZenithView : Control, IZenithView
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
             e.Graphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
             e.Graphics.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
-
-            float t = (float)(scheduler.TotalSeconds * 0.06 % 1.0);
 
             using LinearGradientBrush brush = new(ClientRectangle, Color.Black, Color.Black, 45.0f, true)
             {
@@ -44,7 +54,6 @@ public class ZenithView : Control, IZenithView
                 },
                 WrapMode = WrapMode.TileFlipXY
             };
-            brush.TranslateTransform(t * ClientRectangle.Width, t * ClientRectangle.Height);
 
             e.Graphics.FillRectangle(brush, ClientRectangle);
 
@@ -61,60 +70,35 @@ public class ZenithView : Control, IZenithView
         }
     }
 
-    void IZenithView.UI(Action action)
+    private Texture? EnsureResources()
     {
-        InvokeAsync(action);
-    }
-
-    void IZenithView.EnsureResources()
-    {
-        if (GraphicsContext is null || ClientSize.Width is 0 || ClientSize.Height is 0)
+        if (!IsHandleCreated || GraphicsContext is null || ClientSize.Width <= 0 || ClientSize.Height <= 0)
         {
-            return;
+            return null;
         }
 
-        uint width = Math.Clamp((uint)ClientSize.Width, 1, uint.MaxValue);
-        uint height = Math.Clamp((uint)ClientSize.Height, 1, uint.MaxValue);
+        uint width = (uint)ClientSize.Width;
+        uint height = (uint)ClientSize.Height;
 
-        if (swapChain is null)
+        if (swapChain is null || swapChain.Context != GraphicsContext)
         {
+            ReleaseResources();
+
             swapChain = GraphicsContext.CreateSwapChain(new()
             {
                 Surface = Surface.Win32(Handle, width, height),
-                Format = ZenithViewHelper.DrawableFormat
+                Format = IZenithView.Format
             });
         }
         else if (swapChain.Desc.Surface.Width != width || swapChain.Desc.Surface.Height != height)
         {
             swapChain.Resize(width, height);
         }
+
+        return swapChain.Drawable;
     }
 
-    void IZenithView.Tick()
-    {
-        if (GraphicsContext is null || swapChain is null)
-        {
-            return;
-        }
-
-        CommandBuffer commandBuffer = GraphicsContext.GraphicsQueue.CommandBuffer();
-
-        commandBuffer.Transition(swapChain.Drawable, default, TextureLayout.Undefined, TextureLayout.ColorAttachment);
-
-        UpdateRequested?.Invoke(this, new(scheduler.UpdateSeconds, scheduler.TotalSeconds));
-        RenderRequested?.Invoke(this, new(scheduler.RenderSeconds, scheduler.TotalSeconds, commandBuffer, swapChain.Drawable));
-
-        commandBuffer.Transition(swapChain.Drawable, default, TextureLayout.ColorAttachment, TextureLayout.Present);
-
-        commandBuffer.Submit().Wait();
-    }
-
-    void IZenithView.Present()
-    {
-        swapChain?.Present();
-    }
-
-    void IZenithView.ReleaseResources()
+    private void ReleaseResources()
     {
         swapChain?.Dispose();
         swapChain = null;
