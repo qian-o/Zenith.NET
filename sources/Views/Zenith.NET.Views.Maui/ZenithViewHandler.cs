@@ -24,7 +24,6 @@ internal class ZenithViewHandler() : ViewHandler<ZenithView, MauiZenithView>(map
 
     private static void MapBackground(ZenithViewHandler handler, ZenithView view)
     {
-        // ZenithView does not support Background property.
     }
 
     private static void MapGraphicsContext(ZenithViewHandler handler, ZenithView view)
