@@ -29,7 +29,7 @@ public partial class ZenithView
         {
             ReleaseResources();
 
-            surface = new(GraphicsContext, ElementCompositionPreview.GetElementVisual(this).Compositor, width, height);
+            surface = new(GraphicsContext, width, height);
 
             ElementCompositionPreview.SetElementChildVisual(this, surface.Visual);
         }
@@ -62,8 +62,8 @@ internal unsafe class Surface : ReadbackSurface
     [return: UnsafeAccessorType("Uno.UI.Composition.ICompositionTarget, Uno.UI.Composition")]
     private static extern object? GetCompositionTarget(Visual visual);
 
-    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "get_Renderer")]
-    private static extern IDrawingFactory? GetRenderer(CompositionTarget target);
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "ResolveRenderer")]
+    private static extern IDrawingFactory? ResolveRenderer(CompositionTarget target);
 
     [UnsafeAccessor(UnsafeAccessorKind.Constructor)]
     [return: UnsafeAccessorType("Microsoft.UI.Composition.CompositionImageSurface, Uno.UI.Composition")]
@@ -72,11 +72,11 @@ internal unsafe class Surface : ReadbackSurface
     private readonly void* pixels;
     private readonly CompositionSurfaceBrush brush;
 
-    private CompositionObject? imageSurface;
-
-    public Surface(GraphicsContext context, Compositor compositor, uint width, uint height) : base(context, width, height)
+    public Surface(GraphicsContext context, uint width, uint height) : base(context, width, height)
     {
         pixels = NativeMemory.Alloc((nuint)width * height * 4);
+
+        Compositor compositor = CompositionTarget.GetCompositorForCurrentThread();
 
         brush = compositor.CreateSurfaceBrush();
         brush.Stretch = CompositionStretch.Fill;
@@ -89,7 +89,7 @@ internal unsafe class Surface : ReadbackSurface
 
     public void Present()
     {
-        if (GetCompositionTarget(Visual) is not CompositionTarget target || GetRenderer(target) is not IDrawingFactory renderer)
+        if (GetCompositionTarget(Visual) is not CompositionTarget target || ResolveRenderer(target) is not IDrawingFactory renderer)
         {
             return;
         }
@@ -97,19 +97,18 @@ internal unsafe class Surface : ReadbackSurface
         Flush((nint)pixels, Width * 4, bgra: true);
 
         ITexture texture = renderer.CreateTexture((int)Width, (int)Height, new(pixels, (int)(Width * Height * 4)));
-        CompositionObject next = (CompositionObject)CreateImageSurface(texture);
+        ICompositionSurface surface = (ICompositionSurface)CreateImageSurface(texture);
 
-        brush.Surface = (ICompositionSurface)next;
-
-        imageSurface?.Dispose();
-        imageSurface = next;
+        IDisposable? previous = (IDisposable?)brush.Surface;
+        brush.Surface = surface;
+        previous?.Dispose();
     }
 
     protected override void Destroy()
     {
+        ((IDisposable?)brush.Surface)?.Dispose();
         Visual.Dispose();
         brush.Dispose();
-        imageSurface?.Dispose();
         NativeMemory.Free(pixels);
 
         base.Destroy();
