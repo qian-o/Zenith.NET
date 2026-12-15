@@ -1,15 +1,16 @@
 ﻿#if !WINDOWS
-using System.Runtime.InteropServices.WindowsRuntime;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using Microsoft.UI.Composition;
+using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Media;
-using Microsoft.UI.Xaml.Media.Imaging;
+using Uno.UI.Composition.Drawing;
 
 namespace Zenith.NET.Views.WinUI;
 
-public unsafe partial class ZenithView
+public partial class ZenithView
 {
-    private ReadbackSurface? surface;
-    private WriteableBitmap? bitmap;
-    private byte[]? pixels;
+    private Surface? surface;
 
     private static TextureLayout PresentLayoutImpl => TextureLayout.CopySrc;
 
@@ -28,43 +29,90 @@ public unsafe partial class ZenithView
         {
             ReleaseResources();
 
-            surface = new(GraphicsContext, width, height);
-            bitmap = new((int)width, (int)height);
-            pixels = new byte[width * height * 4];
+            surface = new(GraphicsContext, ElementCompositionPreview.GetElementVisual(this).Compositor, width, height);
 
-            Background = new ImageBrush() { ImageSource = bitmap };
+            ElementCompositionPreview.SetElementChildVisual(this, surface.Visual);
         }
+
+        surface.Visual.Size = new((float)ActualWidth, (float)ActualHeight);
 
         return surface.Drawable;
     }
 
     private void PresentImpl()
     {
-        if (surface is null || bitmap is null || pixels is null)
-        {
-            return;
-        }
-
-        fixed (byte* pointer = pixels)
-        {
-            surface.Flush((nint)pointer, surface.Width * 4, bgra: true);
-        }
-
-        pixels.CopyTo(bitmap.PixelBuffer);
-        bitmap.Invalidate();
+        surface?.Present();
     }
 
     private void ReleaseResources()
     {
-        Background = null;
+        if (surface is not null)
+        {
+            ElementCompositionPreview.SetElementChildVisual(this, null);
 
-        pixels = null;
+            surface.Dispose();
+            surface = null;
+        }
+    }
+}
 
-        bitmap?.Dispose();
-        bitmap = null;
+internal unsafe class Surface : ReadbackSurface
+{
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "get_CompositionTarget")]
+    [return: UnsafeAccessorType("Uno.UI.Composition.ICompositionTarget, Uno.UI.Composition")]
+    private static extern object? GetCompositionTarget(Visual visual);
 
-        surface?.Dispose();
-        surface = null;
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "get_Renderer")]
+    private static extern IDrawingFactory? GetRenderer(CompositionTarget target);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Constructor)]
+    [return: UnsafeAccessorType("Microsoft.UI.Composition.CompositionImageSurface, Uno.UI.Composition")]
+    private static extern object CreateImageSurface(ITexture texture);
+
+    private readonly void* pixels;
+    private readonly CompositionSurfaceBrush brush;
+
+    private CompositionObject? imageSurface;
+
+    public Surface(GraphicsContext context, Compositor compositor, uint width, uint height) : base(context, width, height)
+    {
+        pixels = NativeMemory.Alloc((nuint)width * height * 4);
+
+        brush = compositor.CreateSurfaceBrush();
+        brush.Stretch = CompositionStretch.Fill;
+
+        Visual = compositor.CreateSpriteVisual();
+        Visual.Brush = brush;
+    }
+
+    public SpriteVisual Visual { get; }
+
+    public void Present()
+    {
+        if (GetCompositionTarget(Visual) is not CompositionTarget target || GetRenderer(target) is not IDrawingFactory renderer)
+        {
+            return;
+        }
+
+        Flush((nint)pixels, Width * 4, bgra: true);
+
+        ITexture texture = renderer.CreateTexture((int)Width, (int)Height, new(pixels, (int)(Width * Height * 4)));
+        CompositionObject next = (CompositionObject)CreateImageSurface(texture);
+
+        brush.Surface = (ICompositionSurface)next;
+
+        imageSurface?.Dispose();
+        imageSurface = next;
+    }
+
+    protected override void Destroy()
+    {
+        Visual.Dispose();
+        brush.Dispose();
+        imageSurface?.Dispose();
+        NativeMemory.Free(pixels);
+
+        base.Destroy();
     }
 }
 #endif

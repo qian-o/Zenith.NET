@@ -1,6 +1,6 @@
 ﻿namespace Zenith.NET.Views.Maui;
 
-public class ZenithView : View, IZenithView
+public partial class ZenithView : View, IZenithView
 {
     public static readonly BindableProperty GraphicsContextProperty = BindableProperty.Create(nameof(GraphicsContext), typeof(GraphicsContext), typeof(ZenithView));
 

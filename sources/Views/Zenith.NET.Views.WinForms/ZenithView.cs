@@ -83,6 +83,7 @@ public class ZenithView : Control, IZenithView
         if (swapChain is null || swapChain.Context != GraphicsContext)
         {
             ReleaseResources();
+            RecreateHandle();
 
             swapChain = GraphicsContext.CreateSwapChain(new()
             {

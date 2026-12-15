@@ -111,7 +111,7 @@ file static unsafe class D3D
 internal unsafe partial class Surface : DisposableObject
 {
     [LibraryImport("kernel32")]
-    private static partial int CloseHandle(nint hObject);
+    private static partial void CloseHandle(nint hObject);
 
     private readonly nint sharedHandle;
 
