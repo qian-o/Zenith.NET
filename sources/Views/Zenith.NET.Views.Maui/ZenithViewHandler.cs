@@ -6,8 +6,7 @@ internal class ZenithViewHandler() : ViewHandler<ZenithView, MauiZenithView>(map
 {
     private static readonly PropertyMapper<ZenithView, ZenithViewHandler> mapper = new(ViewMapper)
     {
-        [nameof(ZenithView.Background)] = MapBackground,
-        [nameof(ZenithView.GraphicsContext)] = MapGraphicsContext
+        [nameof(ZenithView.Background)] = MapBackground
     };
 
     protected override MauiZenithView CreatePlatformView()
@@ -24,10 +23,5 @@ internal class ZenithViewHandler() : ViewHandler<ZenithView, MauiZenithView>(map
 
     private static void MapBackground(ZenithViewHandler handler, ZenithView view)
     {
-    }
-
-    private static void MapGraphicsContext(ZenithViewHandler handler, ZenithView view)
-    {
-        handler.PlatformView.ReleaseResources();
     }
 }

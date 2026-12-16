@@ -1,5 +1,4 @@
-﻿using System.Globalization;
-using Avalonia;
+﻿using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Media;
@@ -27,65 +26,72 @@ public class ZenithView : TemplatedControl, IZenithView
         set => SetValue(GraphicsContextProperty, value);
     }
 
-    public Texture? Drawable => EnsureResources();
-
-    public TextureLayout PresentLayout => TextureLayout.CopySrc;
+    public event EventHandler<PresentingEventArgs>? Presenting;
 
     public void Present()
     {
-        if (surface is null || bitmap is null)
+        if (GraphicsContext is null || Presenting is null || Bounds.Width <= 0.0 || Bounds.Height <= 0.0)
         {
             return;
         }
 
-        using ILockedFramebuffer framebuffer = bitmap.Lock();
-        surface.Flush(framebuffer.Address, (uint)framebuffer.RowBytes, IZenithView.Format is PixelFormat.B8G8R8A8UNorm);
+        double scale = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1.0;
+        uint width = (uint)Math.Ceiling(Bounds.Width * scale);
+        uint height = (uint)Math.Ceiling(Bounds.Height * scale);
 
-        InvalidateVisual();
+        if (surface is null || surface.Width != width || surface.Height != height)
+        {
+            ReleaseResources();
+
+            surface = new(GraphicsContext, width, height);
+            bitmap = new(new((int)width, (int)height), new(96.0, 96.0), IZenithView.Format is PixelFormat.R8G8B8A8UNorm ? AvaloniaPixelFormat.Rgba8888 : AvaloniaPixelFormat.Bgra8888, AlphaFormat.Premul);
+        }
+
+        Presenting?.Invoke(this, new(GraphicsContext, surface.Drawable, TextureLayout.CopySrc));
+
+        if (surface is not null && bitmap is not null)
+        {
+            using ILockedFramebuffer framebuffer = bitmap.Lock();
+            surface.Download(framebuffer.Address, (uint)framebuffer.RowBytes, IZenithView.Format);
+
+            InvalidateVisual();
+        }
     }
 
     public override void Render(DrawingContext context)
     {
-        if (bitmap is not null && Bounds.Width > 0.0 && Bounds.Height > 0.0)
+        if (bitmap is not null)
         {
             context.DrawImage(bitmap, new(0.0, 0.0, Bounds.Width, Bounds.Height));
         }
 
-        if (Design.IsDesignMode)
+        if (Design.IsDesignMode && Bounds.Width > 1.0 && Bounds.Height > 1.0)
         {
-            LinearGradientBrush brush = new()
+            context.FillRectangle(new SolidColorBrush(Color.FromRgb(0x11, 0x13, 0x18)), new(0.0, 0.0, Bounds.Width, Bounds.Height));
+            context.DrawRectangle(new Pen(new SolidColorBrush(Color.FromRgb(0x26, 0x2B, 0x36)), 1.0), new(0.5, 0.5, Bounds.Width - 1.0, Bounds.Height - 1.0));
+
+            double iconSize = Math.Min(Math.Min(Bounds.Width, Bounds.Height) * 0.4, 128.0);
+            double scale = iconSize / 512.0;
+            double offsetX = (Bounds.Width - iconSize) / 2.0;
+            double offsetY = (Bounds.Height - iconSize) / 2.0;
+
+            Pen bracketPen = new(new SolidColorBrush(Color.FromRgb(0x2A, 0xB4, 0xF7)), 40.0)
             {
-                StartPoint = new(0.0, 0.0, RelativeUnit.Relative),
-                EndPoint = new(1.0, 1.0, RelativeUnit.Relative),
-                SpreadMethod = GradientSpreadMethod.Reflect,
-                GradientStops = [new(Color.FromRgb(0x51, 0x2B, 0xD4), 0.0), new(Color.FromRgb(0x8A, 0x58, 0xFF), 0.45), new(Color.FromRgb(0x00, 0xA4, 0xEF), 1.0)]
+                LineCap = PenLineCap.Round,
+                LineJoin = PenLineJoin.Round
             };
 
-            context.DrawRectangle(brush, null, new(0.0, 0.0, Bounds.Width, Bounds.Height));
+            Pen markPen = new(new SolidColorBrush(Color.FromRgb(0x0B, 0x79, 0xF7)), 40.0)
+            {
+                LineCap = PenLineCap.Round,
+                LineJoin = PenLineJoin.Round
+            };
 
-            Typeface typeface = new(FontFamily, FontStyle, FontWeight, FontStretch);
-            double fontSize = Math.Clamp(Bounds.Height / 15.0, 14.0, 48.0);
-            double dpi = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1.0;
+            using DrawingContext.PushedState _ = context.PushTransform(new(scale, 0.0, 0.0, scale, offsetX, offsetY));
 
-            FormattedText shadowText = new("ZenithView",
-                                           CultureInfo.CurrentCulture,
-                                           FlowDirection.LeftToRight,
-                                           typeface,
-                                           fontSize * dpi,
-                                           new SolidColorBrush(Color.FromArgb(0x66, 0, 0, 0)));
-
-            FormattedText mainText = new("ZenithView",
-                                         CultureInfo.CurrentCulture,
-                                         FlowDirection.LeftToRight,
-                                         typeface,
-                                         fontSize * dpi,
-                                         new SolidColorBrush(Colors.White) { Opacity = 0.98 });
-
-            double x = (Bounds.Width - mainText.Width) / 2.0;
-            double y = (Bounds.Height - mainText.Height) / 2.0;
-
-            context.DrawText(shadowText, new(x + 1.0, y + 1.0));
-            context.DrawText(mainText, new(x, y));
+            context.DrawGeometry(null, bracketPen, new PolylineGeometry([new(156.0, 82.8), new(56.0, 256.0), new(156.0, 429.2)], isFilled: false));
+            context.DrawGeometry(null, bracketPen, new PolylineGeometry([new(356.0, 82.8), new(456.0, 256.0), new(356.0, 429.2)], isFilled: false));
+            context.DrawGeometry(null, markPen, new PolylineGeometry([new(156.0, 82.8), new(356.0, 82.8), new(156.0, 429.2), new(356.0, 429.2)], isFilled: false));
         }
     }
 
@@ -96,31 +102,8 @@ public class ZenithView : TemplatedControl, IZenithView
         if (change.Property == GraphicsContextProperty)
         {
             ReleaseResources();
+            InvalidateVisual();
         }
-    }
-
-    private Texture? EnsureResources()
-    {
-        if (GraphicsContext is null || Bounds.Width <= 0.0 || Bounds.Height <= 0.0)
-        {
-            return null;
-        }
-
-        double scale = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1.0;
-        uint width = (uint)Math.Ceiling(Bounds.Width * scale);
-        uint height = (uint)Math.Ceiling(Bounds.Height * scale);
-
-        if (surface is null || surface.Context != GraphicsContext || surface.Width != width || surface.Height != height)
-        {
-            ReleaseResources();
-
-            AvaloniaPixelFormat format = IZenithView.Format is PixelFormat.R8G8B8A8UNorm ? AvaloniaPixelFormat.Rgba8888 : AvaloniaPixelFormat.Bgra8888;
-
-            surface = new(GraphicsContext, width, height);
-            bitmap = new(new((int)width, (int)height), new(96.0, 96.0), format, AlphaFormat.Premul);
-        }
-
-        return surface.Drawable;
     }
 
     private void ReleaseResources()

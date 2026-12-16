@@ -6,9 +6,7 @@ public interface IZenithView
 
     GraphicsContext? GraphicsContext { get; set; }
 
-    Texture? Drawable { get; }
-
-    TextureLayout PresentLayout { get; }
+    event EventHandler<PresentingEventArgs>? Presenting;
 
     void Present();
 }

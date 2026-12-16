@@ -8,21 +8,27 @@ public unsafe class ReadbackSurface : DisposableObject
     private const uint RowPitchAlignment = 256;
     private const uint DepthPitchAlignment = 512;
 
-    private readonly uint rowSizeInBytes;
+    private readonly uint rowPitchInBytes;
     private readonly uint alignedRowPitchInBytes;
     private readonly uint alignedDepthPitchInBytes;
     private readonly Buffer buffer;
 
     public ReadbackSurface(GraphicsContext context, uint width, uint height)
     {
+        rowPitchInBytes = ZenithHelper.SizeInBytes(IZenithView.Format) * width;
+        alignedRowPitchInBytes = ZenithHelper.Align(rowPitchInBytes, RowPitchAlignment);
+        alignedDepthPitchInBytes = ZenithHelper.Align(alignedRowPitchInBytes * height, DepthPitchAlignment);
+
+        buffer = context.CreateBuffer(new()
+        {
+            SizeInBytes = alignedDepthPitchInBytes,
+            Usages = BufferUsages.TransferDst,
+            Residency = MemoryResidency.CpuReadOnly
+        });
+
         Context = context;
         Width = width;
         Height = height;
-
-        rowSizeInBytes = width * 4;
-        alignedRowPitchInBytes = ZenithHelper.Align(rowSizeInBytes, RowPitchAlignment);
-        alignedDepthPitchInBytes = ZenithHelper.Align(alignedRowPitchInBytes * height, DepthPitchAlignment);
-
         Drawable = context.CreateTexture(new()
         {
             Type = TextureType.Texture2D,
@@ -35,13 +41,6 @@ public unsafe class ReadbackSurface : DisposableObject
             SampleCount = SampleCount.Count1,
             Usages = TextureUsages.ColorAttachment | TextureUsages.TransferSrc | TextureUsages.TransferDst
         });
-
-        buffer = context.CreateBuffer(new()
-        {
-            SizeInBytes = alignedDepthPitchInBytes,
-            Usages = BufferUsages.TransferDst,
-            Residency = MemoryResidency.CpuReadOnly
-        });
     }
 
     public GraphicsContext Context { get; }
@@ -52,34 +51,59 @@ public unsafe class ReadbackSurface : DisposableObject
 
     public Texture Drawable { get; }
 
-    public void Flush(nint pointer, uint rowStrideInBytes, bool bgra)
+    public void Download(nint dst, uint rowStrideInBytes, PixelFormat format)
     {
         CommandBuffer commandBuffer = Context.GraphicsQueue.CommandBuffer();
 
-        Extent3D extent = new()
-        {
-            Width = Width,
-            Height = Height,
-            Depth = 1
-        };
-
-        commandBuffer.CopyTextureToBuffer(Drawable, default, default, extent, buffer, 0, alignedRowPitchInBytes, alignedDepthPitchInBytes);
+        commandBuffer.CopyTextureToBuffer(Drawable,
+                                          default,
+                                          default,
+                                          new() { Width = Width, Height = Height, Depth = 1 },
+                                          buffer,
+                                          0,
+                                          alignedRowPitchInBytes,
+                                          alignedDepthPitchInBytes);
 
         commandBuffer.Submit().Wait();
 
-        bool swizzle = (IZenithView.Format is PixelFormat.R8G8B8A8UNorm) == bgra;
-
         nint src = buffer.Map();
 
-        if (!swizzle && alignedRowPitchInBytes == rowStrideInBytes && rowSizeInBytes == rowStrideInBytes)
+        if (format == IZenithView.Format)
         {
-            NativeMemory.Copy((void*)src, (void*)pointer, (nuint)rowSizeInBytes * Height);
+            if (alignedRowPitchInBytes == rowStrideInBytes && rowPitchInBytes == rowStrideInBytes)
+            {
+                NativeMemory.Copy((void*)src, (void*)dst, (nuint)rowPitchInBytes * Height);
+            }
+            else
+            {
+                for (uint i = 0; i < Height; i++)
+                {
+                    NativeMemory.Copy((void*)(src + (alignedRowPitchInBytes * i)), (void*)(dst + (rowStrideInBytes * i)), rowPitchInBytes);
+                }
+            }
         }
         else
         {
-            for (uint row = 0; row < Height; row++)
+            Vector128<byte> mask = Vector128.Create((byte)2, 1, 0, 3, 6, 5, 4, 7, 10, 9, 8, 11, 14, 13, 12, 15);
+
+            for (uint i = 0; i < Height; i++)
             {
-                CopyRow((byte*)(src + (nint)(alignedRowPitchInBytes * row)), (byte*)(pointer + (nint)(rowStrideInBytes * row)), rowSizeInBytes, swizzle);
+                byte* srcRow = (byte*)(src + (alignedRowPitchInBytes * i));
+                byte* dstRow = (byte*)(dst + (rowStrideInBytes * i));
+
+                uint offsetInBytes = 0;
+                for (; offsetInBytes + 16 <= rowPitchInBytes; offsetInBytes += 16)
+                {
+                    Vector128.Shuffle(Vector128.Load(srcRow + offsetInBytes), mask).Store(dstRow + offsetInBytes);
+                }
+
+                for (; offsetInBytes < rowPitchInBytes; offsetInBytes += 4)
+                {
+                    dstRow[offsetInBytes] = srcRow[offsetInBytes + 2];
+                    dstRow[offsetInBytes + 1] = srcRow[offsetInBytes + 1];
+                    dstRow[offsetInBytes + 2] = srcRow[offsetInBytes];
+                    dstRow[offsetInBytes + 3] = srcRow[offsetInBytes + 3];
+                }
             }
         }
 
@@ -88,33 +112,7 @@ public unsafe class ReadbackSurface : DisposableObject
 
     protected override void Destroy()
     {
-        buffer.Dispose();
         Drawable.Dispose();
-    }
-
-    private static void CopyRow(byte* src, byte* dst, uint sizeInBytes, bool swizzle)
-    {
-        if (!swizzle)
-        {
-            NativeMemory.Copy(src, dst, sizeInBytes);
-
-            return;
-        }
-
-        Vector128<byte> mask = Vector128.Create((byte)2, 1, 0, 3, 6, 5, 4, 7, 10, 9, 8, 11, 14, 13, 12, 15);
-
-        uint offsetInBytes = 0;
-        for (; offsetInBytes + 16 <= sizeInBytes; offsetInBytes += 16)
-        {
-            Vector128.Shuffle(Vector128.Load(src + offsetInBytes), mask).Store(dst + offsetInBytes);
-        }
-
-        for (; offsetInBytes < sizeInBytes; offsetInBytes += 4)
-        {
-            dst[offsetInBytes] = src[offsetInBytes + 2];
-            dst[offsetInBytes + 1] = src[offsetInBytes + 1];
-            dst[offsetInBytes + 2] = src[offsetInBytes];
-            dst[offsetInBytes + 3] = src[offsetInBytes + 3];
-        }
+        buffer.Dispose();
     }
 }

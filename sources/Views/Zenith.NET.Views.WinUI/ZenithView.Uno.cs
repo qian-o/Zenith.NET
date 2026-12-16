@@ -11,35 +11,25 @@ public partial class ZenithView
 {
     private Surface? surface;
 
-    private static TextureLayout PresentLayoutImpl => TextureLayout.CopySrc;
-
-    private Texture? EnsureResources()
+    private void PresentImpl(GraphicsContext context)
     {
-        if (GraphicsContext is null || ActualWidth <= 0.0 || ActualHeight <= 0.0)
-        {
-            return null;
-        }
-
         double scale = XamlRoot?.RasterizationScale ?? 1.0;
         uint width = (uint)Math.Ceiling(ActualWidth * scale);
         uint height = (uint)Math.Ceiling(ActualHeight * scale);
 
-        if (surface is null || surface.Context != GraphicsContext || surface.Width != width || surface.Height != height)
+        if (surface is null || surface.Width != width || surface.Height != height)
         {
             ReleaseResources();
 
-            surface = new(GraphicsContext, width, height);
+            surface = new(context, width, height);
 
             ElementCompositionPreview.SetElementChildVisual(this, surface.Visual);
         }
 
         surface.Visual.Size = new((float)ActualWidth, (float)ActualHeight);
 
-        return surface.Drawable;
-    }
+        Presenting?.Invoke(this, new(context, surface.Drawable, TextureLayout.CopySrc));
 
-    private void PresentImpl()
-    {
         surface?.Present();
     }
 
@@ -85,7 +75,7 @@ internal unsafe class Surface : ReadbackSurface
     [return: UnsafeAccessorType("Microsoft.UI.Composition.CompositionImageSurface, Uno.UI.Composition")]
     private static extern object CreateImageSurface(ITexture texture);
 
-    private static readonly bool IsBgra = GetIsBgra();
+    private static readonly PixelFormat Format = GetFormat();
 
     private readonly object?[] bitmaps = new object?[3];
     private readonly CompositionSurfaceBrush brush;
@@ -116,7 +106,7 @@ internal unsafe class Surface : ReadbackSurface
 
         index = (index + 1) % bitmaps.Length;
 
-        Flush(GetPixels(bitmap), Width * 4, IsBgra);
+        Download(GetPixels(bitmap), ZenithHelper.SizeInBytes(Format) * Width, Format);
         NotifyPixelsChanged(bitmap);
 
         ITexture texture = (ITexture)CreateTexture(FromBitmap(null, bitmap));
@@ -142,7 +132,7 @@ internal unsafe class Surface : ReadbackSurface
         base.Destroy();
     }
 
-    private static bool GetIsBgra()
+    private static PixelFormat GetFormat()
     {
         int a;
         int r;
@@ -150,7 +140,7 @@ internal unsafe class Surface : ReadbackSurface
         int b;
         GetBitShift(null, &a, &r, &g, &b);
 
-        return b is 0;
+        return b is 0 ? PixelFormat.B8G8R8A8UNorm : PixelFormat.R8G8B8A8UNorm;
     }
 }
 #endif

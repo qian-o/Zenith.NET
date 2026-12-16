@@ -18,13 +18,16 @@ public partial class ZenithView : SwapChainPanel, IZenithView
         set => SetValue(GraphicsContextProperty, value);
     }
 
-    public Texture? Drawable => EnsureResources();
-
-    public TextureLayout PresentLayout => PresentLayoutImpl;
+    public event EventHandler<PresentingEventArgs>? Presenting;
 
     public void Present()
     {
-        PresentImpl();
+        if (GraphicsContext is null || Presenting is null || ActualWidth <= 0.0 || ActualHeight <= 0.0)
+        {
+            return;
+        }
+
+        PresentImpl(GraphicsContext);
     }
 
     private static void OnGraphicsContextChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)

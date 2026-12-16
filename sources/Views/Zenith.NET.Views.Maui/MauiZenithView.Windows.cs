@@ -14,14 +14,11 @@ internal unsafe partial class MauiZenithView(ZenithViewHandler handler) : SwapCh
 {
     private Surface? surface;
 
-    private static TextureLayout PresentLayoutImpl => TextureLayout.Common;
-
-    private Texture? EnsureResources()
+    private void PresentImpl(GraphicsContext context)
     {
-        GraphicsContext? context = handler.VirtualView.GraphicsContext;
-        if (context is null || ActualWidth <= 0.0 || ActualHeight <= 0.0)
+        if (ActualWidth <= 0.0 || ActualHeight <= 0.0)
         {
-            return null;
+            return;
         }
 
         float scaleX = CompositionScaleX;
@@ -29,7 +26,7 @@ internal unsafe partial class MauiZenithView(ZenithViewHandler handler) : SwapCh
         uint width = (uint)Math.Ceiling(ActualWidth * scaleX);
         uint height = (uint)Math.Ceiling(ActualHeight * scaleY);
 
-        if (surface is null || surface.Context != context || surface.Width != width || surface.Height != height)
+        if (surface is null || surface.Width != width || surface.Height != height)
         {
             ReleaseResourcesImpl();
 
@@ -40,20 +37,9 @@ internal unsafe partial class MauiZenithView(ZenithViewHandler handler) : SwapCh
 
         surface.UpdateScale(scaleX, scaleY);
 
-        return surface.Drawable;
-    }
+        handler.VirtualView.OnPresenting(new(context, surface.Drawable, TextureLayout.Common));
 
-    private void PresentImpl()
-    {
-        GraphicsContext? context = handler.VirtualView.GraphicsContext;
-        if (context is null || surface is null)
-        {
-            return;
-        }
-
-        context.GraphicsQueue.WaitIdle();
-
-        surface.Present();
+        surface?.Present();
     }
 
     private void ReleaseResourcesImpl()
@@ -137,7 +123,7 @@ internal unsafe partial class Surface : DisposableObject
         {
             Width = width,
             Height = height,
-            Format = DrawableFormat(),
+            Format = IZenithView.Format is PixelFormat.R8G8B8A8UNorm ? Format.FormatR8G8B8A8Unorm : Format.FormatB8G8R8A8Unorm,
             SampleDesc = new() { Count = 1 },
             BufferUsage = DXGI.UsageRenderTargetOutput,
             BufferCount = 3,
@@ -155,7 +141,7 @@ internal unsafe partial class Surface : DisposableObject
             Height = height,
             MipLevels = 1,
             ArraySize = 1,
-            Format = DrawableFormat(),
+            Format = IZenithView.Format is PixelFormat.R8G8B8A8UNorm ? Format.FormatR8G8B8A8Unorm : Format.FormatB8G8R8A8Unorm,
             SampleDesc = new() { Count = 1 },
             BindFlags = (uint)BindFlag.RenderTarget,
             MiscFlags = (uint)(ResourceMiscFlag.Shared | ResourceMiscFlag.SharedNthandle)
@@ -235,16 +221,6 @@ internal unsafe partial class Surface : DisposableObject
         Texture.Dispose();
         SwapChain.Dispose();
         Query.Dispose();
-    }
-
-    private static Format DrawableFormat()
-    {
-        return IZenithView.Format switch
-        {
-            PixelFormat.R8G8B8A8UNorm => Format.FormatR8G8B8A8Unorm,
-            PixelFormat.B8G8R8A8UNorm => Format.FormatB8G8R8A8Unorm,
-            _ => default
-        };
     }
 }
 

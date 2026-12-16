@@ -2,7 +2,7 @@
 
 public partial class ZenithView : View, IZenithView
 {
-    public static readonly BindableProperty GraphicsContextProperty = BindableProperty.Create(nameof(GraphicsContext), typeof(GraphicsContext), typeof(ZenithView));
+    public static readonly BindableProperty GraphicsContextProperty = BindableProperty.Create(nameof(GraphicsContext), typeof(GraphicsContext), typeof(ZenithView), propertyChanging: OnGraphicsContextChanging);
 
     public ZenithView()
     {
@@ -21,15 +21,28 @@ public partial class ZenithView : View, IZenithView
         set => SetValue(GraphicsContextProperty, value);
     }
 
-    public Texture? Drawable => Handler is ZenithViewHandler handler ? handler.PlatformView.Drawable : null;
-
-    public TextureLayout PresentLayout => MauiZenithView.PresentLayout;
+    public event EventHandler<PresentingEventArgs>? Presenting;
 
     public void Present()
     {
-        if (Handler is ZenithViewHandler handler)
+        if (GraphicsContext is null || Presenting is null || Handler is not ZenithViewHandler handler)
         {
-            handler.PlatformView.Present();
+            return;
+        }
+
+        handler.PlatformView.Present(GraphicsContext);
+    }
+
+    internal void OnPresenting(PresentingEventArgs args)
+    {
+        Presenting?.Invoke(this, args);
+    }
+
+    private static void OnGraphicsContextChanging(BindableObject bindable, object oldValue, object newValue)
+    {
+        if (((ZenithView)bindable).Handler is ZenithViewHandler handler)
+        {
+            handler.PlatformView.ReleaseResources();
         }
     }
 }

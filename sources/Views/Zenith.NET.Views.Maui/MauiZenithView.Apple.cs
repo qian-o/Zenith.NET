@@ -10,31 +10,21 @@ internal partial class MauiZenithView(ZenithViewHandler handler) : UIView
 {
     private SwapChain? swapChain;
 
-    private static TextureLayout PresentLayoutImpl => TextureLayout.Present;
-
-    private Texture? EnsureResources()
+    private void PresentImpl(GraphicsContext context)
     {
-        GraphicsContext? context = handler.VirtualView.GraphicsContext;
-        if (context is null || Bounds.Width.Value <= 0.0 || Bounds.Height.Value <= 0.0)
+        if (Bounds.Width.Value <= 0.0 || Bounds.Height.Value <= 0.0)
         {
-            return null;
+            return;
         }
 
-        double scale = (Window?.WindowScene?.Screen.Scale ?? TraitCollection.DisplayScale).Value;
-        if (scale <= 0.0)
-        {
-            scale = 1.0;
-        }
-
+        double scale = TraitCollection.DisplayScale.Value > 0.0 ? TraitCollection.DisplayScale.Value : 1.0;
         ContentScaleFactor = (nfloat)scale;
 
         uint width = (uint)Math.Ceiling(Bounds.Width.Value * scale);
         uint height = (uint)Math.Ceiling(Bounds.Height.Value * scale);
 
-        if (swapChain is null || swapChain.Context != context)
+        if (swapChain is null)
         {
-            ReleaseResourcesImpl();
-
             swapChain = context.CreateSwapChain(new()
             {
                 Surface = Surface.Apple(Layer.Handle, width, height),
@@ -46,11 +36,8 @@ internal partial class MauiZenithView(ZenithViewHandler handler) : UIView
             swapChain.Resize(width, height);
         }
 
-        return swapChain.Drawable;
-    }
+        handler.VirtualView.OnPresenting(new(context, swapChain.Drawable, TextureLayout.Present));
 
-    private void PresentImpl()
-    {
         swapChain?.Present();
     }
 

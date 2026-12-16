@@ -26,8 +26,6 @@ internal partial class MauiZenithView : SurfaceView, ISurfaceHolderCallback
         Holder?.AddCallback(this);
     }
 
-    private static TextureLayout PresentLayoutImpl => TextureLayout.Present;
-
     void ISurfaceHolderCallback.SurfaceCreated(ISurfaceHolder holder)
     {
     }
@@ -41,21 +39,18 @@ internal partial class MauiZenithView : SurfaceView, ISurfaceHolderCallback
         ReleaseResourcesImpl();
     }
 
-    private Texture? EnsureResources()
+    private void PresentImpl(GraphicsContext context)
     {
-        GraphicsContext? context = handler.VirtualView.GraphicsContext;
-        if (context is null || Width <= 0 || Height <= 0 || Holder?.Surface?.IsValid is not true)
+        if (Width <= 0 || Height <= 0 || Holder?.Surface?.IsValid is not true)
         {
-            return null;
+            return;
         }
 
         uint width = (uint)Width;
         uint height = (uint)Height;
 
-        if (swapChain is null || swapChain.Context != context)
+        if (swapChain is null)
         {
-            ReleaseResourcesImpl();
-
             nativeWindow = ANativeWindowFromSurface(JniEnvironment.EnvironmentPointer, Holder!.Surface!.Handle);
 
             swapChain = context.CreateSwapChain(new()
@@ -69,11 +64,8 @@ internal partial class MauiZenithView : SurfaceView, ISurfaceHolderCallback
             swapChain.Resize(width, height);
         }
 
-        return swapChain.Drawable;
-    }
+        handler.VirtualView.OnPresenting(new(context, swapChain.Drawable, TextureLayout.Present));
 
-    private void PresentImpl()
-    {
         swapChain?.Present();
     }
 

@@ -1,6 +1,5 @@
 ﻿using System.ComponentModel;
 using System.Diagnostics;
-using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
@@ -12,7 +11,6 @@ using Silk.NET.Direct3D9;
 using Silk.NET.DXGI;
 using D3D9Format = Silk.NET.Direct3D9.Format;
 using DXGIFormat = Silk.NET.DXGI.Format;
-using FlowDirection = System.Windows.FlowDirection;
 using PresentParameters = Silk.NET.Direct3D9.PresentParameters;
 
 namespace Zenith.NET.Views.WPF;
@@ -36,90 +34,89 @@ public class ZenithView : Control, IZenithView
         set => SetValue(GraphicsContextProperty, value);
     }
 
-    public Texture? Drawable => EnsureResources();
-
-    public TextureLayout PresentLayout => TextureLayout.Common;
+    public event EventHandler<PresentingEventArgs>? Presenting;
 
     public void Present()
     {
-        if (GraphicsContext is null || surface is null || !image.IsFrontBufferAvailable)
+        if (GraphicsContext is null || Presenting is null || ActualWidth <= 0.0 || ActualHeight <= 0.0 || !image.IsFrontBufferAvailable)
         {
             return;
-        }
-
-        GraphicsContext.GraphicsQueue.WaitIdle();
-
-        surface.Present(image);
-
-        InvalidateVisual();
-    }
-
-    protected override void OnRender(DrawingContext drawingContext)
-    {
-        if (surface is not null && image.IsFrontBufferAvailable && ActualWidth > 0.0 && ActualHeight > 0.0)
-        {
-            drawingContext.DrawImage(image, new(0.0, 0.0, ActualWidth, ActualHeight));
-        }
-
-        if (DesignerProperties.GetIsInDesignMode(this))
-        {
-            LinearGradientBrush brush = new()
-            {
-                StartPoint = new(0.0, 0.0),
-                EndPoint = new(1.0, 1.0),
-                GradientStops = [new(Color.FromRgb(0x51, 0x2B, 0xD4), 0.0), new(Color.FromRgb(0x8A, 0x58, 0xFF), 0.45), new(Color.FromRgb(0x00, 0xA4, 0xEF), 1.0)],
-                SpreadMethod = GradientSpreadMethod.Reflect
-            };
-
-            drawingContext.DrawRectangle(brush, null, new(0.0, 0.0, ActualWidth, ActualHeight));
-
-            Typeface typeface = FontFamily.GetTypefaces().FirstOrDefault() ?? new(FontFamily, FontStyle, FontWeight, FontStretch);
-            double fontSize = Math.Clamp(ActualHeight / 15.0, 14.0, 48.0);
-            double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
-
-            FormattedText shadowText = new("ZenithView",
-                                           CultureInfo.CurrentCulture,
-                                           FlowDirection.LeftToRight,
-                                           typeface,
-                                           fontSize,
-                                           new SolidColorBrush(Color.FromArgb(0x66, 0, 0, 0)),
-                                           dpi);
-
-            FormattedText mainText = new("ZenithView",
-                                         CultureInfo.CurrentCulture,
-                                         FlowDirection.LeftToRight,
-                                         typeface,
-                                         fontSize,
-                                         new SolidColorBrush(Colors.White) { Opacity = 0.98 },
-                                         dpi);
-
-            double x = (ActualWidth - mainText.Width) / 2.0;
-            double y = (ActualHeight - mainText.Height) / 2.0;
-
-            drawingContext.DrawText(shadowText, new(x + 1.0, y + 1.0));
-            drawingContext.DrawText(mainText, new(x, y));
-        }
-    }
-
-    private Texture? EnsureResources()
-    {
-        if (GraphicsContext is null || ActualWidth <= 0.0 || ActualHeight <= 0.0)
-        {
-            return null;
         }
 
         DpiScale dpi = VisualTreeHelper.GetDpi(this);
         uint width = (uint)Math.Ceiling(ActualWidth * dpi.DpiScaleX);
         uint height = (uint)Math.Ceiling(ActualHeight * dpi.DpiScaleY);
 
-        if (surface is null || surface.Context != GraphicsContext || surface.Width != width || surface.Height != height)
+        if (surface is null || surface.Width != width || surface.Height != height)
         {
             ReleaseResources();
 
             surface = new(GraphicsContext, width, height);
         }
 
-        return surface.Drawable;
+        Presenting?.Invoke(this, new(GraphicsContext, surface.Drawable, TextureLayout.Common));
+
+        if (surface is not null && image.IsFrontBufferAvailable)
+        {
+            surface.Present(image);
+
+            InvalidateVisual();
+        }
+    }
+
+    protected override void OnRender(DrawingContext drawingContext)
+    {
+        if (surface is not null && image.IsFrontBufferAvailable)
+        {
+            drawingContext.DrawImage(image, new(0.0, 0.0, ActualWidth, ActualHeight));
+        }
+
+        if (DesignerProperties.GetIsInDesignMode(this) && ActualWidth > 1.0 && ActualHeight > 1.0)
+        {
+            drawingContext.DrawRectangle(new SolidColorBrush(Color.FromRgb(0x11, 0x13, 0x18)), null, new(0.0, 0.0, ActualWidth, ActualHeight));
+            drawingContext.DrawRectangle(null, new(new SolidColorBrush(Color.FromRgb(0x26, 0x2B, 0x36)), 1.0), new(0.5, 0.5, ActualWidth - 1.0, ActualHeight - 1.0));
+
+            double iconSize = Math.Min(Math.Min(ActualWidth, ActualHeight) * 0.4, 128.0);
+            double scale = iconSize / 512.0;
+            double offsetX = (ActualWidth - iconSize) / 2.0;
+            double offsetY = (ActualHeight - iconSize) / 2.0;
+
+            Pen bracketPen = new(new SolidColorBrush(Color.FromRgb(0x2A, 0xB4, 0xF7)), 40.0)
+            {
+                EndLineCap = PenLineCap.Round,
+                LineJoin = PenLineJoin.Round,
+                StartLineCap = PenLineCap.Round
+            };
+
+            Pen markPen = new(new SolidColorBrush(Color.FromRgb(0x0B, 0x79, 0xF7)), 40.0)
+            {
+                EndLineCap = PenLineCap.Round,
+                LineJoin = PenLineJoin.Round,
+                StartLineCap = PenLineCap.Round
+            };
+
+            StreamGeometry brackets = new();
+            using (StreamGeometryContext geometryContext = brackets.Open())
+            {
+                geometryContext.BeginFigure(new(156.0, 82.8), isFilled: false, isClosed: false);
+                geometryContext.PolyLineTo([new(56.0, 256.0), new(156.0, 429.2)], isStroked: true, isSmoothJoin: true);
+
+                geometryContext.BeginFigure(new(356.0, 82.8), isFilled: false, isClosed: false);
+                geometryContext.PolyLineTo([new(456.0, 256.0), new(356.0, 429.2)], isStroked: true, isSmoothJoin: true);
+            }
+
+            StreamGeometry mark = new();
+            using (StreamGeometryContext geometryContext = mark.Open())
+            {
+                geometryContext.BeginFigure(new(156.0, 82.8), isFilled: false, isClosed: false);
+                geometryContext.PolyLineTo([new(356.0, 82.8), new(156.0, 429.2), new(356.0, 429.2)], isStroked: true, isSmoothJoin: true);
+            }
+
+            drawingContext.PushTransform(new MatrixTransform(scale, 0.0, 0.0, scale, offsetX, offsetY));
+            drawingContext.DrawGeometry(null, bracketPen, brackets);
+            drawingContext.DrawGeometry(null, markPen, mark);
+            drawingContext.Pop();
+        }
     }
 
     private void ReleaseResources()
@@ -140,7 +137,9 @@ public class ZenithView : Control, IZenithView
 
     private static void OnGraphicsContextChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
-        ((ZenithView)d).ReleaseResources();
+        ZenithView view = (ZenithView)d;
+        view.ReleaseResources();
+        view.InvalidateVisual();
     }
 }
 
@@ -241,7 +240,7 @@ internal unsafe partial class Surface : DisposableObject
             Height = height,
             MipLevels = 1,
             ArraySize = 1,
-            Format = DrawableFormat(),
+            Format = IZenithView.Format is PixelFormat.R8G8B8A8UNorm ? DXGIFormat.FormatR8G8B8A8Unorm : DXGIFormat.FormatB8G8R8A8Unorm,
             SampleDesc = new() { Count = 1 },
             BindFlags = (uint)BindFlag.RenderTarget,
             MiscFlags = (uint)(ResourceMiscFlag.Shared | ResourceMiscFlag.SharedNthandle)
@@ -305,15 +304,5 @@ internal unsafe partial class Surface : DisposableObject
         D3D9RenderSurface.Dispose();
         D3D9RenderTarget.Dispose();
         Query.Dispose();
-    }
-
-    private static DXGIFormat DrawableFormat()
-    {
-        return IZenithView.Format switch
-        {
-            PixelFormat.R8G8B8A8UNorm => DXGIFormat.FormatR8G8B8A8Unorm,
-            PixelFormat.B8G8R8A8UNorm => DXGIFormat.FormatB8G8R8A8Unorm,
-            _ => default
-        };
     }
 }

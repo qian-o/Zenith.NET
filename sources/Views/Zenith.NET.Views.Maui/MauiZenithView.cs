@@ -2,13 +2,9 @@
 
 internal partial class MauiZenithView
 {
-    public static TextureLayout PresentLayout => PresentLayoutImpl;
-
-    public Texture? Drawable => EnsureResources();
-
-    public void Present()
+    public void Present(GraphicsContext context)
     {
-        PresentImpl();
+        PresentImpl(context);
     }
 
     public void ReleaseResources()
