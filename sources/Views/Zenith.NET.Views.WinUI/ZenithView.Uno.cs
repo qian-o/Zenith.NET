@@ -1,6 +1,5 @@
 ﻿#if !WINDOWS
 using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
 using Microsoft.UI.Composition;
 using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Media;
@@ -58,24 +57,40 @@ public partial class ZenithView
 
 internal unsafe class Surface : ReadbackSurface
 {
-    private const int BufferCount = 3;
+    [UnsafeAccessor(UnsafeAccessorKind.StaticMethod, Name = "sk_color_get_bit_shift")]
+    private static extern void GetBitShift([UnsafeAccessorType("SkiaSharp.SkiaApi, SkiaSharp")] object? target, int* a, int* r, int* g, int* b);
 
-    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "get_CompositionTarget")]
-    [return: UnsafeAccessorType("Uno.UI.Composition.ICompositionTarget, Uno.UI.Composition")]
-    private static extern object? GetCompositionTarget(Visual visual);
+    [UnsafeAccessor(UnsafeAccessorKind.Constructor)]
+    [return: UnsafeAccessorType("SkiaSharp.SKBitmap, SkiaSharp")]
+    private static extern object CreateBitmap(int width, int height, bool isOpaque);
 
-    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "ResolveRenderer")]
-    private static extern IDrawingFactory? ResolveRenderer(CompositionTarget target);
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "SetImmutable")]
+    private static extern void SetImmutable([UnsafeAccessorType("SkiaSharp.SKBitmap, SkiaSharp")] object bitmap);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "GetPixels")]
+    private static extern nint GetPixels([UnsafeAccessorType("SkiaSharp.SKBitmap, SkiaSharp")] object bitmap);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "NotifyPixelsChanged")]
+    private static extern void NotifyPixelsChanged([UnsafeAccessorType("SkiaSharp.SKBitmap, SkiaSharp")] object bitmap);
+
+    [UnsafeAccessor(UnsafeAccessorKind.StaticMethod, Name = "FromBitmap")]
+    [return: UnsafeAccessorType("SkiaSharp.SKImage, SkiaSharp")]
+    private static extern object FromBitmap([UnsafeAccessorType("SkiaSharp.SKImage, SkiaSharp")] object? target, [UnsafeAccessorType("SkiaSharp.SKBitmap, SkiaSharp")] object bitmap);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Constructor)]
+    [return: UnsafeAccessorType("Uno.UI.Composition.Drawing.SkiaTexture, Uno.UI.Composition.Skia")]
+    private static extern object CreateTexture([UnsafeAccessorType("SkiaSharp.SKImage, SkiaSharp")] object image);
 
     [UnsafeAccessor(UnsafeAccessorKind.Constructor)]
     [return: UnsafeAccessorType("Microsoft.UI.Composition.CompositionImageSurface, Uno.UI.Composition")]
     private static extern object CreateImageSurface(ITexture texture);
 
-    private readonly object?[] bitmaps = new object?[BufferCount];
+    private static readonly bool IsBgra = GetIsBgra();
+
+    private readonly object?[] bitmaps = new object?[3];
     private readonly CompositionSurfaceBrush brush;
 
-    private void* pixels;
-    private int bitmapIndex;
+    private int index;
 
     public Surface(GraphicsContext context, uint width, uint height) : base(context, width, height)
     {
@@ -92,31 +107,19 @@ internal unsafe class Surface : ReadbackSurface
 
     public void Present()
     {
-        if (GetCompositionTarget(Visual) is not CompositionTarget target || ResolveRenderer(target) is not IDrawingFactory renderer)
+        ref object? bitmap = ref bitmaps[index];
+        if (bitmap is null)
         {
-            return;
+            bitmap = CreateBitmap((int)Width, (int)Height, isOpaque: false);
+            SetImmutable(bitmap);
         }
 
-        ITexture texture;
-        if (renderer.GetType().Name is "SkiaDrawingFactory")
-        {
-            ref object? bitmap = ref bitmaps[bitmapIndex];
-            bitmapIndex = (bitmapIndex + 1) % BufferCount;
+        index = (index + 1) % bitmaps.Length;
 
-            texture = Skia.FlushAndCreateTexture(this, ref bitmap);
-        }
-        else
-        {
-            if (pixels is null)
-            {
-                pixels = NativeMemory.Alloc((nuint)Width * Height * 4);
-            }
+        Flush(GetPixels(bitmap), Width * 4, IsBgra);
+        NotifyPixelsChanged(bitmap);
 
-            Flush((nint)pixels, Width * 4, bgra: true);
-
-            texture = renderer.CreateTexture((int)Width, (int)Height, new(pixels, (int)(Width * Height * 4)));
-        }
-
+        ITexture texture = (ITexture)CreateTexture(FromBitmap(null, bitmap));
         ICompositionSurface surface = (ICompositionSurface)CreateImageSurface(texture);
 
         IDisposable? previous = (IDisposable?)brush.Surface;
@@ -127,12 +130,8 @@ internal unsafe class Surface : ReadbackSurface
     protected override void Destroy()
     {
         ((IDisposable?)brush.Surface)?.Dispose();
-
-        if (pixels is not null)
-        {
-            NativeMemory.Free(pixels);
-            pixels = null;
-        }
+        Visual.Dispose();
+        brush.Dispose();
 
         foreach (object? bitmap in bitmaps)
         {
@@ -140,43 +139,10 @@ internal unsafe class Surface : ReadbackSurface
         }
         Array.Clear(bitmaps);
 
-        Visual.Dispose();
-        brush.Dispose();
-
         base.Destroy();
     }
-}
 
-file static unsafe class Skia
-{
-    [UnsafeAccessor(UnsafeAccessorKind.StaticMethod, Name = "sk_color_get_bit_shift")]
-    private static extern void GetBitShift([UnsafeAccessorType("SkiaSharp.SkiaApi, SkiaSharp")] object? target, int* a, int* r, int* g, int* b);
-
-    [UnsafeAccessor(UnsafeAccessorKind.Constructor)]
-    [return: UnsafeAccessorType("SkiaSharp.SKBitmap, SkiaSharp")]
-    private static extern object CreateBitmap(int width, int height, bool isOpaque);
-
-    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "SetImmutable")]
-    private static extern void SetImmutable([UnsafeAccessorType("SkiaSharp.SKBitmap, SkiaSharp")] object bitmap);
-
-    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "GetPixels")]
-    private static extern nint GetPixels([UnsafeAccessorType("SkiaSharp.SKBitmap, SkiaSharp")] object bitmap);
-
-    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "get_RowBytes")]
-    private static extern int GetRowBytes([UnsafeAccessorType("SkiaSharp.SKBitmap, SkiaSharp")] object bitmap);
-
-    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "NotifyPixelsChanged")]
-    private static extern void NotifyPixelsChanged([UnsafeAccessorType("SkiaSharp.SKBitmap, SkiaSharp")] object bitmap);
-
-    [UnsafeAccessor(UnsafeAccessorKind.StaticMethod, Name = "FromBitmap")]
-    [return: UnsafeAccessorType("SkiaSharp.SKImage, SkiaSharp")]
-    private static extern object FromBitmap([UnsafeAccessorType("SkiaSharp.SKImage, SkiaSharp")] object? target, [UnsafeAccessorType("SkiaSharp.SKBitmap, SkiaSharp")] object bitmap);
-
-    [UnsafeAccessor(UnsafeAccessorKind.Constructor)]
-    [return: UnsafeAccessorType("Uno.UI.Composition.Drawing.SkiaTexture, Uno.UI.Composition.Skia")]
-    private static extern object CreateTexture([UnsafeAccessorType("SkiaSharp.SKImage, SkiaSharp")] object image);
-
-    static Skia()
+    private static bool GetIsBgra()
     {
         int a;
         int r;
@@ -184,24 +150,7 @@ file static unsafe class Skia
         int b;
         GetBitShift(null, &a, &r, &g, &b);
 
-        IsBgra = b is 0;
-    }
-
-    public static bool IsBgra { get; }
-
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    public static ITexture FlushAndCreateTexture(ReadbackSurface surface, ref object? bitmap)
-    {
-        if (bitmap is null)
-        {
-            bitmap = CreateBitmap((int)surface.Width, (int)surface.Height, isOpaque: false);
-            SetImmutable(bitmap);
-        }
-
-        surface.Flush(GetPixels(bitmap), (uint)GetRowBytes(bitmap), IsBgra);
-        NotifyPixelsChanged(bitmap);
-
-        return (ITexture)CreateTexture(FromBitmap(null, bitmap));
+        return b is 0;
     }
 }
 #endif
