@@ -30,8 +30,8 @@ public partial class ZenithView : SwapChainPanel, IZenithView
         PresentImpl(GraphicsContext);
     }
 
-    private static void OnGraphicsContextChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    private static void OnGraphicsContextChanged(DependencyObject sender, DependencyPropertyChangedEventArgs args)
     {
-        ((ZenithView)d).ReleaseResources();
+        ((ZenithView)sender).ReleaseResources();
     }
 }

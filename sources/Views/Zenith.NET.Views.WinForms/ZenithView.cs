@@ -58,7 +58,7 @@ public class ZenithView : Control, IZenithView
 
         Presenting?.Invoke(this, new(GraphicsContext, swapChain.Drawable, TextureLayout.Present));
 
-        swapChain?.Present();
+        swapChain.Present();
     }
 
     protected override void OnPaint(PaintEventArgs e)

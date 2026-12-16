@@ -56,12 +56,9 @@ public class ZenithView : Control, IZenithView
 
         Presenting?.Invoke(this, new(GraphicsContext, surface.Drawable, TextureLayout.Common));
 
-        if (surface is not null && image.IsFrontBufferAvailable)
-        {
-            surface.Present(image);
+        surface.Present(image);
 
-            InvalidateVisual();
-        }
+        InvalidateVisual();
     }
 
     protected override void OnRender(DrawingContext drawingContext)
@@ -83,38 +80,22 @@ public class ZenithView : Control, IZenithView
 
             Pen bracketPen = new(new SolidColorBrush(Color.FromRgb(0x2A, 0xB4, 0xF7)), 40.0)
             {
+                StartLineCap = PenLineCap.Round,
                 EndLineCap = PenLineCap.Round,
-                LineJoin = PenLineJoin.Round,
-                StartLineCap = PenLineCap.Round
+                LineJoin = PenLineJoin.Round
             };
 
             Pen markPen = new(new SolidColorBrush(Color.FromRgb(0x0B, 0x79, 0xF7)), 40.0)
             {
+                StartLineCap = PenLineCap.Round,
                 EndLineCap = PenLineCap.Round,
-                LineJoin = PenLineJoin.Round,
-                StartLineCap = PenLineCap.Round
+                LineJoin = PenLineJoin.Round
             };
 
-            StreamGeometry brackets = new();
-            using (StreamGeometryContext geometryContext = brackets.Open())
-            {
-                geometryContext.BeginFigure(new(156.0, 82.8), isFilled: false, isClosed: false);
-                geometryContext.PolyLineTo([new(56.0, 256.0), new(156.0, 429.2)], isStroked: true, isSmoothJoin: true);
-
-                geometryContext.BeginFigure(new(356.0, 82.8), isFilled: false, isClosed: false);
-                geometryContext.PolyLineTo([new(456.0, 256.0), new(356.0, 429.2)], isStroked: true, isSmoothJoin: true);
-            }
-
-            StreamGeometry mark = new();
-            using (StreamGeometryContext geometryContext = mark.Open())
-            {
-                geometryContext.BeginFigure(new(156.0, 82.8), isFilled: false, isClosed: false);
-                geometryContext.PolyLineTo([new(356.0, 82.8), new(156.0, 429.2), new(356.0, 429.2)], isStroked: true, isSmoothJoin: true);
-            }
-
             drawingContext.PushTransform(new MatrixTransform(scale, 0.0, 0.0, scale, offsetX, offsetY));
-            drawingContext.DrawGeometry(null, bracketPen, brackets);
-            drawingContext.DrawGeometry(null, markPen, mark);
+            drawingContext.DrawGeometry(null, bracketPen, new PathGeometry([new(new(156.0, 82.8), [new PolyLineSegment([new(56.0, 256.0), new(156.0, 429.2)], isStroked: true)], closed: false)]));
+            drawingContext.DrawGeometry(null, bracketPen, new PathGeometry([new(new(356.0, 82.8), [new PolyLineSegment([new(456.0, 256.0), new(356.0, 429.2)], isStroked: true)], closed: false)]));
+            drawingContext.DrawGeometry(null, markPen, new PathGeometry([new(new(156.0, 82.8), [new PolyLineSegment([new(356.0, 82.8), new(156.0, 429.2), new(356.0, 429.2)], isStroked: true)], closed: false)]));
             drawingContext.Pop();
         }
     }
@@ -135,9 +116,9 @@ public class ZenithView : Control, IZenithView
         }
     }
 
-    private static void OnGraphicsContextChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    private static void OnGraphicsContextChanged(DependencyObject sender, DependencyPropertyChangedEventArgs args)
     {
-        ZenithView view = (ZenithView)d;
+        ZenithView view = (ZenithView)sender;
         view.ReleaseResources();
         view.InvalidateVisual();
     }
@@ -210,15 +191,15 @@ internal unsafe partial class Surface : DisposableObject
 
     private readonly nint sharedHandle;
 
-    public ComPtr<ID3D11Query> Query = new();
+    public ComPtr<ID3D11Query> Query;
 
-    public ComPtr<IDirect3DTexture9> D3D9RenderTarget = new();
+    public ComPtr<IDirect3DTexture9> D3D9RenderTarget;
 
-    public ComPtr<IDirect3DSurface9> D3D9RenderSurface = new();
+    public ComPtr<IDirect3DSurface9> D3D9RenderSurface;
 
-    public ComPtr<ID3D11Texture2D> D3D9SharedTexture = new();
+    public ComPtr<ID3D11Texture2D> D3D9SharedTexture;
 
-    public ComPtr<ID3D11Texture2D> D3D11RenderTarget = new();
+    public ComPtr<ID3D11Texture2D> D3D11RenderTarget;
 
     public Surface(GraphicsContext context, uint width, uint height)
     {

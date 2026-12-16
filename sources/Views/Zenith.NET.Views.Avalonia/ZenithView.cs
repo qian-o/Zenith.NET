@@ -39,7 +39,7 @@ public class ZenithView : TemplatedControl, IZenithView
         uint width = (uint)Math.Ceiling(Bounds.Width * scale);
         uint height = (uint)Math.Ceiling(Bounds.Height * scale);
 
-        if (surface is null || surface.Width != width || surface.Height != height)
+        if (surface is null || bitmap is null || surface.Width != width || surface.Height != height)
         {
             ReleaseResources();
 
@@ -49,13 +49,10 @@ public class ZenithView : TemplatedControl, IZenithView
 
         Presenting?.Invoke(this, new(GraphicsContext, surface.Drawable, TextureLayout.CopySrc));
 
-        if (surface is not null && bitmap is not null)
-        {
-            using ILockedFramebuffer framebuffer = bitmap.Lock();
-            surface.Download(framebuffer.Address, (uint)framebuffer.RowBytes, IZenithView.Format);
+        using ILockedFramebuffer framebuffer = bitmap.Lock();
+        surface.Download(framebuffer.Address, (uint)framebuffer.RowBytes, IZenithView.Format);
 
-            InvalidateVisual();
-        }
+        InvalidateVisual();
     }
 
     public override void Render(DrawingContext context)

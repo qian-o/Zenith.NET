@@ -66,7 +66,7 @@ internal partial class MauiZenithView : SurfaceView, ISurfaceHolderCallback
 
         handler.VirtualView.OnPresenting(new(context, swapChain.Drawable, TextureLayout.Present));
 
-        swapChain?.Present();
+        swapChain.Present();
     }
 
     private void ReleaseResourcesImpl()

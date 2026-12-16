@@ -33,7 +33,7 @@ public unsafe partial class ZenithView
 
         Presenting?.Invoke(this, new(context, surface.Drawable, TextureLayout.Common));
 
-        surface?.Present();
+        surface.Present();
     }
 
     private void ReleaseResources()
@@ -95,11 +95,11 @@ internal unsafe partial class Surface : DisposableObject
 
     private readonly nint sharedHandle;
 
-    public ComPtr<ID3D11Query> Query = new();
+    public ComPtr<ID3D11Query> Query;
 
-    public ComPtr<IDXGISwapChain2> SwapChain = new();
+    public ComPtr<IDXGISwapChain2> SwapChain;
 
-    public ComPtr<ID3D11Texture2D> Texture = new();
+    public ComPtr<ID3D11Texture2D> Texture;
 
     private float scaleX;
     private float scaleY;

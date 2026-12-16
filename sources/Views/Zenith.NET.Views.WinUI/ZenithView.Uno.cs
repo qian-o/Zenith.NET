@@ -30,7 +30,7 @@ public partial class ZenithView
 
         Presenting?.Invoke(this, new(context, surface.Drawable, TextureLayout.CopySrc));
 
-        surface?.Present();
+        surface.Present();
     }
 
     private void ReleaseResources()
@@ -120,14 +120,15 @@ internal unsafe class Surface : ReadbackSurface
     protected override void Destroy()
     {
         ((IDisposable?)brush.Surface)?.Dispose();
-        Visual.Dispose();
-        brush.Dispose();
 
         foreach (object? bitmap in bitmaps)
         {
             ((IDisposable?)bitmap)?.Dispose();
         }
         Array.Clear(bitmaps);
+
+        Visual.Dispose();
+        brush.Dispose();
 
         base.Destroy();
     }

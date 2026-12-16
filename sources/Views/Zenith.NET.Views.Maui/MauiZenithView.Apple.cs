@@ -38,7 +38,7 @@ internal partial class MauiZenithView(ZenithViewHandler handler) : UIView
 
         handler.VirtualView.OnPresenting(new(context, swapChain.Drawable, TextureLayout.Present));
 
-        swapChain?.Present();
+        swapChain.Present();
     }
 
     private void ReleaseResourcesImpl()

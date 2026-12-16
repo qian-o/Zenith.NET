@@ -15,6 +15,10 @@ public unsafe class ReadbackSurface : DisposableObject
 
     public ReadbackSurface(GraphicsContext context, uint width, uint height)
     {
+        Context = context;
+        Width = width;
+        Height = height;
+
         rowPitchInBytes = ZenithHelper.SizeInBytes(IZenithView.Format) * width;
         alignedRowPitchInBytes = ZenithHelper.Align(rowPitchInBytes, RowPitchAlignment);
         alignedDepthPitchInBytes = ZenithHelper.Align(alignedRowPitchInBytes * height, DepthPitchAlignment);
@@ -26,9 +30,6 @@ public unsafe class ReadbackSurface : DisposableObject
             Residency = MemoryResidency.CpuReadOnly
         });
 
-        Context = context;
-        Width = width;
-        Height = height;
         Drawable = context.CreateTexture(new()
         {
             Type = TextureType.Texture2D,
@@ -85,7 +86,6 @@ public unsafe class ReadbackSurface : DisposableObject
         else
         {
             Vector128<byte> mask = Vector128.Create((byte)2, 1, 0, 3, 6, 5, 4, 7, 10, 9, 8, 11, 14, 13, 12, 15);
-
             for (uint i = 0; i < Height; i++)
             {
                 byte* srcRow = (byte*)(src + (alignedRowPitchInBytes * i));
