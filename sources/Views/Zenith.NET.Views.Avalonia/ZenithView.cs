@@ -23,7 +23,14 @@ public class ZenithView : TemplatedControl, IZenithView
     public GraphicsContext? GraphicsContext
     {
         get => GetValue(GraphicsContextProperty);
-        set => SetValue(GraphicsContextProperty, value);
+        set
+        {
+            ReleaseResources();
+
+            SetValue(GraphicsContextProperty, value);
+
+            InvalidateVisual();
+        }
     }
 
     public event EventHandler<PresentingEventArgs>? Presenting;
@@ -89,17 +96,6 @@ public class ZenithView : TemplatedControl, IZenithView
             context.DrawGeometry(null, bracketPen, new PolylineGeometry([new(156.0, 82.8), new(56.0, 256.0), new(156.0, 429.2)], isFilled: false));
             context.DrawGeometry(null, bracketPen, new PolylineGeometry([new(356.0, 82.8), new(456.0, 256.0), new(356.0, 429.2)], isFilled: false));
             context.DrawGeometry(null, markPen, new PolylineGeometry([new(156.0, 82.8), new(356.0, 82.8), new(156.0, 429.2), new(356.0, 429.2)], isFilled: false));
-        }
-    }
-
-    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-    {
-        base.OnPropertyChanged(change);
-
-        if (change.Property == GraphicsContextProperty)
-        {
-            ReleaseResources();
-            InvalidateVisual();
         }
     }
 

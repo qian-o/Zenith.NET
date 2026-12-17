@@ -15,9 +15,9 @@ using PresentParameters = Silk.NET.Direct3D9.PresentParameters;
 
 namespace Zenith.NET.Views.WPF;
 
-public class ZenithView : Control, IZenithView
+public unsafe class ZenithView : Control, IZenithView
 {
-    public static readonly DependencyProperty GraphicsContextProperty = DependencyProperty.Register(nameof(GraphicsContext), typeof(GraphicsContext), typeof(ZenithView), new(null, OnGraphicsContextChanged));
+    public static readonly DependencyProperty GraphicsContextProperty = DependencyProperty.Register(nameof(GraphicsContext), typeof(GraphicsContext), typeof(ZenithView), new(null));
 
     private readonly D3DImage image = new();
 
@@ -31,14 +31,21 @@ public class ZenithView : Control, IZenithView
     public GraphicsContext? GraphicsContext
     {
         get => (GraphicsContext?)GetValue(GraphicsContextProperty);
-        set => SetValue(GraphicsContextProperty, value);
+        set
+        {
+            ReleaseResources();
+
+            SetValue(GraphicsContextProperty, value);
+
+            InvalidateVisual();
+        }
     }
 
     public event EventHandler<PresentingEventArgs>? Presenting;
 
     public void Present()
     {
-        if (GraphicsContext is null || Presenting is null || ActualWidth <= 0.0 || ActualHeight <= 0.0 || !image.IsFrontBufferAvailable)
+        if (GraphicsContext is null || Presenting is null || ActualWidth <= 0.0 || ActualHeight <= 0.0)
         {
             return;
         }
@@ -52,23 +59,31 @@ public class ZenithView : Control, IZenithView
             ReleaseResources();
 
             surface = new(GraphicsContext, width, height);
+
+            image.Lock();
+            image.SetBackBuffer(D3DResourceType.IDirect3DSurface9, (nint)surface.D3D9RenderSurface.Handle);
+            image.Unlock();
         }
 
         Presenting?.Invoke(this, new(GraphicsContext, surface.Drawable, TextureLayout.Common));
 
-        surface.Present(image);
+        surface.Present();
+
+        image.Lock();
+        image.AddDirtyRect(new(0, 0, (int)surface.Width, (int)surface.Height));
+        image.Unlock();
 
         InvalidateVisual();
     }
 
     protected override void OnRender(DrawingContext drawingContext)
     {
-        if (surface is not null && image.IsFrontBufferAvailable)
+        if (image.IsFrontBufferAvailable)
         {
             drawingContext.DrawImage(image, new(0.0, 0.0, ActualWidth, ActualHeight));
         }
 
-        if (DesignerProperties.GetIsInDesignMode(this) && ActualWidth > 1.0 && ActualHeight > 1.0)
+        if (DesignerProperties.GetIsInDesignMode(this))
         {
             drawingContext.DrawRectangle(new SolidColorBrush(Color.FromRgb(0x11, 0x13, 0x18)), null, new(0.0, 0.0, ActualWidth, ActualHeight));
             drawingContext.DrawRectangle(null, new(new SolidColorBrush(Color.FromRgb(0x26, 0x2B, 0x36)), 1.0), new(0.5, 0.5, ActualWidth - 1.0, ActualHeight - 1.0));
@@ -102,25 +117,12 @@ public class ZenithView : Control, IZenithView
 
     private void ReleaseResources()
     {
-        if (surface is not null)
-        {
-            if (image.IsFrontBufferAvailable)
-            {
-                image.Lock();
-                image.SetBackBuffer(D3DResourceType.IDirect3DSurface9, 0);
-                image.Unlock();
-            }
+        image.Lock();
+        image.SetBackBuffer(D3DResourceType.IDirect3DSurface9, 0);
+        image.Unlock();
 
-            surface.Dispose();
-            surface = null;
-        }
-    }
-
-    private static void OnGraphicsContextChanged(DependencyObject sender, DependencyPropertyChangedEventArgs args)
-    {
-        ZenithView view = (ZenithView)sender;
-        view.ReleaseResources();
-        view.InvalidateVisual();
+        surface?.Dispose();
+        surface = null;
     }
 }
 
@@ -189,8 +191,6 @@ internal unsafe partial class Surface : DisposableObject
     [LibraryImport("kernel32")]
     private static partial void CloseHandle(nint hObject);
 
-    private readonly nint sharedHandle;
-
     public ComPtr<ID3D11Query> Query;
 
     public ComPtr<IDirect3DTexture9> D3D9RenderTarget;
@@ -200,6 +200,8 @@ internal unsafe partial class Surface : DisposableObject
     public ComPtr<ID3D11Texture2D> D3D9SharedTexture;
 
     public ComPtr<ID3D11Texture2D> D3D11RenderTarget;
+
+    public nint Handle;
 
     public Surface(GraphicsContext context, uint width, uint height)
     {
@@ -235,8 +237,6 @@ internal unsafe partial class Surface : DisposableObject
         void* handle = null;
         D3D.Success(resource.CreateSharedHandle(default(SecurityAttributes*), DXGI.SharedResourceRead | DXGI.SharedResourceWrite, default(char*), &handle));
 
-        sharedHandle = (nint)handle;
-
         Drawable = context.CreateTexture(new()
         {
             Type = TextureType.Texture2D,
@@ -248,7 +248,7 @@ internal unsafe partial class Surface : DisposableObject
             ArrayLayers = 1,
             SampleCount = SampleCount.Count1,
             Usages = TextureUsages.ColorAttachment | TextureUsages.TransferDst
-        }, NativeTextureType.D3D11TextureNtHandle, sharedHandle);
+        }, NativeTextureType.D3D11TextureNtHandle, Handle = (nint)handle);
     }
 
     public GraphicsContext Context { get; }
@@ -259,11 +259,8 @@ internal unsafe partial class Surface : DisposableObject
 
     public Texture Drawable { get; }
 
-    public void Present(D3DImage image)
+    public void Present()
     {
-        image.Lock();
-        image.SetBackBuffer(D3DResourceType.IDirect3DSurface9, (nint)D3D9RenderSurface.Handle);
-
         D3D.D3D11DeviceContext.CopyResource((ID3D11Resource*)D3D9SharedTexture.Handle, (ID3D11Resource*)D3D11RenderTarget.Handle);
         D3D.D3D11DeviceContext.End(Query);
 
@@ -271,15 +268,13 @@ internal unsafe partial class Surface : DisposableObject
         {
             Thread.Yield();
         }
-
-        image.AddDirtyRect(new(0, 0, (int)Width, (int)Height));
-        image.Unlock();
     }
 
     protected override void Destroy()
     {
+        CloseHandle(Handle);
+
         Drawable.Dispose();
-        CloseHandle(sharedHandle);
         D3D11RenderTarget.Dispose();
         D3D9SharedTexture.Dispose();
         D3D9RenderSurface.Dispose();

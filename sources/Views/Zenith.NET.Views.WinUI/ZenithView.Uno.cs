@@ -1,4 +1,5 @@
 ﻿#if !WINDOWS
+using System.Numerics;
 using System.Runtime.CompilerServices;
 using Microsoft.UI.Composition;
 using Microsoft.UI.Xaml.Hosting;
@@ -21,12 +22,10 @@ public partial class ZenithView
         {
             ReleaseResources();
 
-            surface = new(context, width, height);
+            surface = new(context, width, height, new((float)ActualWidth, (float)ActualHeight));
 
             ElementCompositionPreview.SetElementChildVisual(this, surface.Visual);
         }
-
-        surface.Visual.Size = new((float)ActualWidth, (float)ActualHeight);
 
         Presenting?.Invoke(this, new(context, surface.Drawable, TextureLayout.CopySrc));
 
@@ -35,13 +34,10 @@ public partial class ZenithView
 
     private void ReleaseResources()
     {
-        if (surface is not null)
-        {
-            ElementCompositionPreview.SetElementChildVisual(this, null);
+        ElementCompositionPreview.SetElementChildVisual(this, null);
 
-            surface.Dispose();
-            surface = null;
-        }
+        surface?.Dispose();
+        surface = null;
     }
 }
 
@@ -75,21 +71,25 @@ internal unsafe class Surface : ReadbackSurface
     [return: UnsafeAccessorType("Microsoft.UI.Composition.CompositionImageSurface, Uno.UI.Composition")]
     private static extern object CreateImageSurface(ITexture texture);
 
-    private static readonly PixelFormat Format = GetFormat();
-
     private readonly object?[] bitmaps = new object?[3];
+    private readonly PixelFormat format;
     private readonly CompositionSurfaceBrush brush;
 
     private int index;
 
-    public Surface(GraphicsContext context, uint width, uint height) : base(context, width, height)
+    public Surface(GraphicsContext context, uint width, uint height, Vector2 size) : base(context, width, height)
     {
+        int a, r, g, b;
+        GetBitShift(null, &a, &r, &g, &b);
+        format = b is 0 ? PixelFormat.B8G8R8A8UNorm : PixelFormat.R8G8B8A8UNorm;
+
         Compositor compositor = CompositionTarget.GetCompositorForCurrentThread();
 
         brush = compositor.CreateSurfaceBrush();
         brush.Stretch = CompositionStretch.Fill;
 
         Visual = compositor.CreateSpriteVisual();
+        Visual.Size = size;
         Visual.Brush = brush;
     }
 
@@ -97,24 +97,20 @@ internal unsafe class Surface : ReadbackSurface
 
     public void Present()
     {
+        ((IDisposable?)brush.Surface)?.Dispose();
+
         ref object? bitmap = ref bitmaps[index];
         if (bitmap is null)
         {
-            bitmap = CreateBitmap((int)Width, (int)Height, isOpaque: false);
-            SetImmutable(bitmap);
+            SetImmutable(bitmap = CreateBitmap((int)Width, (int)Height, false));
         }
 
-        index = (index + 1) % bitmaps.Length;
-
-        Download(GetPixels(bitmap), ZenithHelper.SizeInBytes(Format) * Width, Format);
+        Download(GetPixels(bitmap), ZenithHelper.SizeInBytes(format) * Width, format);
         NotifyPixelsChanged(bitmap);
 
-        ITexture texture = (ITexture)CreateTexture(FromBitmap(null, bitmap));
-        ICompositionSurface surface = (ICompositionSurface)CreateImageSurface(texture);
+        brush.Surface = (ICompositionSurface)CreateImageSurface((ITexture)CreateTexture(FromBitmap(null, bitmap)));
 
-        IDisposable? previous = (IDisposable?)brush.Surface;
-        brush.Surface = surface;
-        previous?.Dispose();
+        index = (index + 1) % bitmaps.Length;
     }
 
     protected override void Destroy()
@@ -131,17 +127,6 @@ internal unsafe class Surface : ReadbackSurface
         brush.Dispose();
 
         base.Destroy();
-    }
-
-    private static PixelFormat GetFormat()
-    {
-        int a;
-        int r;
-        int g;
-        int b;
-        GetBitShift(null, &a, &r, &g, &b);
-
-        return b is 0 ? PixelFormat.B8G8R8A8UNorm : PixelFormat.R8G8B8A8UNorm;
     }
 }
 #endif

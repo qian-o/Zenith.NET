@@ -5,7 +5,7 @@ namespace Zenith.NET.Views.WinUI;
 
 public partial class ZenithView : SwapChainPanel, IZenithView
 {
-    public static readonly DependencyProperty GraphicsContextProperty = DependencyProperty.Register(nameof(GraphicsContext), typeof(GraphicsContext), typeof(ZenithView), new(null, OnGraphicsContextChanged));
+    public static readonly DependencyProperty GraphicsContextProperty = DependencyProperty.Register(nameof(GraphicsContext), typeof(GraphicsContext), typeof(ZenithView), new(null));
 
     public ZenithView()
     {
@@ -15,7 +15,12 @@ public partial class ZenithView : SwapChainPanel, IZenithView
     public GraphicsContext? GraphicsContext
     {
         get => (GraphicsContext?)GetValue(GraphicsContextProperty);
-        set => SetValue(GraphicsContextProperty, value);
+        set
+        {
+            ReleaseResources();
+
+            SetValue(GraphicsContextProperty, value);
+        }
     }
 
     public event EventHandler<PresentingEventArgs>? Presenting;
@@ -28,10 +33,5 @@ public partial class ZenithView : SwapChainPanel, IZenithView
         }
 
         PresentImpl(GraphicsContext);
-    }
-
-    private static void OnGraphicsContextChanged(DependencyObject sender, DependencyPropertyChangedEventArgs args)
-    {
-        ((ZenithView)sender).ReleaseResources();
     }
 }

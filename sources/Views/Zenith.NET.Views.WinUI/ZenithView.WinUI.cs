@@ -15,21 +15,22 @@ public unsafe partial class ZenithView
 
     private void PresentImpl(GraphicsContext context)
     {
-        float scaleX = CompositionScaleX;
-        float scaleY = CompositionScaleY;
-        uint width = (uint)Math.Ceiling(ActualWidth * scaleX);
-        uint height = (uint)Math.Ceiling(ActualHeight * scaleY);
+        if (ActualWidth <= 0.0 || ActualHeight <= 0.0)
+        {
+            return;
+        }
+
+        uint width = (uint)Math.Ceiling(ActualWidth * CompositionScaleX);
+        uint height = (uint)Math.Ceiling(ActualHeight * CompositionScaleY);
 
         if (surface is null || surface.Width != width || surface.Height != height)
         {
             ReleaseResources();
 
-            surface = new(context, width, height);
+            surface = new(context, width, height, CompositionScaleX, CompositionScaleY);
 
             this.As<ISwapChainPanelNative>().SetSwapChain((IDXGISwapChain1*)surface.SwapChain.Handle);
         }
-
-        surface.UpdateScale(scaleX, scaleY);
 
         Presenting?.Invoke(this, new(context, surface.Drawable, TextureLayout.Common));
 
@@ -38,13 +39,10 @@ public unsafe partial class ZenithView
 
     private void ReleaseResources()
     {
-        if (surface is not null)
-        {
-            this.As<ISwapChainPanelNative>().SetSwapChain(default);
+        this.As<ISwapChainPanelNative>().SetSwapChain(default);
 
-            surface.Dispose();
-            surface = null;
-        }
+        surface?.Dispose();
+        surface = null;
     }
 }
 
@@ -93,18 +91,15 @@ internal unsafe partial class Surface : DisposableObject
     [LibraryImport("kernel32")]
     private static partial void CloseHandle(nint hObject);
 
-    private readonly nint sharedHandle;
-
     public ComPtr<ID3D11Query> Query;
 
     public ComPtr<IDXGISwapChain2> SwapChain;
 
     public ComPtr<ID3D11Texture2D> Texture;
 
-    private float scaleX;
-    private float scaleY;
+    public nint Handle;
 
-    public Surface(GraphicsContext context, uint width, uint height)
+    public Surface(GraphicsContext context, uint width, uint height, float scaleX, float scaleY)
     {
         Context = context;
         Width = width;
@@ -129,6 +124,14 @@ internal unsafe partial class Surface : DisposableObject
         D3D.Success(D3D.Factory.CreateSwapChainForComposition((IUnknown*)D3D.Device.Handle, &swapChainDesc, default(IDXGIOutput*), swapChain.GetAddressOf()));
         D3D.Success(swapChain.QueryInterface(SilkMarshal.GuidPtrOf<IDXGISwapChain2>(), (void**)SwapChain.GetAddressOf()));
 
+        Matrix3X2F matrix = new()
+        {
+            DXGI11 = 1.0f / scaleX,
+            DXGI22 = 1.0f / scaleY
+        };
+
+        D3D.Success(SwapChain.SetMatrixTransform(&matrix));
+
         Texture2DDesc texture2DDesc = new()
         {
             Width = width,
@@ -149,8 +152,6 @@ internal unsafe partial class Surface : DisposableObject
         void* handle = null;
         D3D.Success(resource.CreateSharedHandle(default(SecurityAttributes*), DXGI.SharedResourceRead | DXGI.SharedResourceWrite, default(char*), &handle));
 
-        sharedHandle = (nint)handle;
-
         Drawable = context.CreateTexture(new()
         {
             Type = TextureType.Texture2D,
@@ -162,7 +163,7 @@ internal unsafe partial class Surface : DisposableObject
             ArrayLayers = 1,
             SampleCount = SampleCount.Count1,
             Usages = TextureUsages.ColorAttachment | TextureUsages.TransferDst
-        }, NativeTextureType.D3D11TextureNtHandle, sharedHandle);
+        }, NativeTextureType.D3D11TextureNtHandle, Handle = (nint)handle);
     }
 
     public GraphicsContext Context { get; }
@@ -172,25 +173,6 @@ internal unsafe partial class Surface : DisposableObject
     public uint Height { get; }
 
     public Texture Drawable { get; }
-
-    public void UpdateScale(float newScaleX, float newScaleY)
-    {
-        if (scaleX == newScaleX && scaleY == newScaleY)
-        {
-            return;
-        }
-
-        scaleX = newScaleX;
-        scaleY = newScaleY;
-
-        Matrix3X2F matrix = new()
-        {
-            DXGI11 = 1.0f / scaleX,
-            DXGI22 = 1.0f / scaleY
-        };
-
-        D3D.Success(SwapChain.SetMatrixTransform(&matrix));
-    }
 
     public void Present()
     {
@@ -210,8 +192,9 @@ internal unsafe partial class Surface : DisposableObject
 
     protected override void Destroy()
     {
+        CloseHandle(Handle);
+
         Drawable.Dispose();
-        CloseHandle(sharedHandle);
         Texture.Dispose();
         SwapChain.Dispose();
         Query.Dispose();

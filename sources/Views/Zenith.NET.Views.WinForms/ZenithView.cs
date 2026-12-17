@@ -18,14 +18,11 @@ public class ZenithView : Control, IZenithView
         get;
         set
         {
-            if (field != value)
-            {
-                ReleaseResources();
+            ReleaseResources();
 
-                field = value;
+            field = value;
 
-                Invalidate();
-            }
+            Invalidate();
         }
     }
 
@@ -41,17 +38,13 @@ public class ZenithView : Control, IZenithView
         uint width = (uint)ClientSize.Width;
         uint height = (uint)ClientSize.Height;
 
-        if (swapChain is null)
+        swapChain ??= GraphicsContext.CreateSwapChain(new()
         {
-            RecreateHandle();
+            Surface = Surface.Win32(Handle, width, height),
+            Format = IZenithView.Format
+        });
 
-            swapChain = GraphicsContext.CreateSwapChain(new()
-            {
-                Surface = Surface.Win32(Handle, width, height),
-                Format = IZenithView.Format
-            });
-        }
-        else if (swapChain.Desc.Surface.Width != width || swapChain.Desc.Surface.Height != height)
+        if (swapChain.Desc.Surface.Width != width || swapChain.Desc.Surface.Height != height)
         {
             swapChain.Resize(width, height);
         }
@@ -63,7 +56,7 @@ public class ZenithView : Control, IZenithView
 
     protected override void OnPaint(PaintEventArgs e)
     {
-        if (DesignMode && ClientRectangle.Width > 1 && ClientRectangle.Height > 1)
+        if (DesignMode)
         {
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
             e.Graphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
@@ -110,5 +103,7 @@ public class ZenithView : Control, IZenithView
     {
         swapChain?.Dispose();
         swapChain = null;
+
+        RecreateHandle();
     }
 }
