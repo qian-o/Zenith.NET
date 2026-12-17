@@ -62,7 +62,7 @@ public class ZenithView : TemplatedControl, IZenithView
             context.DrawImage(bitmap, new(0.0, 0.0, Bounds.Width, Bounds.Height));
         }
 
-        if (Design.IsDesignMode && Bounds.Width > 1.0 && Bounds.Height > 1.0)
+        if (Design.IsDesignMode)
         {
             context.FillRectangle(new SolidColorBrush(Color.FromRgb(0x11, 0x13, 0x18)), new(0.0, 0.0, Bounds.Width, Bounds.Height));
             context.DrawRectangle(new Pen(new SolidColorBrush(Color.FromRgb(0x26, 0x2B, 0x36)), 1.0), new(0.5, 0.5, Bounds.Width - 1.0, Bounds.Height - 1.0));

@@ -16,8 +16,8 @@ internal partial class MauiZenithView : SurfaceView, ISurfaceHolderCallback
 
     private readonly ZenithViewHandler handler;
 
-    private SwapChain? swapChain;
     private nint nativeWindow;
+    private SwapChain? swapChain;
 
     public MauiZenithView(ZenithViewHandler handler) : base(handler.Context)
     {
@@ -49,17 +49,13 @@ internal partial class MauiZenithView : SurfaceView, ISurfaceHolderCallback
         uint width = (uint)Width;
         uint height = (uint)Height;
 
-        if (swapChain is null)
+        swapChain ??= context.CreateSwapChain(new()
         {
-            nativeWindow = ANativeWindowFromSurface(JniEnvironment.EnvironmentPointer, Holder!.Surface!.Handle);
+            Surface = Surface.Android(nativeWindow = ANativeWindowFromSurface(JniEnvironment.EnvironmentPointer, Holder.Surface.Handle), width, height),
+            Format = IZenithView.Format
+        });
 
-            swapChain = context.CreateSwapChain(new()
-            {
-                Surface = Surface.Android(nativeWindow, width, height),
-                Format = IZenithView.Format
-            });
-        }
-        else if (swapChain.Desc.Surface.Width != width || swapChain.Desc.Surface.Height != height)
+        if (swapChain.Desc.Surface.Width != width || swapChain.Desc.Surface.Height != height)
         {
             swapChain.Resize(width, height);
         }
@@ -74,11 +70,8 @@ internal partial class MauiZenithView : SurfaceView, ISurfaceHolderCallback
         swapChain?.Dispose();
         swapChain = null;
 
-        if (nativeWindow is not 0)
-        {
-            ANativeWindowRelease(nativeWindow);
-            nativeWindow = 0;
-        }
+        ANativeWindowRelease(nativeWindow);
+        nativeWindow = 0;
     }
 }
 #endif

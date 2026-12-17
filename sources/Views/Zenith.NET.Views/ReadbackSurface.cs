@@ -86,6 +86,7 @@ public unsafe class ReadbackSurface : DisposableObject
         else
         {
             Vector128<byte> mask = Vector128.Create((byte)2, 1, 0, 3, 6, 5, 4, 7, 10, 9, 8, 11, 14, 13, 12, 15);
+
             for (uint i = 0; i < Height; i++)
             {
                 byte* srcRow = (byte*)(src + (alignedRowPitchInBytes * i));

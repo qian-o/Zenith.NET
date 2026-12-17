@@ -17,21 +17,18 @@ internal partial class MauiZenithView(ZenithViewHandler handler) : UIView
             return;
         }
 
-        double scale = TraitCollection.DisplayScale.Value > 0.0 ? TraitCollection.DisplayScale.Value : 1.0;
-        ContentScaleFactor = (nfloat)scale;
+        ContentScaleFactor = (nfloat)(TraitCollection.DisplayScale.Value > 0.0 ? TraitCollection.DisplayScale.Value : 1.0);
 
-        uint width = (uint)Math.Ceiling(Bounds.Width.Value * scale);
-        uint height = (uint)Math.Ceiling(Bounds.Height.Value * scale);
+        uint width = (uint)Math.Ceiling(Bounds.Width.Value * ContentScaleFactor);
+        uint height = (uint)Math.Ceiling(Bounds.Height.Value * ContentScaleFactor);
 
-        if (swapChain is null)
+        swapChain ??= context.CreateSwapChain(new()
         {
-            swapChain = context.CreateSwapChain(new()
-            {
-                Surface = Surface.Apple(Layer.Handle, width, height),
-                Format = IZenithView.Format
-            });
-        }
-        else if (swapChain.Desc.Surface.Width != width || swapChain.Desc.Surface.Height != height)
+            Surface = Surface.Apple(Layer.Handle, width, height),
+            Format = IZenithView.Format
+        });
+
+        if (swapChain.Desc.Surface.Width != width || swapChain.Desc.Surface.Height != height)
         {
             swapChain.Resize(width, height);
         }
