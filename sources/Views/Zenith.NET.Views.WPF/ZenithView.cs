@@ -1,5 +1,4 @@
-﻿using System.ComponentModel;
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
@@ -81,37 +80,6 @@ public unsafe class ZenithView : Control, IZenithView
         if (image.IsFrontBufferAvailable)
         {
             drawingContext.DrawImage(image, new(0.0, 0.0, ActualWidth, ActualHeight));
-        }
-
-        if (DesignerProperties.GetIsInDesignMode(this))
-        {
-            drawingContext.DrawRectangle(new SolidColorBrush(Color.FromRgb(0x11, 0x13, 0x18)), null, new(0.0, 0.0, ActualWidth, ActualHeight));
-            drawingContext.DrawRectangle(null, new(new SolidColorBrush(Color.FromRgb(0x26, 0x2B, 0x36)), 1.0), new(0.5, 0.5, ActualWidth - 1.0, ActualHeight - 1.0));
-
-            double iconSize = Math.Min(Math.Min(ActualWidth, ActualHeight) * 0.4, 128.0);
-            double scale = iconSize / 512.0;
-            double offsetX = (ActualWidth - iconSize) / 2.0;
-            double offsetY = (ActualHeight - iconSize) / 2.0;
-
-            Pen bracketPen = new(new SolidColorBrush(Color.FromRgb(0x2A, 0xB4, 0xF7)), 40.0)
-            {
-                StartLineCap = PenLineCap.Round,
-                EndLineCap = PenLineCap.Round,
-                LineJoin = PenLineJoin.Round
-            };
-
-            Pen markPen = new(new SolidColorBrush(Color.FromRgb(0x0B, 0x79, 0xF7)), 40.0)
-            {
-                StartLineCap = PenLineCap.Round,
-                EndLineCap = PenLineCap.Round,
-                LineJoin = PenLineJoin.Round
-            };
-
-            drawingContext.PushTransform(new MatrixTransform(scale, 0.0, 0.0, scale, offsetX, offsetY));
-            drawingContext.DrawGeometry(null, bracketPen, new PathGeometry([new(new(156.0, 82.8), [new PolyLineSegment([new(56.0, 256.0), new(156.0, 429.2)], isStroked: true)], closed: false)]));
-            drawingContext.DrawGeometry(null, bracketPen, new PathGeometry([new(new(356.0, 82.8), [new PolyLineSegment([new(456.0, 256.0), new(356.0, 429.2)], isStroked: true)], closed: false)]));
-            drawingContext.DrawGeometry(null, markPen, new PathGeometry([new(new(156.0, 82.8), [new PolyLineSegment([new(356.0, 82.8), new(156.0, 429.2), new(356.0, 429.2)], isStroked: true)], closed: false)]));
-            drawingContext.Pop();
         }
     }
 

@@ -68,35 +68,6 @@ public class ZenithView : TemplatedControl, IZenithView
         {
             context.DrawImage(bitmap, new(0.0, 0.0, Bounds.Width, Bounds.Height));
         }
-
-        if (Design.IsDesignMode)
-        {
-            context.FillRectangle(new SolidColorBrush(Color.FromRgb(0x11, 0x13, 0x18)), new(0.0, 0.0, Bounds.Width, Bounds.Height));
-            context.DrawRectangle(new Pen(new SolidColorBrush(Color.FromRgb(0x26, 0x2B, 0x36)), 1.0), new(0.5, 0.5, Bounds.Width - 1.0, Bounds.Height - 1.0));
-
-            double iconSize = Math.Min(Math.Min(Bounds.Width, Bounds.Height) * 0.4, 128.0);
-            double scale = iconSize / 512.0;
-            double offsetX = (Bounds.Width - iconSize) / 2.0;
-            double offsetY = (Bounds.Height - iconSize) / 2.0;
-
-            Pen bracketPen = new(new SolidColorBrush(Color.FromRgb(0x2A, 0xB4, 0xF7)), 40.0)
-            {
-                LineCap = PenLineCap.Round,
-                LineJoin = PenLineJoin.Round
-            };
-
-            Pen markPen = new(new SolidColorBrush(Color.FromRgb(0x0B, 0x79, 0xF7)), 40.0)
-            {
-                LineCap = PenLineCap.Round,
-                LineJoin = PenLineJoin.Round
-            };
-
-            using DrawingContext.PushedState _ = context.PushTransform(new(scale, 0.0, 0.0, scale, offsetX, offsetY));
-
-            context.DrawGeometry(null, bracketPen, new PolylineGeometry([new(156.0, 82.8), new(56.0, 256.0), new(156.0, 429.2)], isFilled: false));
-            context.DrawGeometry(null, bracketPen, new PolylineGeometry([new(356.0, 82.8), new(456.0, 256.0), new(356.0, 429.2)], isFilled: false));
-            context.DrawGeometry(null, markPen, new PolylineGeometry([new(156.0, 82.8), new(356.0, 82.8), new(156.0, 429.2), new(356.0, 429.2)], isFilled: false));
-        }
     }
 
     private void ReleaseResources()
