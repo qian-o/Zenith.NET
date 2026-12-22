@@ -2,5 +2,7 @@
 
 public interface IZenithView
 {
-    bool CanPresent { get; }
+    GraphicsResource? BeginPresent(GraphicsContext context, out uint width, out uint height, out bool rgba, out TextureLayout finalLayout);
+
+    void EndPresent();
 }

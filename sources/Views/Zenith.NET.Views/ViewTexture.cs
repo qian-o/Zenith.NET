@@ -29,6 +29,29 @@ public class ViewTexture : GraphicsResource
 
     public void Present()
     {
+        if (Desc.View.BeginPresent(Context, out uint width, out uint height, out bool rgba, out TextureLayout finalLayout) is not GraphicsResource resource)
+        {
+            return;
+        }
+
+        CommandBuffer commandBuffer = Context.GraphicsQueue.CommandBuffer();
+
+        switch (resource)
+        {
+            case Buffer dstBuffer:
+                bridge.Blit(commandBuffer, texture, dstBuffer, width, height, rgba);
+                break;
+
+            case Texture dstTexture:
+                commandBuffer.Transition(dstTexture, default, TextureLayout.Undefined, TextureLayout.ColorAttachment);
+                bridge.Blit(commandBuffer, texture, dstTexture);
+                commandBuffer.Transition(dstTexture, default, TextureLayout.ColorAttachment, finalLayout);
+                break;
+        }
+
+        commandBuffer.Submit().Wait();
+
+        Desc.View.EndPresent();
     }
 
     public override nint GetNativeObject(NativeObjectType type)

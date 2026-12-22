@@ -4,5 +4,13 @@ namespace Zenith.NET.Views.Avalonia;
 
 public class ZenithView : Control, IZenithView
 {
-    bool IZenithView.CanPresent => Bounds.Width > 0.0 && Bounds.Height > 0.0;
+    public GraphicsResource? BeginPresent(GraphicsContext context, out uint width, out uint height, out bool rgba, out TextureLayout finalLayout)
+    {
+        throw new NotImplementedException();
+    }
+
+    public void EndPresent()
+    {
+        throw new NotImplementedException();
+    }
 }
