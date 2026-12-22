@@ -5,6 +5,8 @@ public class ViewTexture : GraphicsResource
     private readonly ViewBridge bridge;
     private readonly Texture texture;
 
+    private Buffer? buffer;
+
     internal ViewTexture(ViewBridge bridge, ViewTextureDesc desc) : base(bridge.Context)
     {
         this.bridge = bridge;
@@ -34,12 +36,26 @@ public class ViewTexture : GraphicsResource
             return;
         }
 
+        uint sizeInBytes = width * height * 4;
+        if (buffer is null || buffer.Desc.SizeInBytes < sizeInBytes)
+        {
+            buffer?.Dispose();
+            buffer = Context.CreateBuffer(new()
+            {
+                SizeInBytes = sizeInBytes,
+                StrideInBytes = 4,
+                Usages = BufferUsages.StorageReadWrite,
+                Residency = MemoryResidency.GpuOnly
+            });
+        }
+
         CommandBuffer commandBuffer = Context.GraphicsQueue.CommandBuffer();
 
         switch (resource)
         {
             case Buffer dstBuffer:
-                bridge.Blit(commandBuffer, texture, dstBuffer, width, height, rgba);
+                bridge.Blit(commandBuffer, texture, buffer, width, height, rgba);
+                commandBuffer.CopyBuffer(buffer, 0, dstBuffer, 0, sizeInBytes);
                 break;
 
             case Texture dstTexture:
@@ -66,6 +82,7 @@ public class ViewTexture : GraphicsResource
 
     protected override void Destroy()
     {
+        buffer?.Dispose();
         texture.Dispose();
     }
 
