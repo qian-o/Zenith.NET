@@ -27,7 +27,7 @@ public class ViewTexture : GraphicsResource
 
     public ViewTextureDesc Desc { get; }
 
-    public void Present()
+    public void Present(params ReadOnlySpan<Submission> waits)
     {
         if (Desc.View.BeginPresent(Context, out uint width, out uint height, out bool rgba, out TextureLayout finalLayout) is not GraphicsResource resource)
         {
@@ -49,7 +49,7 @@ public class ViewTexture : GraphicsResource
                 break;
         }
 
-        commandBuffer.Submit().Wait();
+        commandBuffer.Submit(waits).Wait();
 
         Desc.View.EndPresent();
     }
