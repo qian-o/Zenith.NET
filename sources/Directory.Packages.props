@@ -13,9 +13,7 @@
         <PackageVersion Include="Microsoft.WindowsAppSDK" Version="2.7.2" />
         <PackageVersion Include="NGX.NET" Version="310.9.16.3" />
         <PackageVersion Include="Roslynator.Analyzers" Version="5.1.0" />
-        <PackageVersion Include="Silk.NET.Direct3D11" Version="2.23.0" />
         <PackageVersion Include="Silk.NET.Direct3D12" Version="2.23.0" />
-        <PackageVersion Include="Silk.NET.Direct3D9" Version="2.23.0" />
         <PackageVersion Include="Silk.NET.Vulkan" Version="2.23.0" />
         <PackageVersion Include="Silk.NET.Vulkan.Extensions.ANDROID" Version="2.23.0" />
         <PackageVersion Include="Silk.NET.Vulkan.Extensions.EXT" Version="2.23.0" />
