@@ -36,26 +36,29 @@ public class ViewTexture : GraphicsResource
             return;
         }
 
-        uint sizeInBytes = width * height * 4;
-        if (buffer is null || buffer.Desc.SizeInBytes < sizeInBytes)
-        {
-            buffer?.Dispose();
-            buffer = Context.CreateBuffer(new()
-            {
-                SizeInBytes = sizeInBytes,
-                StrideInBytes = 4,
-                Usages = BufferUsages.StorageReadWrite,
-                Residency = MemoryResidency.GpuOnly
-            });
-        }
-
         CommandBuffer commandBuffer = Context.GraphicsQueue.CommandBuffer();
 
         switch (resource)
         {
             case Buffer dstBuffer:
-                bridge.Blit(commandBuffer, texture, buffer, width, height, rgba);
-                commandBuffer.CopyBuffer(buffer, 0, dstBuffer, 0, sizeInBytes);
+                {
+                    uint sizeInBytes = width * height * 4;
+                    if (buffer is null || buffer.Desc.SizeInBytes < sizeInBytes)
+                    {
+                        buffer?.Dispose();
+                        buffer = Context.CreateBuffer(new()
+                        {
+                            SizeInBytes = sizeInBytes,
+                            StrideInBytes = 4,
+                            Usages = BufferUsages.StorageReadWrite | BufferUsages.TransferSrc,
+                            Residency = MemoryResidency.GpuOnly
+                        });
+                    }
+
+                    bridge.Blit(commandBuffer, texture, buffer, width, height, rgba);
+                    commandBuffer.Barrier(BarrierStages.ComputeShading, BarrierStages.Copy);
+                    commandBuffer.CopyBuffer(buffer, 0, dstBuffer, 0, sizeInBytes);
+                }
                 break;
 
             case Texture dstTexture:
