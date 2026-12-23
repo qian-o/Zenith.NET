@@ -25,6 +25,10 @@ public class ZenithView : Control, IZenithView
         bitmap?.Dispose();
         bitmap = null;
 
+        buffer?.Context.Disposing -= OnContextDisposing;
+        buffer?.Dispose();
+        buffer = null;
+
         base.OnDetachedFromVisualTree(e);
     }
 
@@ -41,8 +45,8 @@ public class ZenithView : Control, IZenithView
 
         if (buffer is null || buffer.Context != context || buffer.Desc.SizeInBytes != sizeInBytes)
         {
-            buffer?.Context.Disposing -= Context_Disposing;
-            context.Disposing += Context_Disposing;
+            buffer?.Context.Disposing -= OnContextDisposing;
+            context.Disposing += OnContextDisposing;
 
             buffer?.Dispose();
             buffer = context.CreateBuffer(new()
@@ -54,7 +58,7 @@ public class ZenithView : Control, IZenithView
             });
         }
 
-        if (bitmap is null || bitmap.PixelSize.Width != height || bitmap.PixelSize.Height != height)
+        if (bitmap is null || bitmap.PixelSize.Width != width || bitmap.PixelSize.Height != height)
         {
             bitmap?.Dispose();
             bitmap = new(new((int)width, (int)height), new(96.0 * topLevel.RenderScaling, 96.0 * topLevel.RenderScaling));
@@ -86,7 +90,7 @@ public class ZenithView : Control, IZenithView
         Dispatcher.UIThread.Post(InvalidateVisual);
     }
 
-    private void Context_Disposing(object? sender, EventArgs e)
+    private void OnContextDisposing(object? sender, EventArgs e)
     {
         buffer?.Dispose();
         buffer = null;
