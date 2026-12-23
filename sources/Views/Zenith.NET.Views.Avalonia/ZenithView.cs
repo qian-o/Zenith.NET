@@ -10,12 +10,13 @@ namespace Zenith.NET.Views.Avalonia;
 
 public class ZenithView : Control, IZenithView
 {
+    private readonly ViewFrames<WriteableBitmap> frames = new(static args => new(new((int)args.Width, (int)args.Height), new(96.0, 96.0), args.Rgba ? AvaPixelFormat.Rgba8888 : AvaPixelFormat.Bgra8888));
+
     private Buffer? buffer;
-    private WriteableBitmap? bitmap;
 
     public override void Render(DrawingContext context)
     {
-        if (bitmap is not null)
+        if (frames.Front() is WriteableBitmap bitmap)
         {
             context.DrawImage(bitmap, new(Bounds.Size));
         }
@@ -23,8 +24,7 @@ public class ZenithView : Control, IZenithView
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
-        bitmap?.Dispose();
-        bitmap = null;
+        frames.Release();
 
         buffer?.Context.Disposing -= OnContextDisposing;
         buffer?.Dispose();
@@ -73,16 +73,12 @@ public class ZenithView : Control, IZenithView
 
     void IZenithView.EndPresent(ViewPresentArgs args)
     {
-        if (bitmap is null || bitmap.PixelSize.Width != args.Width || bitmap.PixelSize.Height != args.Height)
-        {
-            bitmap?.Dispose();
-            bitmap = new(new((int)args.Width, (int)args.Height), new(96.0, 96.0), args.Rgba ? AvaPixelFormat.Rgba8888 : AvaPixelFormat.Bgra8888);
-        }
-
-        using (ILockedFramebuffer framebuffer = bitmap.Lock())
+        using (ILockedFramebuffer framebuffer = frames.Back(args).Lock())
         {
             IZenithView.Copy(args, framebuffer.Address, (uint)framebuffer.RowBytes);
         }
+
+        frames.Present();
 
         Dispatcher.UIThread.Post(InvalidateVisual);
     }
