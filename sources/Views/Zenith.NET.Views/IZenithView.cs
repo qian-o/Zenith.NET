@@ -31,7 +31,7 @@ public interface IZenithView
 
         uint rowStrideInBytes = RowStrideInBytes(args.Width);
 
-        if (dstRowStrideInBytes is 0 || dstRowStrideInBytes == rowStrideInBytes)
+        if (dstRowStrideInBytes == rowStrideInBytes)
         {
             NativeMemory.Copy((void*)mapped, (void*)dst, (nuint)rowStrideInBytes * args.Height);
         }
