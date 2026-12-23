@@ -25,6 +25,11 @@ public class ViewTexture : GraphicsResource
     {
         if (Desc.View.BeginPresent(Context) is not ViewPresentArgs args)
         {
+            foreach (Submission wait in waits)
+            {
+                wait.Wait();
+            }
+
             return;
         }
 
@@ -34,7 +39,7 @@ public class ViewTexture : GraphicsResource
         {
             case Buffer dstBuffer:
                 {
-                    uint sizeInBytes = IZenithView.SizeInBytes(args.Width, args.Height);
+                    uint sizeInBytes = ViewHelper.SizeInBytes(args.Width, args.Height);
 
                     if (buffer is null || buffer.Desc.SizeInBytes < sizeInBytes)
                     {
@@ -42,7 +47,7 @@ public class ViewTexture : GraphicsResource
                         buffer = Context.CreateBuffer(new()
                         {
                             SizeInBytes = sizeInBytes,
-                            StrideInBytes = IZenithView.PixelSizeInBytes,
+                            StrideInBytes = ViewHelper.PixelSizeInBytes,
                             Usages = BufferUsages.StorageReadWrite | BufferUsages.TransferSrc,
                             Residency = MemoryResidency.GpuOnly
                         });

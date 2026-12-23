@@ -5,10 +5,10 @@ public class ViewBitmaps<T>(Func<ViewPresentArgs, T> factory) where T : class, I
     private readonly Lock @lock = new();
     private readonly List<T> retired = [];
 
-    private Entry? front;
+    private Entry? back;
     private Entry? ready;
     private Entry? spare;
-    private Entry? back;
+    private Entry? front;
 
     public T BeginWrite(ViewPresentArgs args)
     {
@@ -90,14 +90,14 @@ public class ViewBitmaps<T>(Func<ViewPresentArgs, T> factory) where T : class, I
     {
         using Lock.Scope _ = @lock.EnterScope();
 
+        front?.Value.Dispose();
+        front = null;
+
         spare?.Value.Dispose();
         spare = null;
 
         ready?.Value.Dispose();
         ready = null;
-
-        front?.Value.Dispose();
-        front = null;
 
         foreach (T item in retired)
         {

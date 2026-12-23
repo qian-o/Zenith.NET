@@ -42,9 +42,9 @@ public class ZenithView : Control, IZenithView
 
         uint width = (uint)Math.Ceiling(Bounds.Width * topLevel.RenderScaling);
         uint height = (uint)Math.Ceiling(Bounds.Height * topLevel.RenderScaling);
-        uint sizeInBytes = IZenithView.SizeInBytes(width, height);
+        uint sizeInBytes = ViewHelper.SizeInBytes(width, height);
 
-        if (buffer is null || buffer.Context != context || buffer.Desc.SizeInBytes != sizeInBytes)
+        if (buffer is null || buffer.Context != context || buffer.Desc.SizeInBytes < sizeInBytes)
         {
             buffer?.Context.Disposing -= OnContextDisposing;
             context.Disposing += OnContextDisposing;
@@ -53,7 +53,7 @@ public class ZenithView : Control, IZenithView
             buffer = context.CreateBuffer(new()
             {
                 SizeInBytes = sizeInBytes,
-                StrideInBytes = IZenithView.PixelSizeInBytes,
+                StrideInBytes = ViewHelper.PixelSizeInBytes,
                 Usages = BufferUsages.TransferDst,
                 Residency = MemoryResidency.CpuReadOnly
             });
@@ -74,7 +74,7 @@ public class ZenithView : Control, IZenithView
     void IZenithView.EndPresent(ViewPresentArgs args)
     {
         using ILockedFramebuffer framebuffer = bitmaps.BeginWrite(args).Lock();
-        IZenithView.Copy(args, framebuffer.Address, (uint)framebuffer.RowBytes);
+        ViewHelper.Copy(args, framebuffer.Address, (uint)framebuffer.RowBytes);
         bitmaps.EndWrite();
 
         Dispatcher.UIThread.Post(InvalidateVisual);
