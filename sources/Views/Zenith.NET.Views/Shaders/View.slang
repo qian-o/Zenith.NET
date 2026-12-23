@@ -26,7 +26,7 @@ ConstantBuffer<Constants> constants;
 
 [shader("compute")]
 [numthreads(8, 8, 1)]
-void BlitBufferCS(uint3 dispatchThreadId : SV_DispatchThreadID)
+void BlitBufferCS(uint3 dispatchThreadId: SV_DispatchThreadID)
 {
     uint2 pixel = dispatchThreadId.xy;
     if (pixel.x >= constants.Width || pixel.y >= constants.Height)
@@ -37,13 +37,14 @@ void BlitBufferCS(uint3 dispatchThreadId : SV_DispatchThreadID)
     float2 uv = (float2(pixel) + 0.5) / float2(constants.Width, constants.Height);
     float4 color = constants.Source.SampleLevel(constants.Sampler, uv, 0.0);
     uint4 channels = uint4(saturate(color) * 255.0 + 0.5);
-    uint packed = constants.Rgba != 0u ? (channels.r | (channels.g << 8u) | (channels.b << 16u) | (channels.a << 24u)) : (channels.b | (channels.g << 8u) | (channels.r << 16u) | (channels.a << 24u));
+    uint packed = constants.Rgba != 0u ? (channels.r | (channels.g << 8u) | (channels.b << 16u) | (channels.a << 24u))
+                                       : (channels.b | (channels.g << 8u) | (channels.r << 16u) | (channels.a << 24u));
 
     constants.Destination[(pixel.y * constants.Width) + pixel.x] = packed;
 }
 
 [shader("vertex")]
-VSOutput BlitTextureVS(uint vertexId : SV_VertexID)
+VSOutput BlitTextureVS(uint vertexId: SV_VertexID)
 {
     float2 uv = float2((vertexId << 1u) & 2u, vertexId & 2u);
 
