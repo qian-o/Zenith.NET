@@ -16,7 +16,7 @@ public class ZenithView : Control, IZenithView
 
     public override void Render(DrawingContext context)
     {
-        if (bitmaps.GetForDisplay() is WriteableBitmap bitmap)
+        if (bitmaps.Read() is WriteableBitmap bitmap)
         {
             context.DrawImage(bitmap, new(Bounds.Size));
         }
@@ -73,12 +73,12 @@ public class ZenithView : Control, IZenithView
 
     void IZenithView.EndPresent(ViewPresentArgs args)
     {
-        using (ILockedFramebuffer framebuffer = bitmaps.GetForWrite(args).Lock())
+        using (ILockedFramebuffer framebuffer = bitmaps.BeginWrite(args).Lock())
         {
             IZenithView.Copy(args, framebuffer.Address, (uint)framebuffer.RowBytes);
         }
 
-        bitmaps.Publish();
+        bitmaps.EndWrite();
 
         Dispatcher.UIThread.Post(InvalidateVisual);
     }

@@ -10,7 +10,7 @@ public class ViewBitmaps<T>(Func<ViewPresentArgs, T> factory) where T : class, I
     private Entry? spare;
     private Entry? back;
 
-    public T GetForWrite(ViewPresentArgs args)
+    public T BeginWrite(ViewPresentArgs args)
     {
         using Lock.Scope _ = @lock.EnterScope();
 
@@ -20,7 +20,7 @@ public class ViewBitmaps<T>(Func<ViewPresentArgs, T> factory) where T : class, I
             spare = null;
         }
 
-        if (back?.Matches(args) == false)
+        if (back?.Matches(args) is false)
         {
             retired.Add(back.Value);
             back = null;
@@ -31,7 +31,30 @@ public class ViewBitmaps<T>(Func<ViewPresentArgs, T> factory) where T : class, I
         return back.Value;
     }
 
-    public T? GetForDisplay()
+    public void EndWrite()
+    {
+        using Lock.Scope _ = @lock.EnterScope();
+
+        if (back is null)
+        {
+            return;
+        }
+
+        if (ready is not null)
+        {
+            if (spare is not null)
+            {
+                retired.Add(spare.Value);
+            }
+
+            spare = ready;
+        }
+
+        ready = back;
+        back = null;
+    }
+
+    public T? Read()
     {
         using Lock.Scope _ = @lock.EnterScope();
 
@@ -61,29 +84,6 @@ public class ViewBitmaps<T>(Func<ViewPresentArgs, T> factory) where T : class, I
         }
 
         return front?.Value;
-    }
-
-    public void Publish()
-    {
-        using Lock.Scope _ = @lock.EnterScope();
-
-        if (back is null)
-        {
-            return;
-        }
-
-        if (ready is not null)
-        {
-            if (spare is not null)
-            {
-                retired.Add(spare.Value);
-            }
-
-            spare = ready;
-        }
-
-        ready = back;
-        back = null;
     }
 
     public void Release()
