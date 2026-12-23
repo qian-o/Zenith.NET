@@ -4,6 +4,7 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Threading;
+using AvaPixelFormat = Avalonia.Platform.PixelFormat;
 
 namespace Zenith.NET.Views.Avalonia;
 
@@ -32,6 +33,12 @@ public class ZenithView : Control, IZenithView
         base.OnDetachedFromVisualTree(e);
     }
 
+    private void OnContextDisposing(object? sender, EventArgs e)
+    {
+        buffer?.Dispose();
+        buffer = null;
+    }
+
     ViewPresentArgs? IZenithView.BeginPresent(GraphicsContext context)
     {
         if (TopLevel.GetTopLevel(this) is not TopLevel topLevel || Bounds.Width is 0 || Bounds.Height is 0)
@@ -58,12 +65,6 @@ public class ZenithView : Control, IZenithView
             });
         }
 
-        if (bitmap is null || bitmap.PixelSize.Width != width || bitmap.PixelSize.Height != height)
-        {
-            bitmap?.Dispose();
-            bitmap = new(new((int)width, (int)height), new(96.0 * topLevel.RenderScaling, 96.0 * topLevel.RenderScaling));
-        }
-
         return new()
         {
             Resource = buffer,
@@ -71,15 +72,16 @@ public class ZenithView : Control, IZenithView
             Height = height,
             DpiScaleX = topLevel.RenderScaling,
             DpiScaleY = topLevel.RenderScaling,
-            Rgba = bitmap.Format == PixelFormats.Rgba8888
+            Rgba = !OperatingSystem.IsWindows() && !OperatingSystem.IsLinux()
         };
     }
 
     void IZenithView.EndPresent(ViewPresentArgs args)
     {
-        if (bitmap is null)
+        if (bitmap is null || bitmap.PixelSize.Width != args.Width || bitmap.PixelSize.Height != args.Height)
         {
-            return;
+            bitmap?.Dispose();
+            bitmap = new(new((int)args.Width, (int)args.Height), new(96.0 * args.DpiScaleX, 96.0 * args.DpiScaleY), args.Rgba ? AvaPixelFormat.Rgba8888 : AvaPixelFormat.Bgra8888);
         }
 
         using (ILockedFramebuffer framebuffer = bitmap.Lock())
@@ -88,11 +90,5 @@ public class ZenithView : Control, IZenithView
         }
 
         Dispatcher.UIThread.Post(InvalidateVisual);
-    }
-
-    private void OnContextDisposing(object? sender, EventArgs e)
-    {
-        buffer?.Dispose();
-        buffer = null;
     }
 }
