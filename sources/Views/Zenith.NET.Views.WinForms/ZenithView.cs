@@ -2,20 +2,30 @@
 
 public class ZenithView : Control, IZenithView
 {
+    private nint handle;
     private SwapChain? swapChain;
 
-    protected override void DestroyHandle()
+    protected override void OnHandleCreated(EventArgs e)
     {
+        handle = Handle;
+
+        base.OnHandleCreated(e);
+    }
+
+    protected override void OnHandleDestroyed(EventArgs e)
+    {
+        handle = 0;
+
         swapChain?.Context.Disposing -= OnContextDisposing;
         swapChain?.Dispose();
         swapChain = null;
 
-        base.DestroyHandle();
+        base.OnHandleDestroyed(e);
     }
 
     ViewPresentArgs? IZenithView.BeginPresent(GraphicsContext context)
     {
-        if (!IsHandleCreated || ClientSize.Width is 0 || ClientSize.Height is 0)
+        if (handle is 0 || ClientSize.Width is 0 || ClientSize.Height is 0)
         {
             return null;
         }
@@ -31,7 +41,7 @@ public class ZenithView : Control, IZenithView
             swapChain?.Dispose();
             swapChain = context.CreateSwapChain(new()
             {
-                Surface = Surface.Win32(Handle, width, height),
+                Surface = Surface.Win32(handle, width, height),
                 Format = PixelFormat.B8G8R8A8UNorm
             });
         }
@@ -45,10 +55,10 @@ public class ZenithView : Control, IZenithView
             Resource = swapChain.Drawable,
             Width = width,
             Height = height,
-            DpiScaleX = 1.0,
-            DpiScaleY = 1.0,
+            DpiScaleX = DeviceDpi / 96.0,
+            DpiScaleY = DeviceDpi / 96.0,
             Layout = TextureLayout.Present,
-            Rgba = true
+            Rgba = false
         };
     }
 
