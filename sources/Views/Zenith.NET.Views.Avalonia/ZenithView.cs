@@ -33,12 +33,6 @@ public class ZenithView : Control, IZenithView
         base.OnDetachedFromVisualTree(e);
     }
 
-    private void OnContextDisposing(object? sender, EventArgs e)
-    {
-        buffer?.Dispose();
-        buffer = null;
-    }
-
     ViewPresentArgs? IZenithView.BeginPresent(GraphicsContext context)
     {
         if (TopLevel.GetTopLevel(this) is not TopLevel topLevel || Bounds.Width is 0 || Bounds.Height is 0)
@@ -90,5 +84,11 @@ public class ZenithView : Control, IZenithView
         }
 
         Dispatcher.UIThread.Post(InvalidateVisual);
+    }
+
+    private void OnContextDisposing(object? sender, EventArgs e)
+    {
+        buffer?.Dispose();
+        buffer = null;
     }
 }
