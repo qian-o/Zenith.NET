@@ -73,11 +73,8 @@ public class ZenithView : Control, IZenithView
 
     void IZenithView.EndPresent(ViewPresentArgs args)
     {
-        using (ILockedFramebuffer framebuffer = bitmaps.BeginWrite(args).Lock())
-        {
-            IZenithView.Copy(args, framebuffer.Address, (uint)framebuffer.RowBytes);
-        }
-
+        using ILockedFramebuffer framebuffer = bitmaps.BeginWrite(args).Lock();
+        IZenithView.Copy(args, framebuffer.Address, (uint)framebuffer.RowBytes);
         bitmaps.EndWrite();
 
         Dispatcher.UIThread.Post(InvalidateVisual);
