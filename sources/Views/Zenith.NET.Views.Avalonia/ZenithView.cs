@@ -66,6 +66,7 @@ public class ZenithView : Control, IZenithView
             Height = height,
             DpiScaleX = topLevel.RenderScaling,
             DpiScaleY = topLevel.RenderScaling,
+            Layout = TextureLayout.Undefined,
             Rgba = !OperatingSystem.IsWindows() && !OperatingSystem.IsLinux()
         };
     }
