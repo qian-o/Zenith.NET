@@ -23,31 +23,31 @@ public class ViewTexture : GraphicsResource
 
     public void Present(params ReadOnlySpan<Submission> waits)
     {
-        if (Desc.View.BeginPresent(Context, out uint width, out uint height, out bool rgba, out TextureLayout finalLayout) is not GraphicsResource resource)
+        if (Desc.View.BeginPresent(Context) is not ViewPresentArgs args)
         {
             return;
         }
 
         CommandBuffer commandBuffer = Context.GraphicsQueue.CommandBuffer();
 
-        switch (resource)
+        switch (args.Resource)
         {
             case Buffer dstBuffer:
                 {
-                    uint sizeInBytes = width * height * 4;
+                    uint sizeInBytes = IZenithView.SizeInBytes(args.Width, args.Height);
                     if (buffer is null || buffer.Desc.SizeInBytes < sizeInBytes)
                     {
                         buffer?.Dispose();
                         buffer = Context.CreateBuffer(new()
                         {
                             SizeInBytes = sizeInBytes,
-                            StrideInBytes = 4,
+                            StrideInBytes = IZenithView.PixelSizeInBytes,
                             Usages = BufferUsages.StorageReadWrite | BufferUsages.TransferSrc,
                             Residency = MemoryResidency.GpuOnly
                         });
                     }
 
-                    bridge.Blit(commandBuffer, texture, buffer, width, height, rgba);
+                    bridge.Blit(commandBuffer, texture, buffer, args.Width, args.Height, args.Rgba);
                     commandBuffer.Barrier(BarrierStages.ComputeShading, BarrierStages.Copy);
                     commandBuffer.CopyBuffer(buffer, 0, dstBuffer, 0, sizeInBytes);
                 }
@@ -56,13 +56,13 @@ public class ViewTexture : GraphicsResource
             case Texture dstTexture:
                 commandBuffer.Transition(dstTexture, default, TextureLayout.Undefined, TextureLayout.ColorAttachment);
                 bridge.Blit(commandBuffer, texture, dstTexture);
-                commandBuffer.Transition(dstTexture, default, TextureLayout.ColorAttachment, finalLayout);
+                commandBuffer.Transition(dstTexture, default, TextureLayout.ColorAttachment, args.Layout);
                 break;
         }
 
         commandBuffer.Submit(waits).Wait();
 
-        Desc.View.EndPresent();
+        Desc.View.EndPresent(args);
     }
 
     public override nint GetNativeObject(NativeObjectType type)
@@ -77,6 +77,8 @@ public class ViewTexture : GraphicsResource
 
     protected override void Destroy()
     {
+        Desc.View.Destroy();
+
         buffer?.Dispose();
         texture.Dispose();
     }
