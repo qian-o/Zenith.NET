@@ -10,11 +10,15 @@ namespace Zenith.NET.Views.Avalonia;
 
 public class ZenithView : Control, IZenithView
 {
+    private readonly Lock @lock = new();
+
     private Buffer? buffer;
     private WriteableBitmap? bitmap;
 
     public override void Render(DrawingContext context)
     {
+        using Lock.Scope _ = @lock.EnterScope();
+
         if (bitmap is not null)
         {
             context.DrawImage(bitmap, new(Bounds.Size));
@@ -73,6 +77,8 @@ public class ZenithView : Control, IZenithView
 
     void IZenithView.EndPresent(ViewPresentArgs args)
     {
+        using Lock.Scope _ = @lock.EnterScope();
+
         if (bitmap is null || bitmap.PixelSize.Width != args.Width || bitmap.PixelSize.Height != args.Height)
         {
             bitmap?.Dispose();
