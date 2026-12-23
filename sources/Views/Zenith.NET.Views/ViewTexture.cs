@@ -35,6 +35,7 @@ public class ViewTexture : GraphicsResource
             case Buffer dstBuffer:
                 {
                     uint sizeInBytes = IZenithView.SizeInBytes(args.Width, args.Height);
+
                     if (buffer is null || buffer.Desc.SizeInBytes < sizeInBytes)
                     {
                         buffer?.Dispose();
@@ -77,8 +78,6 @@ public class ViewTexture : GraphicsResource
 
     protected override void Destroy()
     {
-        Desc.View.Destroy();
-
         buffer?.Dispose();
         texture.Dispose();
     }

@@ -1,4 +1,5 @@
-﻿using Avalonia.Controls;
+﻿using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
@@ -11,28 +12,40 @@ public class ZenithView : Control, IZenithView
     private Buffer? buffer;
     private WriteableBitmap? bitmap;
 
+    public override void Render(DrawingContext context)
+    {
+        if (bitmap is not null)
+        {
+            context.DrawImage(bitmap, new(Bounds.Size));
+        }
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        bitmap?.Dispose();
+        bitmap = null;
+
+        base.OnDetachedFromVisualTree(e);
+    }
+
     ViewPresentArgs? IZenithView.BeginPresent(GraphicsContext context)
     {
-        if (Bounds.Width is 0 || Bounds.Height is 0)
+        if (TopLevel.GetTopLevel(this) is not TopLevel topLevel || Bounds.Width is 0 || Bounds.Height is 0)
         {
             return null;
         }
 
-        double dpiScale = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1.0;
+        uint width = (uint)Math.Ceiling(Bounds.Width * topLevel.RenderScaling);
+        uint height = (uint)Math.Ceiling(Bounds.Height * topLevel.RenderScaling);
+        uint sizeInBytes = IZenithView.SizeInBytes(width, height);
 
-        ViewPresentArgs args = new()
-        {
-            Width = (uint)Math.Ceiling(Bounds.Width * dpiScale),
-            Height = (uint)Math.Ceiling(Bounds.Height * dpiScale),
-            DpiScaleX = dpiScale,
-            DpiScaleY = dpiScale
-        };
-
-        uint sizeInBytes = IZenithView.SizeInBytes(args.Width, args.Height);
         if (buffer is null || buffer.Context != context || buffer.Desc.SizeInBytes != sizeInBytes)
         {
+            buffer?.Context.Disposing -= Context_Disposing;
+            context.Disposing += Context_Disposing;
+
             buffer?.Dispose();
-            args.Resource = buffer = context.CreateBuffer(new()
+            buffer = context.CreateBuffer(new()
             {
                 SizeInBytes = sizeInBytes,
                 StrideInBytes = IZenithView.PixelSizeInBytes,
@@ -41,44 +54,41 @@ public class ZenithView : Control, IZenithView
             });
         }
 
-        if (bitmap is null || bitmap.PixelSize.Width != args.Width || bitmap.PixelSize.Height != args.Height)
+        if (bitmap is null || bitmap.PixelSize.Width != height || bitmap.PixelSize.Height != height)
         {
             bitmap?.Dispose();
-            bitmap = new(new((int)args.Width, (int)args.Height), new(96.0 * args.DpiScaleX, 96.0 * args.DpiScaleY));
-
-            args.Rgba = bitmap.Format == PixelFormats.Rgba8888;
+            bitmap = new(new((int)width, (int)height), new(96.0 * topLevel.RenderScaling, 96.0 * topLevel.RenderScaling));
         }
 
-        return args;
+        return new()
+        {
+            Resource = buffer,
+            Width = width,
+            Height = height,
+            DpiScaleX = topLevel.RenderScaling,
+            DpiScaleY = topLevel.RenderScaling,
+            Rgba = bitmap.Format == PixelFormats.Rgba8888
+        };
     }
 
     void IZenithView.EndPresent(ViewPresentArgs args)
     {
-        if (buffer is null || bitmap is null)
+        if (bitmap is null)
         {
             return;
         }
 
-        using ILockedFramebuffer framebuffer = bitmap.Lock();
-        IZenithView.Copy(args, framebuffer.Address, (uint)framebuffer.RowBytes);
+        using (ILockedFramebuffer framebuffer = bitmap.Lock())
+        {
+            IZenithView.Copy(args, framebuffer.Address, (uint)framebuffer.RowBytes);
+        }
 
         Dispatcher.UIThread.Post(InvalidateVisual);
     }
 
-    void IZenithView.Destroy()
+    private void Context_Disposing(object? sender, EventArgs e)
     {
-        bitmap?.Dispose();
-        bitmap = null;
-
         buffer?.Dispose();
         buffer = null;
-    }
-
-    public override void Render(DrawingContext context)
-    {
-        if (bitmap is not null)
-        {
-            context.DrawImage(bitmap, new(Bounds.Size));
-        }
     }
 }

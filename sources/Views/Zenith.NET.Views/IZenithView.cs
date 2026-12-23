@@ -10,8 +10,6 @@ public interface IZenithView
 
     void EndPresent(ViewPresentArgs args);
 
-    void Destroy();
-
     static uint RowStrideInBytes(uint width)
     {
         return PixelSizeInBytes * width;
