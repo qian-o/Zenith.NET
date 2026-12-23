@@ -1,6 +1,6 @@
 ﻿namespace Zenith.NET.Views;
 
-public class ViewFrames<T>(Func<ViewPresentArgs, T> factory) where T : class, IDisposable
+public class ViewBitmaps<T>(Func<ViewPresentArgs, T> factory) where T : class, IDisposable
 {
     private readonly Lock @lock = new();
     private readonly List<T> retired = [];
@@ -10,7 +10,28 @@ public class ViewFrames<T>(Func<ViewPresentArgs, T> factory) where T : class, ID
     private Entry? spare;
     private Entry? back;
 
-    public T? Front()
+    public T GetForWrite(ViewPresentArgs args)
+    {
+        using Lock.Scope _ = @lock.EnterScope();
+
+        if (back is null)
+        {
+            back = spare;
+            spare = null;
+        }
+
+        if (back?.Matches(args) == false)
+        {
+            retired.Add(back.Value);
+            back = null;
+        }
+
+        back ??= new(factory(args), args);
+
+        return back.Value;
+    }
+
+    public T? GetForDisplay()
     {
         using Lock.Scope _ = @lock.EnterScope();
 
@@ -42,28 +63,7 @@ public class ViewFrames<T>(Func<ViewPresentArgs, T> factory) where T : class, ID
         return front?.Value;
     }
 
-    public T Back(ViewPresentArgs args)
-    {
-        using Lock.Scope _ = @lock.EnterScope();
-
-        if (back is null)
-        {
-            back = spare;
-            spare = null;
-        }
-
-        if (back is not null && !back.Matches(args))
-        {
-            retired.Add(back.Value);
-            back = null;
-        }
-
-        back ??= new(factory(args), args);
-
-        return back.Value;
-    }
-
-    public void Present()
+    public void Publish()
     {
         using Lock.Scope _ = @lock.EnterScope();
 
