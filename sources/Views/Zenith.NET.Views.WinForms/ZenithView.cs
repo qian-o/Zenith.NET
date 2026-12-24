@@ -2,20 +2,10 @@
 
 public class ZenithView : Control, IZenithView
 {
-    private nint handle;
     private SwapChain? swapChain;
-
-    protected override void OnHandleCreated(EventArgs e)
-    {
-        handle = Handle;
-
-        base.OnHandleCreated(e);
-    }
 
     protected override void OnHandleDestroyed(EventArgs e)
     {
-        handle = 0;
-
         swapChain?.Context.Disposing -= OnContextDisposing;
         swapChain?.Dispose();
         swapChain = null;
@@ -25,7 +15,7 @@ public class ZenithView : Control, IZenithView
 
     ViewPresentArgs? IZenithView.BeginPresent(GraphicsContext context)
     {
-        if (handle is 0 || ClientSize.Width is 0 || ClientSize.Height is 0)
+        if (!IsHandleCreated || ClientSize.Width is 0 || ClientSize.Height is 0)
         {
             return null;
         }
@@ -35,6 +25,13 @@ public class ZenithView : Control, IZenithView
 
         if (swapChain is null || swapChain.Context != context)
         {
+            nint handle = Invoke(() =>
+            {
+                RecreateHandle();
+
+                return Handle;
+            });
+
             swapChain?.Context.Disposing -= OnContextDisposing;
             context.Disposing += OnContextDisposing;
 
