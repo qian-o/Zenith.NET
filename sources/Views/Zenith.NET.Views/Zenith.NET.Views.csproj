@@ -8,10 +8,6 @@
         <ProjectReference Include="..\..\Zenith.NET\Zenith.NET.csproj" />
     </ItemGroup>
 
-    <ItemGroup>
-        <EmbeddedResource Include="Shaders\shaders.blob" />
-    </ItemGroup>
-
     <Import Project="..\..\NuGet.Packaging.props" />
 
 </Project>
