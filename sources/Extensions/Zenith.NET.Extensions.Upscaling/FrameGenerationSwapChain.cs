@@ -126,17 +126,6 @@ public class FrameGenerationSwapChain : GraphicsResource
         cooldown.Restart();
     }
 
-    public void Refresh(Surface surface)
-    {
-        Desc = Desc with { Surface = surface };
-
-        Reset();
-
-        swapChain.Refresh(surface);
-
-        cooldown.Reset();
-    }
-
     public override nint GetNativeObject(NativeObjectType type)
     {
         return 0;

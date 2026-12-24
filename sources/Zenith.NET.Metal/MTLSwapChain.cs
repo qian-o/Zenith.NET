@@ -66,17 +66,6 @@ internal class MTLSwapChain : SwapChain
         MetalDrawable = NSAutorelease.NextDrawable(MetalLayer);
     }
 
-    protected override void RefreshImpl()
-    {
-        drawable?.Dispose();
-        drawable = null;
-
-        MetalDrawable.Dispose();
-        MetalLayer.Dispose();
-
-        Initialize();
-    }
-
     protected override void SetResourceName(string name)
     {
     }

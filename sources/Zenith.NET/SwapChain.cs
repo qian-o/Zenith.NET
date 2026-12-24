@@ -29,20 +29,7 @@ public abstract class SwapChain(GraphicsContext context, SwapChainDesc desc) : G
         SetResourceName(Name);
     }
 
-    public void Refresh(Surface surface)
-    {
-        Queue.WaitIdle();
-
-        desc.Surface = surface;
-
-        RefreshImpl();
-
-        SetResourceName(Name);
-    }
-
     protected abstract void PresentImpl();
 
     protected abstract void ResizeImpl();
-
-    protected abstract void RefreshImpl();
 }

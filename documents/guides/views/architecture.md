@@ -76,7 +76,6 @@ sequenceDiagram
             <td>
                 <resource key="guides.views.architecture.comparison.table.swapChainPresentation">
                     <slot name="resize"><a class="xref" href="xref:Zenith.NET.SwapChain.Resize(System.UInt32,System.UInt32)"><code>Resize</code></a></slot>
-                    <slot name="refresh"><a class="xref" href="xref:Zenith.NET.SwapChain.Refresh(Zenith.NET.Surface)"><code>Refresh</code></a></slot>
                 </resource>
             </td>
         </tr>

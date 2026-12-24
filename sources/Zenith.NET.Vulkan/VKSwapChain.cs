@@ -64,17 +64,6 @@ internal unsafe class VKSwapChain : SwapChain
         AcquireNextImage();
     }
 
-    protected override void RefreshImpl()
-    {
-        DestroyTextures();
-        DestroySwapChain();
-
-        CreateSwapChain();
-        CreateTextures();
-
-        AcquireNextImage();
-    }
-
     protected override void SetResourceName(string name)
     {
     }

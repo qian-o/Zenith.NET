@@ -50,15 +50,6 @@ internal unsafe class DXSwapChain : SwapChain
         CreateTextures();
     }
 
-    protected override void RefreshImpl()
-    {
-        DestroyTextures();
-        DestroySwapChain();
-
-        CreateSwapChain();
-        CreateTextures();
-    }
-
     protected override void SetResourceName(string name)
     {
     }
