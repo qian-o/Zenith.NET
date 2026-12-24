@@ -14,7 +14,26 @@ internal unsafe class DXSwapChain : SwapChain
 
     public DXSwapChain(DXGraphicsContext context, SwapChainDesc desc) : base(context, desc)
     {
-        CreateSwapChain();
+        SwapChainDesc1 swapChainDesc = new()
+        {
+            Width = desc.Surface.Width,
+            Height = desc.Surface.Height,
+            Format = DXFormats.DirectX12(desc.Format),
+            SampleDesc = new() { Count = 1 },
+            BufferUsage = DXGI.UsageRenderTargetOutput,
+            BufferCount = (uint)textures.Length,
+            SwapEffect = SwapEffect.FlipDiscard,
+            AlphaMode = AlphaMode.Ignore,
+            Flags = (uint)SwapChainFlag.AllowTearing
+        };
+
+        context.Factory.CreateSwapChainForHwnd((IUnknown*)Queue.DirectX12().CommandQueue.Handle,
+                                               desc.Surface.Handles[0],
+                                               &swapChainDesc,
+                                               default(SwapChainFullscreenDesc*),
+                                               default(IDXGIOutput*),
+                                               (IDXGISwapChain1**)SwapChain.GetAddressOf()).Success();
+
         CreateTextures();
     }
 
@@ -57,37 +76,8 @@ internal unsafe class DXSwapChain : SwapChain
     protected override void Destroy()
     {
         DestroyTextures();
-        DestroySwapChain();
-    }
 
-    private void CreateSwapChain()
-    {
-        SwapChainDesc1 swapChainDesc = new()
-        {
-            Width = Desc.Surface.Width,
-            Height = Desc.Surface.Height,
-            Format = DXFormats.DirectX12(Desc.Format),
-            SampleDesc = new() { Count = 1 },
-            BufferUsage = DXGI.UsageRenderTargetOutput,
-            BufferCount = (uint)textures.Length,
-            SwapEffect = SwapEffect.FlipDiscard,
-            AlphaMode = AlphaMode.Ignore,
-            Flags = (uint)SwapChainFlag.AllowTearing
-        };
-
-        Context.Factory.CreateSwapChainForHwnd((IUnknown*)Queue.DirectX12().CommandQueue.Handle,
-                                               Desc.Surface.Handles[0],
-                                               &swapChainDesc,
-                                               default(SwapChainFullscreenDesc*),
-                                               default(IDXGIOutput*),
-                                               (IDXGISwapChain1**)SwapChain.GetAddressOf()).Success();
-    }
-
-    private void DestroySwapChain()
-    {
         SwapChain.Dispose();
-
-        index = 0;
     }
 
     private void CreateTextures()

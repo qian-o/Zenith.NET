@@ -12,7 +12,20 @@ internal class MTLSwapChain : SwapChain
 
     public MTLSwapChain(MTLGraphicsContext context, SwapChainDesc desc) : base(context, desc)
     {
-        Initialize();
+        MetalLayer = new(desc.Surface.Handles[0])
+        {
+            Device = context.Device,
+            PixelFormat = MTLFormats.Metal(desc.Format),
+            FramebufferOnly = false,
+            DrawableSize = new(desc.Surface.Width, desc.Surface.Height)
+        };
+
+        if (OperatingSystem.IsMacOS() || OperatingSystem.IsMacCatalyst())
+        {
+            MetalLayer.DisplaySyncEnabled = desc.IsVerticalSyncEnabled;
+        }
+
+        MetalDrawable = NSAutorelease.NextDrawable(MetalLayer.Retain());
     }
 
     public new MTLGraphicsContext Context => (MTLGraphicsContext)base.Context;
@@ -76,23 +89,5 @@ internal class MTLSwapChain : SwapChain
 
         MetalDrawable.Dispose();
         MetalLayer.Dispose();
-    }
-
-    private void Initialize()
-    {
-        MetalLayer = new(Desc.Surface.Handles[0])
-        {
-            Device = Context.Device,
-            PixelFormat = MTLFormats.Metal(Desc.Format),
-            FramebufferOnly = false,
-            DrawableSize = new(Desc.Surface.Width, Desc.Surface.Height)
-        };
-
-        if (OperatingSystem.IsMacOS() || OperatingSystem.IsMacCatalyst())
-        {
-            MetalLayer.DisplaySyncEnabled = Desc.IsVerticalSyncEnabled;
-        }
-
-        MetalDrawable = NSAutorelease.NextDrawable(MetalLayer.Retain());
     }
 }
