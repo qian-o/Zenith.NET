@@ -1,4 +1,6 @@
-﻿namespace Zenith.NET.Views;
+﻿using System.Diagnostics.CodeAnalysis;
+
+namespace Zenith.NET.Views;
 
 public class ViewBitmaps<T>(Func<ViewPresentArgs, T> factory) where T : class, IDisposable
 {
@@ -9,10 +11,35 @@ public class ViewBitmaps<T>(Func<ViewPresentArgs, T> factory) where T : class, I
     private Entry? ready;
     private Entry? spare;
     private Entry? front;
+    private bool writing;
 
     public T BeginWrite(ViewPresentArgs args)
     {
+        if (TryBeginWrite(args, out T? value))
+        {
+            return value;
+        }
+
+        Entry created = new(factory(args), args);
+
         using Lock.Scope _ = @lock.EnterScope();
+
+        back = created;
+        writing = true;
+
+        return created.Value;
+    }
+
+    public void EndWrite()
+    {
+        using Lock.Scope _ = @lock.EnterScope();
+
+        if (!writing || back is null)
+        {
+            return;
+        }
+
+        (ready, back) = (back, ready);
 
         if (back is null)
         {
@@ -20,38 +47,7 @@ public class ViewBitmaps<T>(Func<ViewPresentArgs, T> factory) where T : class, I
             spare = null;
         }
 
-        if (back?.Matches(args) is false)
-        {
-            retired.Add(back.Value);
-            back = null;
-        }
-
-        back ??= new(factory(args), args);
-
-        return back.Value;
-    }
-
-    public void EndWrite()
-    {
-        using Lock.Scope _ = @lock.EnterScope();
-
-        if (back is null)
-        {
-            return;
-        }
-
-        if (ready is not null)
-        {
-            if (spare is not null)
-            {
-                retired.Add(spare.Value);
-            }
-
-            spare = ready;
-        }
-
-        ready = back;
-        back = null;
+        writing = false;
     }
 
     public T? Read()
@@ -70,7 +66,6 @@ public class ViewBitmaps<T>(Func<ViewPresentArgs, T> factory) where T : class, I
             {
                 if (front.Matches(ready))
                 {
-                    spare?.Value.Dispose();
                     spare = front;
                 }
                 else
@@ -99,6 +94,12 @@ public class ViewBitmaps<T>(Func<ViewPresentArgs, T> factory) where T : class, I
         ready?.Value.Dispose();
         ready = null;
 
+        if (!writing)
+        {
+            back?.Value.Dispose();
+            back = null;
+        }
+
         foreach (T item in retired)
         {
             item.Dispose();
@@ -106,15 +107,52 @@ public class ViewBitmaps<T>(Func<ViewPresentArgs, T> factory) where T : class, I
         retired.Clear();
     }
 
+    private bool TryBeginWrite(ViewPresentArgs args, [NotNullWhen(true)] out T? value)
+    {
+        using Lock.Scope _ = @lock.EnterScope();
+
+        if (back?.Matches(args) is false)
+        {
+            retired.Add(back.Value);
+            back = null;
+        }
+
+        if (back is null && spare is not null)
+        {
+            if (spare.Matches(args))
+            {
+                back = spare;
+            }
+            else
+            {
+                retired.Add(spare.Value);
+            }
+
+            spare = null;
+        }
+
+        if (back is not null)
+        {
+            writing = true;
+            value = back.Value;
+
+            return true;
+        }
+
+        value = null;
+
+        return false;
+    }
+
     private class Entry(T value, ViewPresentArgs args)
     {
-        public T Value { get; } = value;
+        public readonly T Value = value;
 
-        public uint Width { get; } = args.Width;
+        public readonly uint Width = args.Width;
 
-        public uint Height { get; } = args.Height;
+        public readonly uint Height = args.Height;
 
-        public bool Rgba { get; } = args.Rgba;
+        public readonly bool Rgba = args.Rgba;
 
         public bool Matches(ViewPresentArgs args)
         {
