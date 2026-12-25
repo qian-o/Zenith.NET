@@ -23,13 +23,17 @@ public class ZenithView : Control, IZenithView
 
     ViewPresentArgs? IZenithView.BeginPresent(GraphicsContext context)
     {
-        if (TopLevel.GetTopLevel(this) is not TopLevel topLevel || Bounds.Width is 0.0 || Bounds.Height is 0.0)
+        uint width = (uint)Bounds.Width;
+        uint height = (uint)Bounds.Height;
+
+        if (width is 0 || height is 0 || TopLevel.GetTopLevel(this) is not TopLevel topLevel)
         {
             return null;
         }
 
-        uint width = (uint)Math.Ceiling(Bounds.Width * topLevel.RenderScaling);
-        uint height = (uint)Math.Ceiling(Bounds.Height * topLevel.RenderScaling);
+        width = (uint)Math.Ceiling(width * topLevel.RenderScaling);
+        height = (uint)Math.Ceiling(height * topLevel.RenderScaling);
+
         uint sizeInBytes = ViewHelper.SizeInBytes(width, height);
 
         if (buffer is null || buffer.Context != context || buffer.Desc.SizeInBytes < sizeInBytes)
