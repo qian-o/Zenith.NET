@@ -13,10 +13,15 @@ public class ZenithView : Control, IZenithView
 
     ViewPresentArgs? IZenithView.BeginPresent(GraphicsContext context)
     {
+        if (!IsHandleCreated)
+        {
+            return null;
+        }
+
         uint width = (uint)ClientSize.Width;
         uint height = (uint)ClientSize.Height;
 
-        if (width is 0 || height is 0 || !IsHandleCreated)
+        if (width is 0 || height is 0)
         {
             return null;
         }
