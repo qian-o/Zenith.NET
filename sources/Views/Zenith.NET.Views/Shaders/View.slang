@@ -38,7 +38,7 @@ void BlitBufferCS(uint3 dispatchThreadId: SV_DispatchThreadID)
     float4 color = constants.Source.SampleLevel(constants.Sampler, uv, 0.0);
     uint3 channels = uint3(saturate(color.rgb) * 255.0 + 0.5);
     uint packed = constants.UseRgba != 0u ? (channels.r | (channels.g << 8u) | (channels.b << 16u) | 0xFF000000u)
-                                       : (channels.b | (channels.g << 8u) | (channels.r << 16u) | 0xFF000000u);
+                                          : (channels.b | (channels.g << 8u) | (channels.r << 16u) | 0xFF000000u);
 
     constants.Destination[(pixel.y * constants.Width) + pixel.x] = packed;
 }

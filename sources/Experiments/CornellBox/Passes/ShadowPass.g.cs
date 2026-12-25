@@ -11,19 +11,19 @@ internal partial class ShadowPass
     {
         return graphicsApi switch
         {
-            GraphicsApi.DirectX12 => LoadShader(295895, 22336, "TraceShadowCS", new()
+            GraphicsApi.DirectX12 => LoadShader(295940, 22336, "TraceShadowCS", new()
             {
                 X = 8,
                 Y = 8,
                 Z = 1
             }),
-            GraphicsApi.Metal => LoadShader(310836, 30072, "TraceShadowCS", new()
+            GraphicsApi.Metal => LoadShader(310881, 30072, "TraceShadowCS", new()
             {
                 X = 8,
                 Y = 8,
                 Z = 1
             }),
-            GraphicsApi.Vulkan => LoadShader(329190, 50912, "TraceShadowCS", new()
+            GraphicsApi.Vulkan => LoadShader(329221, 50912, "TraceShadowCS", new()
             {
                 X = 8,
                 Y = 8,
@@ -37,19 +37,19 @@ internal partial class ShadowPass
     {
         return graphicsApi switch
         {
-            GraphicsApi.DirectX12 => LoadShader(341987, 11092, "FilterShadowCS", new()
+            GraphicsApi.DirectX12 => LoadShader(342018, 11092, "FilterShadowCS", new()
             {
                 X = 8,
                 Y = 8,
                 Z = 1
             }),
-            GraphicsApi.Metal => LoadShader(349610, 15112, "FilterShadowCS", new()
+            GraphicsApi.Metal => LoadShader(349641, 15112, "FilterShadowCS", new()
             {
                 X = 8,
                 Y = 8,
                 Z = 1
             }),
-            GraphicsApi.Vulkan => LoadShader(358728, 18704, "FilterShadowCS", new()
+            GraphicsApi.Vulkan => LoadShader(358752, 18704, "FilterShadowCS", new()
             {
                 X = 8,
                 Y = 8,
