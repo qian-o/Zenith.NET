@@ -40,11 +40,6 @@ public class FrameGenerationSwapChain : GraphicsResource
 
         FlushPendingPresent();
 
-        if (waits.IsEmpty)
-        {
-            Context.WaitIdle();
-        }
-
         Copy(color, waits);
         swapChain.Present();
 
@@ -69,12 +64,6 @@ public class FrameGenerationSwapChain : GraphicsResource
         {
             args.Reset = true;
             hasPendingReset = false;
-        }
-
-        if (waits.IsEmpty)
-        {
-            FlushPendingPresent();
-            Context.WaitIdle();
         }
 
         CommandBuffer commandBuffer = Context.GraphicsQueue.CommandBuffer();

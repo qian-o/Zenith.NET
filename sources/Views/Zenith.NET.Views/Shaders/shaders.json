@@ -1,0 +1,20 @@
+﻿[
+  {
+    "output": "ViewBridge.g.cs",
+    "file": "View.slang",
+    "shaders": [
+      {
+        "name": "BlitBufferCS",
+        "entryPoint": "BlitBufferCS"
+      },
+      {
+        "name": "BlitTextureVS",
+        "entryPoint": "BlitTextureVS"
+      },
+      {
+        "name": "BlitTextureFS",
+        "entryPoint": "BlitTextureFS"
+      }
+    ]
+  }
+]
