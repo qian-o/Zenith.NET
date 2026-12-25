@@ -23,13 +23,13 @@ internal unsafe partial class ViewBridge : DisposableObject
 
     public GraphicsContext Context { get; }
 
-    public void Blit(CommandBuffer commandBuffer, Buffer constants, Texture src, Buffer dst, ViewPresentArgs args)
+    public void Blit(CommandBuffer commandBuffer, Buffer constants, Texture src, Buffer dst, uint width, uint height, bool rgba)
     {
         Constants data = new()
         {
-            Width = args.Width,
-            Height = args.Height,
-            Rgba = args.Rgba ? 1u : 0u,
+            Width = width,
+            Height = height,
+            Rgba = rgba ? 1u : 0u,
             Source = src.SampledHandle,
             Destination = dst.StorageReadWriteHandle,
             Sampler = sampler.Handle
@@ -46,7 +46,7 @@ internal unsafe partial class ViewBridge : DisposableObject
 
         commandBuffer.SetPipeline(computePipeline);
         commandBuffer.SetConstantBuffer(constants, 0);
-        commandBuffer.Dispatch((args.Width + threadGroup.X - 1) / threadGroup.X, (args.Height + threadGroup.Y - 1) / threadGroup.Y, 1);
+        commandBuffer.Dispatch((width + threadGroup.X - 1) / threadGroup.X, (height + threadGroup.Y - 1) / threadGroup.Y, 1);
     }
 
     public void Blit(CommandBuffer commandBuffer, Buffer constants, Texture src, Texture dst)

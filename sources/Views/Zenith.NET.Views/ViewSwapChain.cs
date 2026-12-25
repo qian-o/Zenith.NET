@@ -24,7 +24,7 @@ public class ViewSwapChain : GraphicsResource
 
     public void Present(params ReadOnlySpan<Submission> waits)
     {
-        if (desc.View.BeginPresent(Context, desc.IsVerticalSyncEnabled) is not ViewPresentArgs args)
+        if (desc.View.BeginPresent(Context) is not ViewPresentArgs args)
         {
             foreach (Submission wait in waits)
             {
@@ -54,7 +54,7 @@ public class ViewSwapChain : GraphicsResource
                         });
                     }
 
-                    bridge.Blit(commandBuffer, constants, drawable, buffer, args);
+                    bridge.Blit(commandBuffer, constants, drawable, buffer, args.Width, args.Height, args.Rgba);
                     commandBuffer.Barrier(BarrierStages.ComputeShading, BarrierStages.Copy);
                     commandBuffer.CopyBuffer(buffer, 0, dstBuffer, 0, sizeInBytes);
                 }

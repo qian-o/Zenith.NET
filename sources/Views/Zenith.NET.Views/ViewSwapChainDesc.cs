@@ -9,6 +9,4 @@ public struct ViewSwapChainDesc
     public uint Width;
 
     public uint Height;
-
-    public bool IsVerticalSyncEnabled;
 }

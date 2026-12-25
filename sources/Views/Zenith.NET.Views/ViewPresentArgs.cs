@@ -8,7 +8,7 @@ public struct ViewPresentArgs
 
     public uint Height;
 
-    public TextureLayout Layout;
-
     public bool Rgba;
+
+    public TextureLayout Layout;
 }

@@ -23,8 +23,9 @@ public static class ViewHelper
             return;
         }
 
-        nint mapped = src.Map();
         uint rowStrideInBytes = RowStrideInBytes(args.Width);
+
+        nint mapped = src.Map();
 
         if (dstRowStrideInBytes == rowStrideInBytes)
         {

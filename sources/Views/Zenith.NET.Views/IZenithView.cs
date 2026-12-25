@@ -2,7 +2,7 @@
 
 public interface IZenithView
 {
-    ViewPresentArgs? BeginPresent(GraphicsContext context, bool isVerticalSyncEnabled);
+    ViewPresentArgs? BeginPresent(GraphicsContext context);
 
     void EndPresent(ViewPresentArgs args);
 
