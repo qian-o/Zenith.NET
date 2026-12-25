@@ -11,9 +11,9 @@ internal partial class GBufferPass
     {
         return graphicsApi switch
         {
-            GraphicsApi.DirectX12 => LoadShader(63727, 3068, "SkyVS", default),
-            GraphicsApi.Metal => LoadShader(65510, 3940, "SkyVS", default),
-            GraphicsApi.Vulkan => LoadShader(68271, 872, "SkyVS", default),
+            GraphicsApi.DirectX12 => LoadShader(63678, 3068, "SkyVS", default),
+            GraphicsApi.Metal => LoadShader(65461, 3924, "SkyVS", default),
+            GraphicsApi.Vulkan => LoadShader(68205, 872, "SkyVS", default),
             _ => default
         };
     }
@@ -22,9 +22,9 @@ internal partial class GBufferPass
     {
         return graphicsApi switch
         {
-            GraphicsApi.DirectX12 => LoadShader(68620, 5712, "SkyMotionFS", default),
-            GraphicsApi.Metal => LoadShader(72074, 9052, "SkyMotionFS", default),
-            GraphicsApi.Vulkan => LoadShader(77436, 2836, "SkyMotionFS", default),
+            GraphicsApi.DirectX12 => LoadShader(68551, 5712, "SkyMotionFS", default),
+            GraphicsApi.Metal => LoadShader(72005, 9036, "SkyMotionFS", default),
+            GraphicsApi.Vulkan => LoadShader(77373, 2836, "SkyMotionFS", default),
             _ => default
         };
     }
@@ -33,9 +33,9 @@ internal partial class GBufferPass
     {
         return graphicsApi switch
         {
-            GraphicsApi.DirectX12 => LoadShader(78379, 5352, "SkyMotionDepthFS", default),
-            GraphicsApi.Metal => LoadShader(81703, 8816, "SkyMotionDepthFS", default),
-            GraphicsApi.Vulkan => LoadShader(86988, 2440, "SkyMotionDepthFS", default),
+            GraphicsApi.DirectX12 => LoadShader(78316, 5352, "SkyMotionDepthFS", default),
+            GraphicsApi.Metal => LoadShader(81640, 8816, "SkyMotionDepthFS", default),
+            GraphicsApi.Vulkan => LoadShader(86894, 2440, "SkyMotionDepthFS", default),
             _ => default
         };
     }
@@ -44,9 +44,9 @@ internal partial class GBufferPass
     {
         return graphicsApi switch
         {
-            GraphicsApi.DirectX12 => LoadShader(87826, 8140, "MainVS", default),
-            GraphicsApi.Metal => LoadShader(92554, 10492, "MainVS", default),
-            GraphicsApi.Vulkan => LoadShader(98733, 4832, "MainVS", default),
+            GraphicsApi.DirectX12 => LoadShader(87732, 8140, "MainVS", default),
+            GraphicsApi.Metal => LoadShader(92460, 10476, "MainVS", default),
+            GraphicsApi.Vulkan => LoadShader(98633, 4832, "MainVS", default),
             _ => default
         };
     }
@@ -55,9 +55,9 @@ internal partial class GBufferPass
     {
         return graphicsApi switch
         {
-            GraphicsApi.DirectX12 => LoadShader(100231, 37832, "MainFS", default),
-            GraphicsApi.Metal => LoadShader(124978, 36296, "MainFS", default),
-            GraphicsApi.Vulkan => LoadShader(147380, 113392, "MainFS", default),
+            GraphicsApi.DirectX12 => LoadShader(100156, 37832, "MainFS", default),
+            GraphicsApi.Metal => LoadShader(124903, 36280, "MainFS", default),
+            GraphicsApi.Vulkan => LoadShader(147362, 113392, "MainFS", default),
             _ => default
         };
     }
@@ -66,9 +66,9 @@ internal partial class GBufferPass
     {
         return graphicsApi switch
         {
-            GraphicsApi.DirectX12 => LoadShader(169898, 6556, "MotionDepthVS", default),
-            GraphicsApi.Metal => LoadShader(173704, 9128, "MotionDepthVS", default),
-            GraphicsApi.Vulkan => LoadShader(179202, 3232, "MotionDepthVS", default),
+            GraphicsApi.DirectX12 => LoadShader(169880, 6556, "MotionDepthVS", default),
+            GraphicsApi.Metal => LoadShader(173686, 9112, "MotionDepthVS", default),
+            GraphicsApi.Vulkan => LoadShader(179174, 3232, "MotionDepthVS", default),
             _ => default
         };
     }
@@ -77,9 +77,9 @@ internal partial class GBufferPass
     {
         return graphicsApi switch
         {
-            GraphicsApi.DirectX12 => LoadShader(180296, 3588, "MotionDepthFS", default),
-            GraphicsApi.Metal => LoadShader(182365, 4436, "MotionDepthFS", default),
-            GraphicsApi.Vulkan => LoadShader(185342, 1164, "MotionDepthFS", default),
+            GraphicsApi.DirectX12 => LoadShader(180266, 3588, "MotionDepthFS", default),
+            GraphicsApi.Metal => LoadShader(182335, 4452, "MotionDepthFS", default),
+            GraphicsApi.Vulkan => LoadShader(185315, 1164, "MotionDepthFS", default),
             _ => default
         };
     }
@@ -88,9 +88,9 @@ internal partial class GBufferPass
     {
         return graphicsApi switch
         {
-            GraphicsApi.DirectX12 => LoadShader(185771, 3188, "StaticDepthFS", default),
-            GraphicsApi.Metal => LoadShader(187530, 4080, "StaticDepthFS", default),
-            GraphicsApi.Vulkan => LoadShader(190291, 480, "StaticDepthFS", default),
+            GraphicsApi.DirectX12 => LoadShader(185744, 3188, "StaticDepthFS", default),
+            GraphicsApi.Metal => LoadShader(187503, 4080, "StaticDepthFS", default),
+            GraphicsApi.Vulkan => LoadShader(190259, 480, "StaticDepthFS", default),
             _ => default
         };
     }
@@ -99,9 +99,9 @@ internal partial class GBufferPass
     {
         return graphicsApi switch
         {
-            GraphicsApi.DirectX12 => LoadShader(190514, 5256, "DynamicMotionDepthFS", default),
-            GraphicsApi.Metal => LoadShader(193562, 8988, "DynamicMotionDepthFS", default),
-            GraphicsApi.Vulkan => LoadShader(198749, 2620, "DynamicMotionDepthFS", default),
+            GraphicsApi.DirectX12 => LoadShader(190482, 5256, "DynamicMotionDepthFS", default),
+            GraphicsApi.Metal => LoadShader(193530, 8972, "DynamicMotionDepthFS", default),
+            GraphicsApi.Vulkan => LoadShader(198712, 2620, "DynamicMotionDepthFS", default),
             _ => default
         };
     }
