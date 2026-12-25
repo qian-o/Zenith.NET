@@ -56,7 +56,7 @@ public class ViewSwapChain : GraphicsResource
                         });
                     }
 
-                    bridge.Blit(commandBuffer, constants, drawable, transfer, args.Width, args.Height, args.Rgba);
+                    bridge.Blit(commandBuffer, constants, drawable, transfer, args.Width, args.Height, args.UseRgba);
                     commandBuffer.Barrier(BarrierStages.ComputeShading, BarrierStages.Copy);
                     commandBuffer.CopyBuffer(transfer, 0, dstBuffer, 0, sizeInBytes);
                 }

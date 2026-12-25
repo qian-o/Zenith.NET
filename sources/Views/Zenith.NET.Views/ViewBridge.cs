@@ -23,13 +23,13 @@ internal unsafe partial class ViewBridge : DisposableObject
 
     public GraphicsContext Context { get; }
 
-    public void Blit(CommandBuffer commandBuffer, Buffer constants, Texture src, Buffer dst, uint width, uint height, bool rgba)
+    public void Blit(CommandBuffer commandBuffer, Buffer constants, Texture src, Buffer dst, uint width, uint height, bool useRgba)
     {
         Constants data = new()
         {
             Width = width,
             Height = height,
-            Rgba = rgba ? 1u : 0u,
+            UseRgba = useRgba ? 1u : 0u,
             Source = src.SampledHandle,
             Destination = dst.StorageReadWriteHandle,
             Sampler = sampler.Handle
@@ -130,7 +130,7 @@ file struct Constants
     public uint Height;
 
     [FieldOffset(8)]
-    public uint Rgba;
+    public uint UseRgba;
 
     [FieldOffset(16)]
     public ResourceHandle Source;

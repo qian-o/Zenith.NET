@@ -152,16 +152,16 @@ public class ViewBitmaps<T>(Func<ViewPresentArgs, T> factory) where T : class, I
 
         public readonly uint Height = args.Height;
 
-        public readonly bool Rgba = args.Rgba;
+        public readonly bool UseRgba = args.UseRgba;
 
         public bool Matches(ViewPresentArgs args)
         {
-            return Width == args.Width && Height == args.Height && Rgba == args.Rgba;
+            return Width == args.Width && Height == args.Height && UseRgba == args.UseRgba;
         }
 
         public bool Matches(Entry other)
         {
-            return Width == other.Width && Height == other.Height && Rgba == other.Rgba;
+            return Width == other.Width && Height == other.Height && UseRgba == other.UseRgba;
         }
     }
 }
