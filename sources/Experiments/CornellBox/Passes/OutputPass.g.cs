@@ -11,19 +11,19 @@ internal partial class OutputPass
     {
         return graphicsApi switch
         {
-            GraphicsApi.DirectX12 => LoadShader(908053, 10232, "BloomDownsampleCS", new()
+            GraphicsApi.DirectX12 => LoadShader(908003, 10232, "BloomDownsampleCS", new()
             {
                 X = 8,
                 Y = 8,
                 Z = 1
             }),
-            GraphicsApi.Metal => LoadShader(914280, 9288, "BloomDownsampleCS", new()
+            GraphicsApi.Metal => LoadShader(914230, 9288, "BloomDownsampleCS", new()
             {
                 X = 8,
                 Y = 8,
                 Z = 1
             }),
-            GraphicsApi.Vulkan => LoadShader(920277, 18160, "BloomDownsampleCS", new()
+            GraphicsApi.Vulkan => LoadShader(920230, 18160, "BloomDownsampleCS", new()
             {
                 X = 8,
                 Y = 8,
@@ -37,19 +37,19 @@ internal partial class OutputPass
     {
         return graphicsApi switch
         {
-            GraphicsApi.DirectX12 => LoadShader(924288, 4828, "BloomUpsampleCS", new()
+            GraphicsApi.DirectX12 => LoadShader(924241, 4828, "BloomUpsampleCS", new()
             {
                 X = 8,
                 Y = 8,
                 Z = 1
             }),
-            GraphicsApi.Metal => LoadShader(927198, 7092, "BloomUpsampleCS", new()
+            GraphicsApi.Metal => LoadShader(927151, 7092, "BloomUpsampleCS", new()
             {
                 X = 8,
                 Y = 8,
                 Z = 1
             }),
-            GraphicsApi.Vulkan => LoadShader(931795, 4880, "BloomUpsampleCS", new()
+            GraphicsApi.Vulkan => LoadShader(931744, 4880, "BloomUpsampleCS", new()
             {
                 X = 8,
                 Y = 8,
@@ -63,9 +63,9 @@ internal partial class OutputPass
     {
         return graphicsApi switch
         {
-            GraphicsApi.DirectX12 => LoadShader(933262, 3100, "FullscreenVS", default),
-            GraphicsApi.Metal => LoadShader(935066, 3948, "FullscreenVS", default),
-            GraphicsApi.Vulkan => LoadShader(937812, 908, "FullscreenVS", default),
+            GraphicsApi.DirectX12 => LoadShader(933211, 3100, "FullscreenVS", default),
+            GraphicsApi.Metal => LoadShader(935015, 3964, "FullscreenVS", default),
+            GraphicsApi.Vulkan => LoadShader(937767, 908, "FullscreenVS", default),
             _ => default
         };
     }
@@ -74,9 +74,9 @@ internal partial class OutputPass
     {
         return graphicsApi switch
         {
-            GraphicsApi.DirectX12 => LoadShader(938156, 9184, "ToneMappingFS", default),
-            GraphicsApi.Metal => LoadShader(944013, 9852, "ToneMappingFS", default),
-            GraphicsApi.Vulkan => LoadShader(950330, 10568, "ToneMappingFS", default),
+            GraphicsApi.DirectX12 => LoadShader(938108, 9184, "ToneMappingFS", default),
+            GraphicsApi.Metal => LoadShader(943965, 9852, "ToneMappingFS", default),
+            GraphicsApi.Vulkan => LoadShader(950278, 10568, "ToneMappingFS", default),
             _ => default
         };
     }
@@ -85,9 +85,9 @@ internal partial class OutputPass
     {
         return graphicsApi switch
         {
-            GraphicsApi.DirectX12 => LoadShader(953260, 7736, "AntialiasingFS", default),
-            GraphicsApi.Metal => LoadShader(958292, 8684, "AntialiasingFS", default),
-            GraphicsApi.Vulkan => LoadShader(964049, 11172, "AntialiasingFS", default),
+            GraphicsApi.DirectX12 => LoadShader(953208, 7736, "AntialiasingFS", default),
+            GraphicsApi.Metal => LoadShader(958240, 8684, "AntialiasingFS", default),
+            GraphicsApi.Vulkan => LoadShader(963990, 11172, "AntialiasingFS", default),
             _ => default
         };
     }
