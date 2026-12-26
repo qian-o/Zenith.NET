@@ -222,8 +222,8 @@ internal unsafe class VKSwapChain : SwapChain
             ImageColorSpace = surfaceFormat.ColorSpace,
             ImageExtent = new()
             {
-                Width = uint.Clamp(Desc.Surface.Width, capabilities.MinImageExtent.Width, capabilities.MaxImageExtent.Width),
-                Height = uint.Clamp(Desc.Surface.Height, capabilities.MinImageExtent.Height, capabilities.MaxImageExtent.Height)
+                Width = Desc.Surface.Width,
+                Height = Desc.Surface.Height
             },
             ImageArrayLayers = 1,
             ImageUsage = ImageUsageFlags.TransferDstBit | ImageUsageFlags.ColorAttachmentBit,
