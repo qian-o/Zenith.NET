@@ -17,7 +17,7 @@
         </When>
         <Otherwise>
             <ItemGroup>
-                <PackageReference Include="Uno.WinUI" />
+                <PackageReference Include="Uno.WinUI.Graphics2DSK" />
             </ItemGroup>
         </Otherwise>
     </Choose>

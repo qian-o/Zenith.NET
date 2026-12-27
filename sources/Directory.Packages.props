@@ -22,7 +22,7 @@
         <PackageVersion Include="SixLabors.ImageSharp" Version="4.1.4" />
         <PackageVersion Include="SkiaSharp" Version="4.159.0" />
         <PackageVersion Include="Slangc.NET" Version="2026.24.2" />
-        <PackageVersion Include="Uno.WinUI" Version="7.0.65" />
+        <PackageVersion Include="Uno.WinUI.Graphics2DSK" Version="7.0.65" />
     </ItemGroup>
 
 </Project>
