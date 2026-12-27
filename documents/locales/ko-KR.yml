@@ -190,7 +190,7 @@ guides.gettingStarted.overview.packages.views.winForms: 'WinForms용 렌더링 �
 guides.gettingStarted.overview.packages.views.winUI: 'WinUI 3 및 Uno Platform용 렌더링 컨트롤'
 guides.gettingStarted.overview.packages.views.wpf: 'WPF용 렌더링 컨트롤'
 guides.gettingStarted.overview.requirements.body: '각 그래픽스 API에 필요한 운영 체제, 드라이버 및 하드웨어 요구 사항은 다음과 같습니다.'
-guides.gettingStarted.overview.requirements.table.directx12: 'Windows 10/11, Agility SDK, Shader Model 6.6'
+guides.gettingStarted.overview.requirements.table.directx12: 'Windows 10/11, Agility SDK, Shader Model 6.8'
 guides.gettingStarted.overview.requirements.table.graphicsApi: '그래픽스 API'
 guides.gettingStarted.overview.requirements.table.metal: 'macOS 26+ 또는 iOS 26+ (Apple Silicon)'
 guides.gettingStarted.overview.requirements.table.minimum: '최소 요구 사항'

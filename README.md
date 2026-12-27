@@ -113,7 +113,7 @@ swapChain.Present();
 
 | Graphics API | Platforms | Minimum Requirement |
 | --- | --- | --- |
-| DirectX 12 | Windows | Windows 10/11, Agility SDK, Shader Model 6.6 |
+| DirectX 12 | Windows | Windows 10/11, Agility SDK, Shader Model 6.8 |
 | Metal 4 | macOS, iOS, Mac Catalyst | macOS 26+ or iOS 26+ (Apple Silicon) |
 | Vulkan 1.4 | Windows, Linux, Android | Vulkan 1.4 driver |
 

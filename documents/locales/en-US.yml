@@ -190,7 +190,7 @@ guides.gettingStarted.overview.packages.views.winForms: 'Rendering control for W
 guides.gettingStarted.overview.packages.views.winUI: 'Rendering control for WinUI 3 and Uno Platform'
 guides.gettingStarted.overview.packages.views.wpf: 'Rendering control for WPF'
 guides.gettingStarted.overview.requirements.body: 'Each graphics API requires the following operating system, driver, and hardware support.'
-guides.gettingStarted.overview.requirements.table.directx12: 'Windows 10/11, Agility SDK, Shader Model 6.6'
+guides.gettingStarted.overview.requirements.table.directx12: 'Windows 10/11, Agility SDK, Shader Model 6.8'
 guides.gettingStarted.overview.requirements.table.graphicsApi: 'Graphics API'
 guides.gettingStarted.overview.requirements.table.metal: 'macOS 26+ or iOS 26+ (Apple Silicon)'
 guides.gettingStarted.overview.requirements.table.minimum: 'Minimum requirement'

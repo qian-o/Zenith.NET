@@ -12,7 +12,6 @@ internal unsafe class SceneResources : DisposableObject
     private readonly BottomLevelAccelerationStructure[] bottomLevels;
     private readonly TopLevelAccelerationStructure topLevel;
     private readonly SceneInstance[] instances;
-    private readonly DrawBatch[] drawBatches;
     private readonly Matrix4x4[] dynamicTransforms = new Matrix4x4[CornellBoxGeometry.DynamicInstanceCount];
     private readonly int firstDynamicSlot;
 
@@ -46,26 +45,40 @@ internal unsafe class SceneResources : DisposableObject
             };
         }
 
-        List<DrawBatch> batchList = [];
+        List<IndirectDrawIndexedArgs> indirectDraws = [];
         int batchStart = 0;
         while (batchStart < placements.Length)
         {
             int meshIndex = placements[batchStart].MeshIndex;
+            bool isDynamic = placements[batchStart].IsDynamic;
             int batchEnd = batchStart + 1;
-            while (batchEnd < placements.Length && placements[batchEnd].MeshIndex == meshIndex)
+            while (batchEnd < placements.Length && placements[batchEnd].MeshIndex == meshIndex && placements[batchEnd].IsDynamic == isDynamic)
             {
                 batchEnd++;
             }
 
-            batchList.Add(new(meshes[meshIndex].FirstIndex, meshes[meshIndex].IndexCount, (uint)batchStart, (uint)(batchEnd - batchStart)));
+            indirectDraws.Add(new()
+            {
+                IndexCount = meshes[meshIndex].IndexCount,
+                InstanceCount = (uint)(batchEnd - batchStart),
+                FirstIndex = meshes[meshIndex].FirstIndex,
+                FirstInstance = (uint)batchStart
+            });
+
+            if (!isDynamic)
+            {
+                StaticDrawCount++;
+            }
+
             batchStart = batchEnd;
         }
 
-        drawBatches = [.. batchList];
+        DynamicDrawCount = (uint)indirectDraws.Count - StaticDrawCount;
 
         CommandBuffer uploadCommandBuffer = App.Context.TransferQueue.CommandBuffer();
         VertexBuffer = CreateBuffer(uploadCommandBuffer, vertices, BufferUsages.Vertex | BufferUsages.StorageReadOnly);
         IndexBuffer = CreateBuffer(uploadCommandBuffer, indices, BufferUsages.Index | BufferUsages.StorageReadOnly);
+        IndirectBuffer = CreateBuffer(uploadCommandBuffer, CollectionsMarshal.AsSpan(indirectDraws), BufferUsages.Indirect);
         materialBuffer = CreateBuffer(uploadCommandBuffer, materials, BufferUsages.StorageReadOnly);
         instanceBuffer = CreateBuffer(uploadCommandBuffer, instances, BufferUsages.StorageReadOnly);
         uploadCommandBuffer.Submit().Wait();
@@ -123,9 +136,11 @@ internal unsafe class SceneResources : DisposableObject
 
     public Buffer IndexBuffer { get; }
 
-    public ReadOnlySpan<DrawBatch> DrawBatches => drawBatches;
+    public Buffer IndirectBuffer { get; }
 
-    public uint FirstDynamicInstance => (uint)firstDynamicSlot;
+    public uint StaticDrawCount { get; }
+
+    public uint DynamicDrawCount { get; }
 
     public ResourceHandle AccelerationStructure => topLevel.Handle;
 
@@ -187,6 +202,7 @@ internal unsafe class SceneResources : DisposableObject
 
         instanceBuffer?.Dispose();
         materialBuffer?.Dispose();
+        IndirectBuffer?.Dispose();
         IndexBuffer?.Dispose();
         VertexBuffer?.Dispose();
     }

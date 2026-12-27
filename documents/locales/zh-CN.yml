@@ -190,7 +190,7 @@ guides.gettingStarted.overview.packages.views.winForms: '面向 WinForms 的渲�
 guides.gettingStarted.overview.packages.views.winUI: '面向 WinUI 3 与 Uno Platform 的渲染控件'
 guides.gettingStarted.overview.packages.views.wpf: '面向 WPF 的渲染控件'
 guides.gettingStarted.overview.requirements.body: '各图形 API 对操作系统、驱动与硬件的最低要求如下。'
-guides.gettingStarted.overview.requirements.table.directx12: 'Windows 10/11、Agility SDK 与 Shader Model 6.6'
+guides.gettingStarted.overview.requirements.table.directx12: 'Windows 10/11、Agility SDK 与 Shader Model 6.8'
 guides.gettingStarted.overview.requirements.table.graphicsApi: '图形 API'
 guides.gettingStarted.overview.requirements.table.metal: 'macOS 26+ 或 iOS 26+（Apple Silicon）'
 guides.gettingStarted.overview.requirements.table.minimum: '最低要求'

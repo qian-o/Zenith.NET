@@ -190,7 +190,7 @@ guides.gettingStarted.overview.packages.views.winForms: 'WinForms 向けレン�
 guides.gettingStarted.overview.packages.views.winUI: 'WinUI 3 および Uno Platform 向けレンダリングコントロール'
 guides.gettingStarted.overview.packages.views.wpf: 'WPF 向けレンダリングコントロール'
 guides.gettingStarted.overview.requirements.body: '各グラフィックス API の動作に必要な OS、ドライバー、ハードウェア要件は以下のとおりです。'
-guides.gettingStarted.overview.requirements.table.directx12: 'Windows 10/11、Agility SDK、Shader Model 6.6'
+guides.gettingStarted.overview.requirements.table.directx12: 'Windows 10/11、Agility SDK、Shader Model 6.8'
 guides.gettingStarted.overview.requirements.table.graphicsApi: 'グラフィックス API'
 guides.gettingStarted.overview.requirements.table.metal: 'macOS 26+ または iOS 26+（Apple Silicon）'
 guides.gettingStarted.overview.requirements.table.minimum: '最小要件'
