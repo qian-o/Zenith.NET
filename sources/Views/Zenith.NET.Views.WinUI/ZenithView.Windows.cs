@@ -23,11 +23,8 @@ public partial class ZenithView
             return;
         }
 
-        float scaleX = CompositionScaleX;
-        float scaleY = CompositionScaleY;
-
-        presenter.SetScale(scaleX, scaleY);
-        presenter.Present(texture, layout, waits, (uint)Math.Ceiling(ActualWidth * scaleX), (uint)Math.Ceiling(ActualHeight * scaleY));
+        presenter.SetScale(CompositionScaleX, CompositionScaleY);
+        presenter.Present(texture, layout, waits, (uint)Math.Ceiling(ActualWidth * CompositionScaleX), (uint)Math.Ceiling(ActualHeight * CompositionScaleY));
     }
 }
 #endif

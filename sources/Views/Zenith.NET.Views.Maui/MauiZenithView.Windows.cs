@@ -4,7 +4,7 @@ using WinRT;
 
 namespace Zenith.NET.Views.Maui;
 
-internal class MauiZenithView : SwapChainPanel, IZenithView
+internal partial class MauiZenithView : SwapChainPanel, IZenithView
 {
     private readonly D3D11SwapChainViewPresenter presenter;
 
@@ -24,11 +24,8 @@ internal class MauiZenithView : SwapChainPanel, IZenithView
             return;
         }
 
-        float scaleX = CompositionScaleX;
-        float scaleY = CompositionScaleY;
-
-        presenter.SetScale(scaleX, scaleY);
-        presenter.Present(texture, layout, waits, (uint)Math.Ceiling(ActualWidth * scaleX), (uint)Math.Ceiling(ActualHeight * scaleY));
+        presenter.SetScale(CompositionScaleX, CompositionScaleY);
+        presenter.Present(texture, layout, waits, (uint)Math.Ceiling(ActualWidth * CompositionScaleX), (uint)Math.Ceiling(ActualHeight * CompositionScaleY));
     }
 
     public void Release()
