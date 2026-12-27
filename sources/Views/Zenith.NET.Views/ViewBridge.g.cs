@@ -10,13 +10,19 @@ internal partial class ViewBridge
     {
         return graphicsApi switch
         {
-            GraphicsApi.Metal => LoadShader(0, 6068, "BlitBufferCS", new()
+            GraphicsApi.DirectX12 => LoadShader(0, 4024, "BlitBufferCS", new()
             {
                 X = 8,
                 Y = 8,
                 Z = 1
             }),
-            GraphicsApi.Vulkan => LoadShader(3956, 3024, "BlitBufferCS", new()
+            GraphicsApi.Metal => LoadShader(2267, 6068, "BlitBufferCS", new()
+            {
+                X = 8,
+                Y = 8,
+                Z = 1
+            }),
+            GraphicsApi.Vulkan => LoadShader(6223, 3024, "BlitBufferCS", new()
             {
                 X = 8,
                 Y = 8,
@@ -30,8 +36,9 @@ internal partial class ViewBridge
     {
         return graphicsApi switch
         {
-            GraphicsApi.Metal => LoadShader(4992, 3964, "BlitTextureVS", default),
-            GraphicsApi.Vulkan => LoadShader(7744, 912, "BlitTextureVS", default),
+            GraphicsApi.DirectX12 => LoadShader(7259, 3100, "BlitTextureVS", default),
+            GraphicsApi.Metal => LoadShader(9067, 3964, "BlitTextureVS", default),
+            GraphicsApi.Vulkan => LoadShader(11819, 912, "BlitTextureVS", default),
             _ => default
         };
     }
@@ -40,8 +47,9 @@ internal partial class ViewBridge
     {
         return graphicsApi switch
         {
-            GraphicsApi.Metal => LoadShader(8094, 5628, "BlitTextureFS", default),
-            GraphicsApi.Vulkan => LoadShader(11751, 1584, "BlitTextureFS", default),
+            GraphicsApi.DirectX12 => LoadShader(12178, 4280, "BlitTextureFS", default),
+            GraphicsApi.Metal => LoadShader(14601, 5628, "BlitTextureFS", default),
+            GraphicsApi.Vulkan => LoadShader(18258, 1584, "BlitTextureFS", default),
             _ => default
         };
     }
