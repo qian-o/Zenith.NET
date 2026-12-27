@@ -2,9 +2,9 @@
 
 public interface IZenithView
 {
-    ViewPresentArgs? BeginPresent(GraphicsContext context);
+    void Initialize(ViewChannel channel);
 
-    void EndPresent(ViewPresentArgs args);
+    void Present();
 
     void Release();
 }
