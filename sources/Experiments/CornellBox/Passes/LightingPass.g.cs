@@ -11,19 +11,19 @@ internal partial class LightingPass
     {
         return graphicsApi switch
         {
-            GraphicsApi.DirectX12 => LoadShader(554130, 71072, "LightingCS", new()
+            GraphicsApi.DirectX12 => LoadShader(554478, 71072, "LightingCS", new()
             {
                 X = 8,
                 Y = 8,
                 Z = 1
             }),
-            GraphicsApi.Metal => LoadShader(603196, 69676, "LightingCS", new()
+            GraphicsApi.Metal => LoadShader(603544, 69676, "LightingCS", new()
             {
                 X = 8,
                 Y = 8,
                 Z = 1
             }),
-            GraphicsApi.Vulkan => LoadShader(643378, 181072, "LightingCS", new()
+            GraphicsApi.Vulkan => LoadShader(643726, 181284, "LightingCS", new()
             {
                 X = 8,
                 Y = 8,
@@ -37,19 +37,19 @@ internal partial class LightingPass
     {
         return graphicsApi switch
         {
-            GraphicsApi.DirectX12 => LoadShader(683786, 99360, "GlassCS", new()
+            GraphicsApi.DirectX12 => LoadShader(684056, 99360, "GlassCS", new()
             {
                 X = 8,
                 Y = 8,
                 Z = 1
             }),
-            GraphicsApi.Metal => LoadShader(749688, 86520, "GlassCS", new()
+            GraphicsApi.Metal => LoadShader(749958, 86520, "GlassCS", new()
             {
                 X = 8,
                 Y = 8,
                 Z = 1
             }),
-            GraphicsApi.Vulkan => LoadShader(799717, 230480, "GlassCS", new()
+            GraphicsApi.Vulkan => LoadShader(799987, 230552, "GlassCS", new()
             {
                 X = 8,
                 Y = 8,
@@ -63,19 +63,19 @@ internal partial class LightingPass
     {
         return graphicsApi switch
         {
-            GraphicsApi.DirectX12 => LoadShader(850473, 27556, "SkyCS", new()
+            GraphicsApi.DirectX12 => LoadShader(850476, 27556, "SkyCS", new()
             {
                 X = 8,
                 Y = 8,
                 Z = 1
             }),
-            GraphicsApi.Metal => LoadShader(870105, 34040, "SkyCS", new()
+            GraphicsApi.Metal => LoadShader(870108, 34040, "SkyCS", new()
             {
                 X = 8,
                 Y = 8,
                 Z = 1
             }),
-            GraphicsApi.Vulkan => LoadShader(891233, 75860, "SkyCS", new()
+            GraphicsApi.Vulkan => LoadShader(891236, 75860, "SkyCS", new()
             {
                 X = 8,
                 Y = 8,
