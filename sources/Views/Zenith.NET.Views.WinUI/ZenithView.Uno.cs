@@ -10,8 +10,8 @@ public partial class ZenithView
     private readonly BufferViewPresenter presenter = new();
     private readonly CanvasElement canvas;
 
-    private SKBitmap? bitmap;
-    private SKSurface? surface;
+    private SKImageInfo info;
+    private SKData? data;
 
     public ZenithView()
     {
@@ -19,11 +19,8 @@ public partial class ZenithView
 
         Unloaded += (_, _) =>
         {
-            surface?.Dispose();
-            surface = null;
-
-            bitmap?.Dispose();
-            bitmap = null;
+            data?.Dispose();
+            data = null;
 
             presenter.Release();
         };
@@ -39,16 +36,15 @@ public partial class ZenithView
             return;
         }
 
-        if (bitmap is null || bitmap.Width != (int)width || bitmap.Height != (int)height)
+        if (data is null || info.Width != (int)width || info.Height != (int)height)
         {
-            surface?.Dispose();
-            bitmap?.Dispose();
+            data?.Dispose();
 
-            bitmap = new((int)width, (int)height, SKColorType.Bgra8888, SKAlphaType.Opaque);
-            surface = SKSurface.Create(bitmap.Info, bitmap.GetPixels(), bitmap.RowBytes);
+            info = new((int)width, (int)height, SKColorType.Bgra8888, SKAlphaType.Opaque);
+            data = SKData.Create(info.BytesSize);
         }
 
-        presenter.CopyTo(bitmap.GetPixels(), (uint)bitmap.RowBytes);
+        presenter.CopyTo(data.Data, (uint)info.RowBytes);
 
         canvas.Invalidate();
     }
@@ -57,10 +53,12 @@ public partial class ZenithView
     {
         protected override void RenderOverride(SKCanvas canvas, Size area)
         {
-            if (view.surface is not null && view.bitmap is not null)
+            if (view.data is not null)
             {
-                canvas.Scale((float)(area.Width / view.bitmap.Width), (float)(area.Height / view.bitmap.Height));
-                canvas.DrawSurface(view.surface, 0.0f, 0.0f);
+                using SKImage image = SKImage.FromPixels(view.info, view.data, view.info.RowBytes);
+
+                canvas.Scale((float)(area.Width / view.info.Width), (float)(area.Height / view.info.Height));
+                canvas.DrawImage(image, 0.0f, 0.0f, SKSamplingOptions.Default);
             }
         }
     }
