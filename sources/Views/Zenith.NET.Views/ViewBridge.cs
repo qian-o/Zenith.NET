@@ -126,7 +126,6 @@ internal unsafe partial class ViewBridge : DisposableObject
         }
 
         ThreadGroup threadGroup = computePipeline.Desc.ComputeShader.Desc.ThreadGroup;
-
         commandBuffer.SetPipeline(computePipeline);
         commandBuffer.SetConstantBuffer(constants, 0);
         commandBuffer.Dispatch((width + threadGroup.X - 1) / threadGroup.X, (height + threadGroup.Y - 1) / threadGroup.Y, 1);

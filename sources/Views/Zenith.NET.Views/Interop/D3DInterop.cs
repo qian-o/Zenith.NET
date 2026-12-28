@@ -33,7 +33,7 @@ internal static unsafe partial class D3DInterop
     private static partial int CloseHandle(nint handle);
 
     [LibraryImport("dxgi.dll")]
-    private static partial int CreateDXGIFactory2(uint flags, Guid* riid, nint* factory);
+    private static partial int CreateDXGIFactory2(uint flags, in Guid riid, out nint factory);
 
     [LibraryImport("d3d11.dll")]
     private static partial int D3D11CreateDevice(nint adapter,
@@ -43,12 +43,12 @@ internal static unsafe partial class D3DInterop
                                                  nint featureLevels,
                                                  uint featureLevelCount,
                                                  uint sdkVersion,
-                                                 nint* device,
+                                                 out nint device,
                                                  nint featureLevel,
-                                                 nint* immediateContext);
+                                                 out nint immediateContext);
 
     [LibraryImport("d3d9.dll")]
-    private static partial int Direct3DCreate9Ex(uint sdkVersion, nint* d3d9);
+    private static partial int Direct3DCreate9Ex(uint sdkVersion, out nint d3d9);
 
     private static readonly Guid Factory2Iid = new("50c83a1c-e072-4c48-87b0-3630fa36a6d0");
     private static readonly Guid Resource1Iid = new("30961379-4609-4a41-998e-54fe567ee0c1");
@@ -79,12 +79,8 @@ internal static unsafe partial class D3DInterop
             AlphaMode = AlphaModeIgnore
         };
 
-        nint swapChain1 = 0;
-        ((delegate* unmanaged[Stdcall]<nint, nint, SwapChainDesc1*, nint, nint*, int>)VTable(factory, 24))(factory, d3d11Device, &desc, 0, &swapChain1).Success();
-
-        Guid iid = SwapChain2Iid;
-        nint swapChain2 = 0;
-        ((delegate* unmanaged[Stdcall]<nint, Guid*, nint*, int>)VTable(swapChain1, 0))(swapChain1, &iid, &swapChain2).Success();
+        ((delegate* unmanaged[Stdcall]<nint, nint, in SwapChainDesc1, nint, out nint, int>)VTable(factory, 24))(factory, d3d11Device, desc, 0, out nint swapChain1).Success();
+        ((delegate* unmanaged[Stdcall]<nint, in Guid, out nint, int>)VTable(swapChain1, 0))(swapChain1, SwapChain2Iid, out nint swapChain2).Success();
         Release(ref swapChain1);
 
         return swapChain2;
@@ -92,23 +88,18 @@ internal static unsafe partial class D3DInterop
 
     public static void SetPanelSwapChain(nint panel, nint swapChain)
     {
-        Guid iid = SwapChainPanelNativeIid;
-        nint nativePanel = 0;
-        ((delegate* unmanaged[Stdcall]<nint, Guid*, nint*, int>)VTable(panel, 0))(panel, &iid, &nativePanel).Success();
-
+        ((delegate* unmanaged[Stdcall]<nint, in Guid, out nint, int>)VTable(panel, 0))(panel, SwapChainPanelNativeIid, out nint nativePanel).Success();
         ((delegate* unmanaged[Stdcall]<nint, nint, int>)VTable(nativePanel, 3))(nativePanel, swapChain).Success();
         Release(ref nativePanel);
     }
 
     public static void SetSwapChainScale(nint swapChain, float scaleX, float scaleY)
     {
-        Matrix3x2F matrix = new()
+        ((delegate* unmanaged[Stdcall]<nint, in Matrix3x2F, int>)VTable(swapChain, 34))(swapChain, new()
         {
             M11 = 1.0f / scaleX,
             M22 = 1.0f / scaleY
-        };
-
-        ((delegate* unmanaged[Stdcall]<nint, Matrix3x2F*, int>)VTable(swapChain, 34))(swapChain, &matrix).Success();
+        }).Success();
     }
 
     public static void ResizeSwapChain(nint swapChain, uint width, uint height)
@@ -118,9 +109,7 @@ internal static unsafe partial class D3DInterop
 
     public static void PresentSwapChain(nint swapChain, nint sharedTexture)
     {
-        Guid iid = Texture2DIid;
-        nint backBuffer = 0;
-        ((delegate* unmanaged[Stdcall]<nint, uint, Guid*, nint*, int>)VTable(swapChain, 9))(swapChain, 0, &iid, &backBuffer).Success();
+        ((delegate* unmanaged[Stdcall]<nint, uint, in Guid, out nint, int>)VTable(swapChain, 9))(swapChain, 0, Texture2DIid, out nint backBuffer).Success();
 
         CopyTexture(sharedTexture, backBuffer);
         Release(ref backBuffer);
@@ -133,30 +122,10 @@ internal static unsafe partial class D3DInterop
         EnsureD3D11();
         EnsureD3D9();
 
-        nint d3d9Handle = 0;
-        nint createdTarget = 0;
-        delegate* unmanaged[Stdcall]<nint, uint, uint, uint, uint, uint, uint, nint*, nint*, int> createTexture = (delegate* unmanaged[Stdcall]<nint, uint, uint, uint, uint, uint, uint, nint*, nint*, int>)VTable(d3d9DeviceEx, 23);
-
-        createTexture(d3d9DeviceEx,
-                      width,
-                      height,
-                      1,
-                      D3D9UsageRenderTarget,
-                      D3D9FormatA8R8G8B8,
-                      D3D9PoolDefault,
-                      &createdTarget,
-                      &d3d9Handle).Success();
-
-        nint createdSurface = 0;
-        ((delegate* unmanaged[Stdcall]<nint, uint, nint*, int>)VTable(createdTarget, 18))(createdTarget, 0, &createdSurface).Success();
-
-        Guid iid = Texture2DIid;
-        nint openedTexture = 0;
-        ((delegate* unmanaged[Stdcall]<nint, nint, Guid*, nint*, int>)VTable(d3d11Device, 28))(d3d11Device, d3d9Handle, &iid, &openedTexture).Success();
-
-        renderTarget = createdTarget;
-        renderSurface = createdSurface;
-        sharedTexture = openedTexture;
+        nint sharedHandle = 0;
+        ((delegate* unmanaged[Stdcall]<nint, uint, uint, uint, uint, uint, uint, out nint, ref nint, int>)VTable(d3d9DeviceEx, 23))(d3d9DeviceEx, width, height, 1, D3D9UsageRenderTarget, D3D9FormatA8R8G8B8, D3D9PoolDefault, out renderTarget, ref sharedHandle).Success();
+        ((delegate* unmanaged[Stdcall]<nint, uint, out nint, int>)VTable(renderTarget, 18))(renderTarget, 0, out renderSurface).Success();
+        ((delegate* unmanaged[Stdcall]<nint, nint, in Guid, out nint, int>)VTable(d3d11Device, 28))(d3d11Device, sharedHandle, Texture2DIid, out sharedTexture).Success();
     }
 
     public static void CreateSharedTexture(GraphicsContext context, uint width, uint height, out nint sharedTexture, out Texture drawable)
@@ -175,18 +144,12 @@ internal static unsafe partial class D3DInterop
             MiscFlags = D3D11ResourceMiscShared | D3D11ResourceMiscSharedNtHandle
         };
 
-        nint createdTexture = 0;
-        ((delegate* unmanaged[Stdcall]<nint, Texture2DDesc*, nint, nint*, int>)VTable(d3d11Device, 5))(d3d11Device, &desc, 0, &createdTexture).Success();
-
-        Guid resourceIid = Resource1Iid;
-        nint resource = 0;
-        ((delegate* unmanaged[Stdcall]<nint, Guid*, nint*, int>)VTable(createdTexture, 0))(createdTexture, &resourceIid, &resource).Success();
-
-        nint sharedHandle = 0;
-        ((delegate* unmanaged[Stdcall]<nint, nint, uint, nint, nint*, int>)VTable(resource, 13))(resource, 0, SharedResourceReadWrite, 0, &sharedHandle).Success();
+        ((delegate* unmanaged[Stdcall]<nint, in Texture2DDesc, nint, out nint, int>)VTable(d3d11Device, 5))(d3d11Device, desc, 0, out sharedTexture).Success();
+        ((delegate* unmanaged[Stdcall]<nint, in Guid, out nint, int>)VTable(sharedTexture, 0))(sharedTexture, Resource1Iid, out nint resource).Success();
+        ((delegate* unmanaged[Stdcall]<nint, nint, uint, nint, out nint, int>)VTable(resource, 13))(resource, 0, SharedResourceReadWrite, 0, out nint sharedHandle).Success();
         Release(ref resource);
 
-        Texture createdDrawable = context.CreateTexture(new()
+        drawable = context.CreateTexture(new()
         {
             Type = TextureType.Texture2D,
             Format = ViewHelper.SurfaceFormat,
@@ -199,10 +162,7 @@ internal static unsafe partial class D3DInterop
             Usages = TextureUsages.ColorAttachment | TextureUsages.TransferDst
         }, NativeTextureType.D3D11TextureNtHandle, sharedHandle);
 
-        _ = CloseHandle(sharedHandle);
-
-        sharedTexture = createdTexture;
-        drawable = createdDrawable;
+        CloseHandle(sharedHandle);
     }
 
     public static void DestroySharedTexture(ref nint sharedTexture, ref Texture drawable)
@@ -245,12 +205,8 @@ internal static unsafe partial class D3DInterop
             return;
         }
 
-        Guid factoryIid = Factory2Iid;
-        nint createdFactory = 0;
-        CreateDXGIFactory2(0, &factoryIid, &createdFactory).Success();
+        CreateDXGIFactory2(0, Factory2Iid, out factory).Success();
 
-        nint createdDevice = 0;
-        nint createdDeviceContext = 0;
         D3D11CreateDevice(0,
                           D3D11DriverTypeHardware,
                           0,
@@ -258,18 +214,11 @@ internal static unsafe partial class D3DInterop
                           0,
                           0,
                           D3D11SdkVersion,
-                          &createdDevice,
+                          out d3d11Device,
                           0,
-                          &createdDeviceContext).Success();
+                          out d3d11DeviceContext).Success();
 
-        QueryDesc queryDesc = new();
-        nint createdQuery = 0;
-        ((delegate* unmanaged[Stdcall]<nint, QueryDesc*, nint*, int>)VTable(createdDevice, 24))(createdDevice, &queryDesc, &createdQuery).Success();
-
-        factory = createdFactory;
-        d3d11Device = createdDevice;
-        d3d11DeviceContext = createdDeviceContext;
-        d3d11Query = createdQuery;
+        ((delegate* unmanaged[Stdcall]<nint, in QueryDesc, out nint, int>)VTable(d3d11Device, 24))(d3d11Device, new(), out d3d11Query).Success();
     }
 
     private static void EnsureD3D9()
@@ -279,8 +228,7 @@ internal static unsafe partial class D3DInterop
             return;
         }
 
-        nint createdD3D9Ex = 0;
-        Direct3DCreate9Ex(D3D9SdkVersion, &createdD3D9Ex).Success();
+        Direct3DCreate9Ex(D3D9SdkVersion, out nint d3d9Ex).Success();
 
         PresentParameters present = new()
         {
@@ -292,21 +240,8 @@ internal static unsafe partial class D3DInterop
             Windowed = 1
         };
 
-        nint createdDeviceEx = 0;
-        delegate* unmanaged[Stdcall]<nint, uint, uint, nint, uint, PresentParameters*, nint, nint*, int> createDeviceEx = (delegate* unmanaged[Stdcall]<nint, uint, uint, nint, uint, PresentParameters*, nint, nint*, int>)VTable(createdD3D9Ex, 20);
-
-        createDeviceEx(createdD3D9Ex,
-                       0,
-                       D3D9DevTypeHal,
-                       0,
-                       D3D9CreateBehaviorFlags,
-                       &present,
-                       0,
-                       &createdDeviceEx).Success();
-
-        Release(ref createdD3D9Ex);
-
-        d3d9DeviceEx = createdDeviceEx;
+        ((delegate* unmanaged[Stdcall]<nint, uint, uint, nint, uint, ref PresentParameters, nint, out nint, int>)VTable(d3d9Ex, 20))(d3d9Ex, 0, D3D9DevTypeHal, 0, D3D9CreateBehaviorFlags, ref present, 0, out d3d9DeviceEx).Success();
+        Release(ref d3d9Ex);
     }
 }
 

@@ -15,8 +15,14 @@ public class ZenithView : Control, IZenithView
 
     public void Present(Texture texture, TextureLayout layout, params ReadOnlySpan<Submission> waits)
     {
-        Size size = IsHandleCreated ? ClientSize : default;
-        presenter.Present(texture, layout, waits, (uint)size.Width, (uint)size.Height);
+        if (!IsHandleCreated)
+        {
+            presenter.Present(texture, layout, waits, 0, 0);
+
+            return;
+        }
+
+        presenter.Present(texture, layout, waits, (uint)ClientSize.Width, (uint)ClientSize.Height);
     }
 
     protected override void OnHandleDestroyed(EventArgs e)

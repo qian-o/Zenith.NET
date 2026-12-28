@@ -24,13 +24,10 @@ public closed class ViewPresenter
 
         if (bridge is null || bridge.Context != texture.Context)
         {
-            ViewBridge currentBridge = Extensions.GetBridge(texture.Context);
-
             Release();
 
-            CreateImpl(currentBridge.Context, width, height);
-
-            bridge = currentBridge;
+            bridge = Extensions.GetBridge(texture.Context);
+            CreateImpl(texture.Context, width, height);
             bridge.Register(this);
 
             Width = width;
@@ -38,7 +35,7 @@ public closed class ViewPresenter
         }
         else if (Width != width || Height != height)
         {
-            ResizeImpl(bridge.Context, width, height);
+            ResizeImpl(texture.Context, width, height);
 
             Width = width;
             Height = height;

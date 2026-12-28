@@ -15,18 +15,22 @@ public class ZenithView : Control, IZenithView
 
     public void Present(Texture texture, TextureLayout layout, params ReadOnlySpan<Submission> waits)
     {
-        double scale = TopLevel.GetTopLevel(this)?.RenderScaling ?? 0.0;
-        uint width = (uint)Math.Ceiling(Bounds.Width * scale);
-        uint height = (uint)Math.Ceiling(Bounds.Height * scale);
-        if (!presenter.Present(texture, layout, waits, width, height))
+        if (TopLevel.GetTopLevel(this) is not TopLevel topLevel)
+        {
+            presenter.Present(texture, layout, waits, 0, 0);
+
+            return;
+        }
+
+        if (!presenter.Present(texture, layout, waits, (uint)Math.Ceiling(Bounds.Width * topLevel.RenderScaling), (uint)Math.Ceiling(Bounds.Height * topLevel.RenderScaling)))
         {
             return;
         }
 
-        if (bitmap is null || bitmap.PixelSize.Width != (int)width || bitmap.PixelSize.Height != (int)height)
+        if (bitmap is null || bitmap.PixelSize.Width != (int)presenter.Width || bitmap.PixelSize.Height != (int)presenter.Height)
         {
             bitmap?.Dispose();
-            bitmap = new(new((int)width, (int)height), new(96.0, 96.0), AvaloniaPixelFormat.Bgra8888, AlphaFormat.Opaque);
+            bitmap = new(new((int)presenter.Width, (int)presenter.Height), new(96.0, 96.0), AvaloniaPixelFormat.Bgra8888, AlphaFormat.Opaque);
         }
 
         using ILockedFramebuffer framebuffer = bitmap.Lock();

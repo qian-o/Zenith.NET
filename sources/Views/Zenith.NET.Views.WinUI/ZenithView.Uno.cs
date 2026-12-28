@@ -28,19 +28,23 @@ public partial class ZenithView
 
     public partial void Present(Texture texture, TextureLayout layout, params ReadOnlySpan<Submission> waits)
     {
-        double scale = IsLoaded ? XamlRoot?.RasterizationScale ?? 0.0 : 0.0;
-        uint width = (uint)Math.Ceiling(ActualWidth * scale);
-        uint height = (uint)Math.Ceiling(ActualHeight * scale);
-        if (!presenter.Present(texture, layout, waits, width, height))
+        if (!IsLoaded || XamlRoot is null)
+        {
+            presenter.Present(texture, layout, waits, 0, 0);
+
+            return;
+        }
+
+        if (!presenter.Present(texture, layout, waits, (uint)Math.Ceiling(ActualWidth * XamlRoot.RasterizationScale), (uint)Math.Ceiling(ActualHeight * XamlRoot.RasterizationScale)))
         {
             return;
         }
 
-        if (data is null || info.Width != (int)width || info.Height != (int)height)
+        if (data is null || info.Width != (int)presenter.Width || info.Height != (int)presenter.Height)
         {
             data?.Dispose();
 
-            info = new((int)width, (int)height, SKColorType.Bgra8888, SKAlphaType.Opaque);
+            info = new((int)presenter.Width, (int)presenter.Height, SKColorType.Bgra8888, SKAlphaType.Opaque);
             data = SKData.Create(info.BytesSize);
         }
 

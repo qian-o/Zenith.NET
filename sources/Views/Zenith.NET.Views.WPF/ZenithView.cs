@@ -24,16 +24,21 @@ public class ZenithView : Control, IZenithView
 
     public void Present(Texture texture, TextureLayout layout, params ReadOnlySpan<Submission> waits)
     {
-        DpiScale dpi = IsLoaded && image.IsFrontBufferAvailable ? VisualTreeHelper.GetDpi(this) : default;
-        uint width = (uint)Math.Ceiling(ActualWidth * dpi.DpiScaleX);
-        uint height = (uint)Math.Ceiling(ActualHeight * dpi.DpiScaleY);
+        if (!IsLoaded || !image.IsFrontBufferAvailable)
+        {
+            presenter.Present(texture, layout, waits, 0, 0);
+
+            return;
+        }
+
+        DpiScale dpi = VisualTreeHelper.GetDpi(this);
 
         image.Lock();
 
-        if (presenter.Present(texture, layout, waits, width, height))
+        if (presenter.Present(texture, layout, waits, (uint)Math.Ceiling(ActualWidth * dpi.DpiScaleX), (uint)Math.Ceiling(ActualHeight * dpi.DpiScaleY)))
         {
             image.SetBackBuffer(D3DResourceType.IDirect3DSurface9, presenter.Surface);
-            image.AddDirtyRect(new(0, 0, (int)width, (int)height));
+            image.AddDirtyRect(new(0, 0, (int)presenter.Width, (int)presenter.Height));
 
             InvalidateVisual();
         }

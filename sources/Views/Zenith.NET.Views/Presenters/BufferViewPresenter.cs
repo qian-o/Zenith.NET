@@ -5,10 +5,9 @@ public class BufferViewPresenter : ViewPresenter
     private Buffer gpuBuffer = null!;
     private Buffer cpuBuffer = null!;
 
-    public void CopyTo(nint destination, uint destinationRowStrideInBytes)
+    public void CopyTo(nint dst, uint dstRowStrideInBytes)
     {
-        nint mapped = cpuBuffer.Map();
-        ViewHelper.Copy(mapped, ViewHelper.RowStrideInBytes(Width), destination, destinationRowStrideInBytes, Height);
+        ViewHelper.Copy(cpuBuffer.Map(), ViewHelper.RowStrideInBytes(Width), dst, dstRowStrideInBytes, Height);
         cpuBuffer.Unmap();
     }
 

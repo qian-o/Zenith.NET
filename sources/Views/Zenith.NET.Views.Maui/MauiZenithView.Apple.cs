@@ -1,13 +1,12 @@
 ﻿#if IOS || MACCATALYST
 using CoreAnimation;
-using CoreGraphics;
 using Foundation;
 using ObjCRuntime;
 using UIKit;
 
 namespace Zenith.NET.Views.Maui;
 
-internal class MauiZenithView : UIView, IZenithView
+internal partial class MauiZenithView : UIView, IZenithView
 {
     private readonly SwapChainViewPresenter presenter;
 
@@ -18,22 +17,15 @@ internal class MauiZenithView : UIView, IZenithView
 
     public void Present(Texture texture, TextureLayout layout, params ReadOnlySpan<Submission> waits)
     {
-        UIWindow? window = Window;
-        if (window is null)
+        if (Window is null)
         {
             presenter.Present(texture, layout, waits, 0, 0);
 
             return;
         }
 
-        double scale = window.Screen.NativeScale;
-        if (Layer.ContentsScale != scale)
-        {
-            Layer.ContentsScale = (nfloat)scale;
-        }
-
-        CGRect bounds = Bounds;
-        presenter.Present(texture, layout, waits, (uint)Math.Ceiling(bounds.Width * scale), (uint)Math.Ceiling(bounds.Height * scale));
+        Layer.ContentsScale = Window.Screen.NativeScale;
+        presenter.Present(texture, layout, waits, (uint)Math.Ceiling(Bounds.Width * Layer.ContentsScale), (uint)Math.Ceiling(Bounds.Height * Layer.ContentsScale));
     }
 
     public void Release()
