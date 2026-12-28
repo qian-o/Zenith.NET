@@ -13,11 +13,4 @@ internal class ZenithViewHandler() : ViewHandler<ZenithView, MauiZenithView>(map
     {
         return new(this);
     }
-
-    protected override void DisconnectHandler(MauiZenithView platformView)
-    {
-        platformView.Release();
-
-        base.DisconnectHandler(platformView);
-    }
 }

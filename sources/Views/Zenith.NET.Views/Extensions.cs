@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using System.Runtime.InteropServices;
 
 namespace Zenith.NET.Views;
 
@@ -26,6 +27,17 @@ public static class Extensions
                         disposedBridge.Dispose();
                     }
                 };
+            }
+        }
+    }
+
+    extension(bool result)
+    {
+        internal void Success()
+        {
+            if (!result)
+            {
+                Debug.WriteLine($"Win32 call failed with error 0x{Marshal.GetLastPInvokeError():X8}.");
             }
         }
     }

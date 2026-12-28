@@ -19,25 +19,20 @@ internal class MauiZenithView : UIView, IZenithView
     {
         if (Window is null)
         {
-            presenter.Present(texture, layout, waits, 0, 0);
+            presenter.Present(texture, layout, 0, 0, waits);
 
             return;
         }
 
         Layer.ContentsScale = Window.Screen.NativeScale;
-        presenter.Present(texture, layout, waits, (uint)Math.Ceiling(Bounds.Width * Layer.ContentsScale), (uint)Math.Ceiling(Bounds.Height * Layer.ContentsScale));
-    }
-
-    public void Release()
-    {
-        presenter.Release();
+        presenter.Present(texture, layout, (uint)Math.Ceiling(Bounds.Width * Layer.ContentsScale), (uint)Math.Ceiling(Bounds.Height * Layer.ContentsScale), waits);
     }
 
     public override void MovedToWindow()
     {
         if (Window is null)
         {
-            Release();
+            presenter.Release();
         }
 
         base.MovedToWindow();

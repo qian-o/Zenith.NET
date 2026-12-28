@@ -28,14 +28,14 @@ public partial class ZenithView
 
     public partial void Present(Texture texture, TextureLayout layout, params ReadOnlySpan<Submission> waits)
     {
-        if (!IsLoaded || XamlRoot is null)
+        if (!IsLoaded)
         {
-            presenter.Present(texture, layout, waits, 0, 0);
+            presenter.Present(texture, layout, 0, 0, waits);
 
             return;
         }
 
-        if (!presenter.Present(texture, layout, waits, (uint)Math.Ceiling(ActualWidth * XamlRoot.RasterizationScale), (uint)Math.Ceiling(ActualHeight * XamlRoot.RasterizationScale)))
+        if (!presenter.Present(texture, layout, (uint)Math.Ceiling(ActualWidth * XamlRoot!.RasterizationScale), (uint)Math.Ceiling(ActualHeight * XamlRoot.RasterizationScale), waits))
         {
             return;
         }

@@ -29,49 +29,29 @@ internal partial class MauiZenithView : SurfaceView, ISurfaceHolderCallback, IZe
 
     public void Present(Texture texture, TextureLayout layout, params ReadOnlySpan<Submission> waits)
     {
-        presenter.Present(texture, layout, waits, surfaceWidth, surfaceHeight);
+        presenter.Present(texture, layout, surfaceWidth, surfaceHeight, waits);
     }
 
-    public void Release()
+    void ISurfaceHolderCallback.SurfaceCreated(ISurfaceHolder holder)
     {
-        Holder!.RemoveCallback(this);
-
-        ReleaseSurface();
-    }
-
-    public void SurfaceCreated(ISurfaceHolder holder)
-    {
-        ReleaseSurface();
-
         window = ANativeWindowFromSurface(JniEnvironment.EnvironmentPointer, holder.Surface!.Handle);
     }
 
-    public void SurfaceChanged(ISurfaceHolder holder, Format format, int width, int height)
+    void ISurfaceHolderCallback.SurfaceChanged(ISurfaceHolder holder, Format format, int width, int height)
     {
-        if (window is not 0)
-        {
-            surfaceWidth = (uint)width;
-            surfaceHeight = (uint)height;
-        }
+        surfaceWidth = (uint)width;
+        surfaceHeight = (uint)height;
     }
 
-    public void SurfaceDestroyed(ISurfaceHolder holder)
-    {
-        ReleaseSurface();
-    }
-
-    private void ReleaseSurface()
+    void ISurfaceHolderCallback.SurfaceDestroyed(ISurfaceHolder holder)
     {
         surfaceWidth = 0;
         surfaceHeight = 0;
 
         presenter.Release();
 
-        if (window is not 0)
-        {
-            ANativeWindowRelease(window);
-            window = 0;
-        }
+        ANativeWindowRelease(window);
+        window = 0;
     }
 }
 #endif

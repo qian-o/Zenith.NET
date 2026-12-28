@@ -25,12 +25,12 @@ public class ZenithView : Control, IZenithView
     {
         if (!IsHandleCreated)
         {
-            presenter.Present(texture, layout, waits, 0, 0);
+            presenter.Present(texture, layout, 0, 0, waits);
 
             return;
         }
 
-        presenter.Present(texture, layout, waits, (uint)ClientSize.Width, (uint)ClientSize.Height);
+        presenter.Present(texture, layout, (uint)ClientSize.Width, (uint)ClientSize.Height, waits);
     }
 
     protected override void OnHandleDestroyed(EventArgs e)

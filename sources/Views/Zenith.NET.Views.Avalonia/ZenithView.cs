@@ -17,12 +17,12 @@ public class ZenithView : Control, IZenithView
     {
         if (TopLevel.GetTopLevel(this) is not TopLevel topLevel)
         {
-            presenter.Present(texture, layout, waits, 0, 0);
+            presenter.Present(texture, layout, 0, 0, waits);
 
             return;
         }
 
-        if (!presenter.Present(texture, layout, waits, (uint)Math.Ceiling(Bounds.Width * topLevel.RenderScaling), (uint)Math.Ceiling(Bounds.Height * topLevel.RenderScaling)))
+        if (!presenter.Present(texture, layout, (uint)Math.Ceiling(Bounds.Width * topLevel.RenderScaling), (uint)Math.Ceiling(Bounds.Height * topLevel.RenderScaling), waits))
         {
             return;
         }

@@ -18,13 +18,13 @@ public partial class ZenithView
     {
         if (!IsLoaded)
         {
-            presenter.Present(texture, layout, waits, 0, 0);
+            presenter.Present(texture, layout, 0, 0, waits);
 
             return;
         }
 
         presenter.SetScale(CompositionScaleX, CompositionScaleY);
-        presenter.Present(texture, layout, waits, (uint)Math.Ceiling(ActualWidth * CompositionScaleX), (uint)Math.Ceiling(ActualHeight * CompositionScaleY));
+        presenter.Present(texture, layout, (uint)Math.Ceiling(ActualWidth * CompositionScaleX), (uint)Math.Ceiling(ActualHeight * CompositionScaleY), waits);
     }
 }
 #endif

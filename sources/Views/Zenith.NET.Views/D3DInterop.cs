@@ -29,23 +29,15 @@ internal static unsafe partial class D3DInterop
     private const uint D3D9PoolDefault = 0;
     private const uint D3D9SwapEffectDiscard = 1;
 
-    [LibraryImport("kernel32.dll")]
-    private static partial int CloseHandle(nint handle);
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool CloseHandle(nint handle);
 
     [LibraryImport("dxgi.dll")]
     private static partial int CreateDXGIFactory2(uint flags, in Guid riid, out nint factory);
 
     [LibraryImport("d3d11.dll")]
-    private static partial int D3D11CreateDevice(nint adapter,
-                                                 uint driverType,
-                                                 nint software,
-                                                 uint flags,
-                                                 nint featureLevels,
-                                                 uint featureLevelCount,
-                                                 uint sdkVersion,
-                                                 out nint device,
-                                                 nint featureLevel,
-                                                 out nint immediateContext);
+    private static partial int D3D11CreateDevice(nint adapter, uint driverType, nint software, uint flags, nint featureLevels, uint featureLevelCount, uint sdkVersion, out nint device, nint featureLevel, out nint immediateContext);
 
     [LibraryImport("d3d9.dll")]
     private static partial int Direct3DCreate9Ex(uint sdkVersion, out nint d3d9);
@@ -86,11 +78,9 @@ internal static unsafe partial class D3DInterop
         return swapChain2;
     }
 
-    public static void SetPanelSwapChain(nint panel, nint swapChain)
+    public static void ResizeSwapChain(nint swapChain, uint width, uint height)
     {
-        ((delegate* unmanaged[Stdcall]<nint, in Guid, out nint, int>)VTable(panel, 0))(panel, SwapChainPanelNativeIid, out nint nativePanel).Success();
-        ((delegate* unmanaged[Stdcall]<nint, nint, int>)VTable(nativePanel, 3))(nativePanel, swapChain).Success();
-        Release(ref nativePanel);
+        ((delegate* unmanaged[Stdcall]<nint, uint, uint, uint, uint, uint, int>)VTable(swapChain, 13))(swapChain, 3, width, height, FormatB8G8R8A8UNorm, 0).Success();
     }
 
     public static void SetSwapChainScale(nint swapChain, float scaleX, float scaleY)
@@ -102,9 +92,11 @@ internal static unsafe partial class D3DInterop
         }).Success();
     }
 
-    public static void ResizeSwapChain(nint swapChain, uint width, uint height)
+    public static void SetPanelSwapChain(nint panel, nint swapChain)
     {
-        ((delegate* unmanaged[Stdcall]<nint, uint, uint, uint, uint, uint, int>)VTable(swapChain, 13))(swapChain, 3, width, height, FormatB8G8R8A8UNorm, 0).Success();
+        ((delegate* unmanaged[Stdcall]<nint, in Guid, out nint, int>)VTable(panel, 0))(panel, SwapChainPanelNativeIid, out nint nativePanel).Success();
+        ((delegate* unmanaged[Stdcall]<nint, nint, int>)VTable(nativePanel, 3))(nativePanel, swapChain).Success();
+        Release(ref nativePanel);
     }
 
     public static void PresentSwapChain(nint swapChain, nint sharedTexture)
@@ -162,7 +154,7 @@ internal static unsafe partial class D3DInterop
             Usages = TextureUsages.ColorAttachment | TextureUsages.TransferDst
         }, NativeTextureType.D3D11TextureNtHandle, sharedHandle);
 
-        CloseHandle(sharedHandle);
+        CloseHandle(sharedHandle).Success();
     }
 
     public static void DestroySharedTexture(ref nint sharedTexture, ref Texture drawable)
@@ -193,11 +185,6 @@ internal static unsafe partial class D3DInterop
         }
     }
 
-    private static void* VTable(nint instance, int index)
-    {
-        return (*(void***)instance)[index];
-    }
-
     private static void EnsureD3D11()
     {
         if (d3d11Device is not 0)
@@ -206,18 +193,7 @@ internal static unsafe partial class D3DInterop
         }
 
         CreateDXGIFactory2(0, Factory2Iid, out factory).Success();
-
-        D3D11CreateDevice(0,
-                          D3D11DriverTypeHardware,
-                          0,
-                          D3D11CreateDeviceBgraSupport,
-                          0,
-                          0,
-                          D3D11SdkVersion,
-                          out d3d11Device,
-                          0,
-                          out d3d11DeviceContext).Success();
-
+        D3D11CreateDevice(0, D3D11DriverTypeHardware, 0, D3D11CreateDeviceBgraSupport, 0, 0, D3D11SdkVersion, out d3d11Device, 0, out d3d11DeviceContext).Success();
         ((delegate* unmanaged[Stdcall]<nint, in QueryDesc, out nint, int>)VTable(d3d11Device, 24))(d3d11Device, new(), out d3d11Query).Success();
     }
 
@@ -242,6 +218,11 @@ internal static unsafe partial class D3DInterop
 
         ((delegate* unmanaged[Stdcall]<nint, uint, uint, nint, uint, ref PresentParameters, nint, out nint, int>)VTable(d3d9Ex, 20))(d3d9Ex, 0, D3D9DevTypeHal, 0, D3D9CreateBehaviorFlags, ref present, 0, out d3d9DeviceEx).Success();
         Release(ref d3d9Ex);
+    }
+
+    private static void* VTable(nint instance, int index)
+    {
+        return (*(void***)instance)[index];
     }
 }
 
@@ -277,6 +258,22 @@ file struct SwapChainDesc1
     public uint AlphaMode;
 
     public uint Flags;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+file struct Matrix3x2F
+{
+    public float M11;
+
+    public float M12;
+
+    public float M21;
+
+    public float M22;
+
+    public float M31;
+
+    public float M32;
 }
 
 [StructLayout(LayoutKind.Sequential)]
@@ -341,20 +338,4 @@ file struct PresentParameters
     public uint FullScreenRefreshRateInHz;
 
     public uint PresentationInterval;
-}
-
-[StructLayout(LayoutKind.Sequential)]
-file struct Matrix3x2F
-{
-    public float M11;
-
-    public float M12;
-
-    public float M21;
-
-    public float M22;
-
-    public float M31;
-
-    public float M32;
 }

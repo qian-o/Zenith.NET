@@ -26,7 +26,7 @@ public class ZenithView : Control, IZenithView
     {
         if (!IsLoaded || !image.IsFrontBufferAvailable)
         {
-            presenter.Present(texture, layout, waits, 0, 0);
+            presenter.Present(texture, layout, 0, 0, waits);
 
             return;
         }
@@ -35,7 +35,7 @@ public class ZenithView : Control, IZenithView
 
         DpiScale dpi = VisualTreeHelper.GetDpi(this);
 
-        if (presenter.Present(texture, layout, waits, (uint)Math.Ceiling(ActualWidth * dpi.DpiScaleX), (uint)Math.Ceiling(ActualHeight * dpi.DpiScaleY)))
+        if (presenter.Present(texture, layout, (uint)Math.Ceiling(ActualWidth * dpi.DpiScaleX), (uint)Math.Ceiling(ActualHeight * dpi.DpiScaleY), waits))
         {
             image.SetBackBuffer(D3DResourceType.IDirect3DSurface9, presenter.Surface);
             image.AddDirtyRect(new(0, 0, (int)presenter.Width, (int)presenter.Height));
@@ -48,9 +48,6 @@ public class ZenithView : Control, IZenithView
 
     protected override void OnRender(DrawingContext drawingContext)
     {
-        if (image.IsFrontBufferAvailable)
-        {
-            drawingContext.DrawImage(image, new(0.0, 0.0, ActualWidth, ActualHeight));
-        }
+        drawingContext.DrawImage(image, new(0.0, 0.0, ActualWidth, ActualHeight));
     }
 }

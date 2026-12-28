@@ -10,7 +10,7 @@ public closed class ViewPresenter
 
     internal ViewBridge Bridge => bridge!;
 
-    public bool Present(Texture texture, TextureLayout layout, ReadOnlySpan<Submission> waits, uint width, uint height)
+    public bool Present(Texture texture, TextureLayout layout, uint width, uint height, ReadOnlySpan<Submission> waits)
     {
         if (width is 0 || height is 0)
         {

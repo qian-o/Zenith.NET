@@ -54,53 +54,7 @@ internal unsafe partial class ViewBridge : DisposableObject
         presenters.Remove(presenter);
     }
 
-    public void Blit(Texture src, TextureLayout srcLayout, Texture dst, TextureLayout dstLayout, ReadOnlySpan<Submission> waits)
-    {
-        CommandBuffer commandBuffer = Context.GraphicsQueue.CommandBuffer();
-
-        Constants data = new()
-        {
-            Source = src.SampledHandle,
-            Sampler = sampler.Handle
-        };
-
-        commandBuffer.Upload(constants, 0, new()
-        {
-            Pointer = (nint)(&data),
-            SizeInBytes = (uint)sizeof(Constants)
-        });
-        commandBuffer.Barrier(BarrierStages.Copy, BarrierStages.FragmentShading);
-
-        if (srcLayout is not TextureLayout.Sampled)
-        {
-            commandBuffer.Transition(src, default, srcLayout, TextureLayout.Sampled);
-        }
-
-        commandBuffer.Transition(dst, default, TextureLayout.Undefined, TextureLayout.ColorAttachment);
-
-        commandBuffer.BeginRenderPass([ColorAttachment.DontCare(dst)], null);
-        commandBuffer.SetPipeline(graphicsPipeline);
-        commandBuffer.SetConstantBuffer(constants, 0);
-        commandBuffer.Draw(3, 1, 0, 0);
-        commandBuffer.EndRenderPass();
-
-        commandBuffer.Transition(dst, default, TextureLayout.ColorAttachment, dstLayout);
-
-        if (srcLayout is not TextureLayout.Sampled)
-        {
-            commandBuffer.Transition(src, default, TextureLayout.Sampled, srcLayout);
-        }
-
-        commandBuffer.Submit(waits).Wait();
-    }
-
-    public void Blit(Texture src,
-                     TextureLayout srcLayout,
-                     Buffer gpuBuffer,
-                     Buffer cpuBuffer,
-                     uint width,
-                     uint height,
-                     ReadOnlySpan<Submission> waits)
+    public void Blit(Texture src, TextureLayout srcLayout, Buffer gpuBuffer, Buffer cpuBuffer, uint width, uint height, ReadOnlySpan<Submission> waits)
     {
         CommandBuffer commandBuffer = Context.GraphicsQueue.CommandBuffer();
 
@@ -141,13 +95,52 @@ internal unsafe partial class ViewBridge : DisposableObject
         commandBuffer.Submit(waits).Wait();
     }
 
+    public void Blit(Texture src, TextureLayout srcLayout, Texture dst, TextureLayout dstLayout, ReadOnlySpan<Submission> waits)
+    {
+        CommandBuffer commandBuffer = Context.GraphicsQueue.CommandBuffer();
+
+        Constants data = new()
+        {
+            Source = src.SampledHandle,
+            Sampler = sampler.Handle
+        };
+
+        commandBuffer.Upload(constants, 0, new()
+        {
+            Pointer = (nint)(&data),
+            SizeInBytes = (uint)sizeof(Constants)
+        });
+        commandBuffer.Barrier(BarrierStages.Copy, BarrierStages.FragmentShading);
+
+        if (srcLayout is not TextureLayout.Sampled)
+        {
+            commandBuffer.Transition(src, default, srcLayout, TextureLayout.Sampled);
+        }
+
+        commandBuffer.Transition(dst, default, TextureLayout.Undefined, TextureLayout.ColorAttachment);
+
+        commandBuffer.BeginRenderPass([ColorAttachment.DontCare(dst)], null);
+        commandBuffer.SetPipeline(graphicsPipeline);
+        commandBuffer.SetConstantBuffer(constants, 0);
+        commandBuffer.Draw(3, 1, 0, 0);
+        commandBuffer.EndRenderPass();
+
+        commandBuffer.Transition(dst, default, TextureLayout.ColorAttachment, dstLayout);
+
+        if (srcLayout is not TextureLayout.Sampled)
+        {
+            commandBuffer.Transition(src, default, TextureLayout.Sampled, srcLayout);
+        }
+
+        commandBuffer.Submit(waits).Wait();
+    }
+
     protected override void Destroy()
     {
         foreach (ViewPresenter presenter in presenters.ToArray())
         {
             presenter.Release();
         }
-        presenters.Clear();
 
         graphicsPipeline.Dispose();
         computePipeline.Dispose();
