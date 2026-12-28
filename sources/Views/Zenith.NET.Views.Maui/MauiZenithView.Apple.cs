@@ -6,13 +6,13 @@ using UIKit;
 
 namespace Zenith.NET.Views.Maui;
 
-internal partial class MauiZenithView : UIView, IZenithView
+internal class MauiZenithView : UIView, IZenithView
 {
     private readonly SwapChainViewPresenter presenter;
 
     public MauiZenithView(ZenithViewHandler _)
     {
-        presenter = new(CreateSurface);
+        presenter = new((width, height) => Surface.Apple(Layer.Handle, width, height));
     }
 
     public void Present(Texture texture, TextureLayout layout, params ReadOnlySpan<Submission> waits)
@@ -41,11 +41,6 @@ internal partial class MauiZenithView : UIView, IZenithView
         }
 
         base.MovedToWindow();
-    }
-
-    private Surface CreateSurface(uint width, uint height)
-    {
-        return Surface.Apple(Layer.Handle, width, height);
     }
 
     [Export("layerClass")]

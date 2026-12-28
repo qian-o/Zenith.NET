@@ -24,7 +24,7 @@ internal partial class MauiZenithView : SurfaceView, ISurfaceHolderCallback, IZe
     {
         Holder!.AddCallback(this);
 
-        presenter = new(CreateSurface);
+        presenter = new((width, height) => Surface.Android(window, width, height));
     }
 
     public void Present(Texture texture, TextureLayout layout, params ReadOnlySpan<Submission> waits)
@@ -58,11 +58,6 @@ internal partial class MauiZenithView : SurfaceView, ISurfaceHolderCallback, IZe
     public void SurfaceDestroyed(ISurfaceHolder holder)
     {
         ReleaseSurface();
-    }
-
-    private Surface CreateSurface(uint width, uint height)
-    {
-        return Surface.Android(window, width, height);
     }
 
     private void ReleaseSurface()

@@ -31,9 +31,9 @@ public class ZenithView : Control, IZenithView
             return;
         }
 
-        DpiScale dpi = VisualTreeHelper.GetDpi(this);
-
         image.Lock();
+
+        DpiScale dpi = VisualTreeHelper.GetDpi(this);
 
         if (presenter.Present(texture, layout, waits, (uint)Math.Ceiling(ActualWidth * dpi.DpiScaleX), (uint)Math.Ceiling(ActualHeight * dpi.DpiScaleY)))
         {

@@ -10,7 +10,15 @@ public class ZenithView : Control, IZenithView
     {
         SetStyle(ControlStyles.Opaque, true);
 
-        presenter = new(CreateSurface);
+        presenter = new((width, height) =>
+        {
+            if (surfaceHandle == Handle)
+            {
+                RecreateHandle();
+            }
+
+            return Surface.Win32(surfaceHandle = Handle, width, height);
+        });
     }
 
     public void Present(Texture texture, TextureLayout layout, params ReadOnlySpan<Submission> waits)
@@ -32,15 +40,5 @@ public class ZenithView : Control, IZenithView
         presenter.Release();
 
         base.OnHandleDestroyed(e);
-    }
-
-    private Surface CreateSurface(uint width, uint height)
-    {
-        if (surfaceHandle == Handle)
-        {
-            RecreateHandle();
-        }
-
-        return Surface.Win32(surfaceHandle = Handle, width, height);
     }
 }

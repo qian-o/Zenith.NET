@@ -7,7 +7,8 @@ public class BufferViewPresenter : ViewPresenter
 
     public void CopyTo(nint dst, uint dstRowStrideInBytes)
     {
-        ViewHelper.Copy(cpuBuffer.Map(), ViewHelper.RowStrideInBytes(Width), dst, dstRowStrideInBytes, Height);
+        nint src = cpuBuffer.Map();
+        ViewHelper.Copy(src, ViewHelper.RowStrideInBytes(Width), dst, dstRowStrideInBytes, Height);
         cpuBuffer.Unmap();
     }
 
