@@ -11,7 +11,7 @@ public class D3D11SwapChainViewPresenter(nint panel) : ViewPresenter
     private float scaleX = 1.0f;
     private float scaleY = 1.0f;
 
-    public void SetScale(float scaleX, float scaleY)
+    public void Scale(float scaleX, float scaleY)
     {
         this.scaleX = scaleX;
         this.scaleY = scaleY;

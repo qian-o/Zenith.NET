@@ -1,4 +1,4 @@
-struct VSOutput
+﻿struct VSOutput
 {
     float4 Position : SV_POSITION;
 
@@ -34,7 +34,8 @@ void BlitBufferCS(uint3 dispatchThreadId: SV_DispatchThreadID)
     float4 color = constants.Source.SampleLevel(constants.Sampler, uv, 0.0);
     uint3 channels = uint3(saturate(color.rgb) * 255.0 + 0.5);
 
-    constants.Destination[(pixel.y * constants.Width) + pixel.x] = channels.b | (channels.g << 8u) | (channels.r << 16u) | 0xFF000000u;
+    constants.Destination[(pixel.y * constants.Width) + pixel.x] =
+        channels.b | (channels.g << 8u) | (channels.r << 16u) | 0xFF000000u;
 }
 
 [shader("vertex")]

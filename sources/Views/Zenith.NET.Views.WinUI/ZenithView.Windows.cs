@@ -23,7 +23,7 @@ public partial class ZenithView
             return;
         }
 
-        presenter.SetScale(CompositionScaleX, CompositionScaleY);
+        presenter.Scale(CompositionScaleX, CompositionScaleY);
         presenter.Present(texture, layout, (uint)Math.Ceiling(ActualWidth * CompositionScaleX), (uint)Math.Ceiling(ActualHeight * CompositionScaleY), waits);
     }
 }

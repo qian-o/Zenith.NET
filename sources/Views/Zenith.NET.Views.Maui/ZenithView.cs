@@ -1,6 +1,6 @@
 ﻿namespace Zenith.NET.Views.Maui;
 
-public class ZenithView : View, IZenithView
+public partial class ZenithView : View, IZenithView
 {
     public void Present(Texture texture, TextureLayout layout, params ReadOnlySpan<Submission> waits)
     {
