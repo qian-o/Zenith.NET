@@ -4,7 +4,7 @@ public class ZenithView : Control, IZenithView
 {
     private readonly SwapChainViewPresenter presenter;
 
-    private nint surfaceHandle;
+    private nint handle;
 
     public ZenithView()
     {
@@ -12,14 +12,14 @@ public class ZenithView : Control, IZenithView
 
         presenter = new((width, height) =>
         {
-            if (surfaceHandle == Handle)
+            if (handle == Handle)
             {
-                surfaceHandle = 0;
+                handle = 0;
 
                 RecreateHandle();
             }
 
-            return Surface.Win32(surfaceHandle = Handle, width, height);
+            return Surface.Win32(handle = Handle, width, height);
         });
     }
 
@@ -37,9 +37,9 @@ public class ZenithView : Control, IZenithView
 
     protected override void OnHandleDestroyed(EventArgs e)
     {
-        if (surfaceHandle is not 0)
+        if (handle is not 0)
         {
-            surfaceHandle = 0;
+            handle = 0;
 
             presenter.Release();
         }
