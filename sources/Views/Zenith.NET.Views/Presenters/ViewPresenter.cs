@@ -27,8 +27,9 @@ public closed class ViewPresenter
             Release();
 
             bridge = Extensions.GetBridge(texture.Context);
-            CreateImpl(texture.Context, width, height);
             bridge.Register(this);
+
+            CreateImpl(texture.Context, width, height);
 
             Width = width;
             Height = height;
@@ -53,13 +54,13 @@ public closed class ViewPresenter
             return;
         }
 
-        bridge.Unregister(this);
-        bridge = null;
+        ReleaseImpl();
 
         Width = 0;
         Height = 0;
 
-        ReleaseImpl();
+        bridge.Unregister(this);
+        bridge = null;
     }
 
     protected abstract void CreateImpl(GraphicsContext context, uint width, uint height);

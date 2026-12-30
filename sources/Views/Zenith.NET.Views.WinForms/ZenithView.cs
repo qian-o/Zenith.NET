@@ -14,6 +14,8 @@ public class ZenithView : Control, IZenithView
         {
             if (surfaceHandle == Handle)
             {
+                surfaceHandle = 0;
+
                 RecreateHandle();
             }
 
@@ -35,9 +37,12 @@ public class ZenithView : Control, IZenithView
 
     protected override void OnHandleDestroyed(EventArgs e)
     {
-        surfaceHandle = 0;
+        if (surfaceHandle is not 0)
+        {
+            surfaceHandle = 0;
 
-        presenter.Release();
+            presenter.Release();
+        }
 
         base.OnHandleDestroyed(e);
     }
