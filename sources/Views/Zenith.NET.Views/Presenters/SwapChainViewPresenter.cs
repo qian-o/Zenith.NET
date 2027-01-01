@@ -1,4 +1,4 @@
-﻿namespace Zenith.NET.Views;
+﻿namespace Zenith.NET.Views.Presenters;
 
 public class SwapChainViewPresenter(Func<uint, uint, Surface> createSurface) : ViewPresenter
 {

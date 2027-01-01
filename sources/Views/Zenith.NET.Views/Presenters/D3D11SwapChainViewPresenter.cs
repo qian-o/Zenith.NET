@@ -1,6 +1,6 @@
 ﻿using System.Runtime.Versioning;
 
-namespace Zenith.NET.Views;
+namespace Zenith.NET.Views.Presenters;
 
 [SupportedOSPlatform("windows")]
 public class D3D11SwapChainViewPresenter(nint panel) : ViewPresenter

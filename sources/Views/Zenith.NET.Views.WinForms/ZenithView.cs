@@ -1,4 +1,6 @@
-﻿namespace Zenith.NET.Views.WinForms;
+﻿using Zenith.NET.Views.Presenters;
+
+namespace Zenith.NET.Views.WinForms;
 
 public class ZenithView : Control, IZenithView
 {
