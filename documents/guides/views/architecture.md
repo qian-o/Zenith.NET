@@ -9,9 +9,9 @@ description: '@guides.views.architecture.description'
 <h2 id="initialization-and-presentation"><resource key="guides.views.architecture.model.title"></resource></h2>
 <p>
     <resource key="guides.views.architecture.model.body">
-        <slot name="zenithView"><code>ZenithView</code></slot>
+        <slot name="zenithView"><a class="xref" href="xref:Zenith.NET.Views.IZenithView"><code>ZenithView</code></a></slot>
         <slot name="texture"><a class="xref" href="xref:Zenith.NET.Texture"><code>Texture</code></a></slot>
-        <slot name="present"><code>Present</code></slot>
+        <slot name="present"><a class="xref" href="xref:Zenith.NET.Views.IZenithView.Present(Zenith.NET.Texture,Zenith.NET.TextureLayout,System.ReadOnlySpan{Zenith.NET.Submission})"><code>Present</code></a></slot>
     </resource>
 </p>
 <p>
@@ -20,8 +20,8 @@ description: '@guides.views.architecture.description'
         <slot name="init"><code>InitializeViews</code></slot>
         <slot name="graphicsContext"><a class="xref" href="xref:Zenith.NET.GraphicsContext"><code>GraphicsContext</code></a></slot>
         <slot name="texture"><a class="xref" href="xref:Zenith.NET.Texture"><code>Texture</code></a></slot>
-        <slot name="zenithView"><code>ZenithView</code></slot>
-        <slot name="present"><code>Present</code></slot>
+        <slot name="zenithView"><a class="xref" href="xref:Zenith.NET.Views.IZenithView"><code>ZenithView</code></a></slot>
+        <slot name="present"><a class="xref" href="xref:Zenith.NET.Views.IZenithView.Present(Zenith.NET.Texture,Zenith.NET.TextureLayout,System.ReadOnlySpan{Zenith.NET.Submission})"><code>Present</code></a></slot>
         <slot name="textureLayout"><a class="xref" href="xref:Zenith.NET.TextureLayout"><code>TextureLayout</code></a></slot>
         <slot name="submission"><a class="xref" href="xref:Zenith.NET.Submission"><code>Submission</code></a></slot>
     </resource>
@@ -46,7 +46,9 @@ context.InitializeViews();
 Texture renderTexture = context.CreateTexture(TextureDesc.ColorAttachment(PixelFormat.R8G8B8A8UNorm, width, height, 1, SampleCount.Count1));
 
 CommandBuffer commandBuffer = context.GraphicsQueue.CommandBuffer();
+
 commandBuffer.Transition(renderTexture, default, TextureLayout.Undefined, TextureLayout.ColorAttachment);
+
 commandBuffer.BeginRenderPass([ColorAttachment.Clear(renderTexture, new(0.05f, 0.12f, 0.22f, 1.0f))], null);
 commandBuffer.EndRenderPass();
 
@@ -66,12 +68,12 @@ view.Present(renderTexture, TextureLayout.ColorAttachment, submission);
         <resource key="guides.views.architecture.contract.layout">
             <slot name="textureLayout"><a class="xref" href="xref:Zenith.NET.TextureLayout"><code>TextureLayout</code></a></slot>
             <slot name="submission"><a class="xref" href="xref:Zenith.NET.Submission"><code>Submission</code></a></slot>
-            <slot name="present"><code>Present</code></slot>
+            <slot name="present"><a class="xref" href="xref:Zenith.NET.Views.IZenithView.Present(Zenith.NET.Texture,Zenith.NET.TextureLayout,System.ReadOnlySpan{Zenith.NET.Submission})"><code>Present</code></a></slot>
         </resource>
     </li>
     <li>
         <resource key="guides.views.architecture.contract.thread">
-            <slot name="present"><code>Present</code></slot>
+            <slot name="present"><a class="xref" href="xref:Zenith.NET.Views.IZenithView.Present(Zenith.NET.Texture,Zenith.NET.TextureLayout,System.ReadOnlySpan{Zenith.NET.Submission})"><code>Present</code></a></slot>
             <slot name="submission"><a class="xref" href="xref:Zenith.NET.Submission"><code>Submission</code></a></slot>
         </resource>
     </li>
@@ -87,14 +89,14 @@ view.Present(renderTexture, TextureLayout.ColorAttachment, submission);
 <h2 id="views-vs-swapchain"><resource key="guides.views.architecture.comparison.title"></resource></h2>
 <p>
     <resource key="guides.views.architecture.comparison.body">
-        <slot name="zenithView"><code>ZenithView</code></slot>
+        <slot name="zenithView"><a class="xref" href="xref:Zenith.NET.Views.IZenithView"><code>ZenithView</code></a></slot>
         <slot name="surface"><a class="xref" href="xref:Zenith.NET.Surface"><code>Surface</code></a></slot>
         <slot name="swapChain"><a class="xref" href="xref:Zenith.NET.SwapChain"><code>SwapChain</code></a></slot>
         <slot name="texture"><a class="xref" href="xref:Zenith.NET.Texture"><code>Texture</code></a></slot>
         <slot name="superResolution"><a class="xref" href="xref:Zenith.NET.Extensions.Upscaling.SuperResolution"><code>SuperResolution</code></a></slot>
         <slot name="rayReconstruction"><a class="xref" href="xref:Zenith.NET.Extensions.Upscaling.RayReconstruction"><code>RayReconstruction</code></a></slot>
         <slot name="frameGeneration"><a class="xref" href="xref:Zenith.NET.Extensions.Upscaling.FrameGeneration"><code>FrameGeneration</code></a></slot>
-        <slot name="present"><code>Present</code></slot>
+        <slot name="present"><a class="xref" href="xref:Zenith.NET.Views.IZenithView.Present(Zenith.NET.Texture,Zenith.NET.TextureLayout,System.ReadOnlySpan{Zenith.NET.Submission})"><code>Present</code></a></slot>
     </resource>
 </p>
 
@@ -102,7 +104,7 @@ view.Present(renderTexture, TextureLayout.ColorAttachment, submission);
     <thead>
         <tr>
             <th><resource key="guides.views.architecture.comparison.table.aspect"></resource></th>
-            <th><code>ZenithView</code></th>
+            <th><a class="xref" href="xref:Zenith.NET.Views.IZenithView"><code>ZenithView</code></a></th>
             <th><a class="xref" href="xref:Zenith.NET.Surface"><code>Surface</code></a> + <a class="xref" href="xref:Zenith.NET.SwapChain"><code>SwapChain</code></a></th>
         </tr>
     </thead>
@@ -117,7 +119,7 @@ view.Present(renderTexture, TextureLayout.ColorAttachment, submission);
             <td>
                 <resource key="guides.views.architecture.comparison.table.viewsTarget">
                     <slot name="texture"><a class="xref" href="xref:Zenith.NET.Texture"><code>Texture</code></a></slot>
-                    <slot name="present"><code>Present</code></slot>
+                    <slot name="present"><a class="xref" href="xref:Zenith.NET.Views.IZenithView.Present(Zenith.NET.Texture,Zenith.NET.TextureLayout,System.ReadOnlySpan{Zenith.NET.Submission})"><code>Present</code></a></slot>
                 </resource>
             </td>
             <td>
@@ -131,7 +133,7 @@ view.Present(renderTexture, TextureLayout.ColorAttachment, submission);
             <td><resource key="guides.views.architecture.comparison.table.pacing"></resource></td>
             <td>
                 <resource key="guides.views.architecture.comparison.table.viewsPacing">
-                    <slot name="present"><code>Present</code></slot>
+                    <slot name="present"><a class="xref" href="xref:Zenith.NET.Views.IZenithView.Present(Zenith.NET.Texture,Zenith.NET.TextureLayout,System.ReadOnlySpan{Zenith.NET.Submission})"><code>Present</code></a></slot>
                 </resource>
             </td>
             <td>
@@ -146,7 +148,7 @@ view.Present(renderTexture, TextureLayout.ColorAttachment, submission);
             <td>
                 <resource key="guides.views.architecture.comparison.table.viewsUpscaling">
                     <slot name="frameGeneration"><a class="xref" href="xref:Zenith.NET.Extensions.Upscaling.FrameGeneration"><code>FrameGeneration</code></a></slot>
-                    <slot name="present"><code>Present</code></slot>
+                    <slot name="present"><a class="xref" href="xref:Zenith.NET.Views.IZenithView.Present(Zenith.NET.Texture,Zenith.NET.TextureLayout,System.ReadOnlySpan{Zenith.NET.Submission})"><code>Present</code></a></slot>
                 </resource>
             </td>
             <td>

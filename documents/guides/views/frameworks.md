@@ -52,9 +52,9 @@ description: '@guides.views.frameworks.description'
 <h2 id="host-setup"><resource key="guides.views.frameworks.templates.title"></resource></h2>
 <p>
     <resource key="guides.views.frameworks.templates.body">
-        <slot name="zenithView"><code>ZenithView</code></slot>
+        <slot name="zenithView"><a class="xref" href="xref:Zenith.NET.Views.IZenithView"><code>ZenithView</code></a></slot>
         <slot name="renderView"><code>RenderView</code></slot>
-        <slot name="present"><code>Present</code></slot>
+        <slot name="present"><a class="xref" href="xref:Zenith.NET.Views.IZenithView.Present(Zenith.NET.Texture,Zenith.NET.TextureLayout,System.ReadOnlySpan{Zenith.NET.Submission})"><code>Present</code></a></slot>
         <slot name="useZenithView"><code>UseZenithView</code></slot>
     </resource>
 </p>
@@ -111,6 +111,7 @@ public class RenderView : ZenithView
         }
 
         context.InitializeViews();
+
         texture = context.CreateTexture(TextureDesc.ColorAttachment(PixelFormat.R8G8B8A8UNorm, 512, 512, 1, SampleCount.Count1));
 
         TopLevel.GetTopLevel(this)?.RequestAnimationFrame(frameCallback);
@@ -123,6 +124,7 @@ public class RenderView : ZenithView
         if (context is not null)
         {
             context.WaitIdle();
+
             texture?.Dispose();
             texture = null;
 
@@ -142,7 +144,9 @@ public class RenderView : ZenithView
         Vector4 clearColor = new(0.05f, 0.08f + (pulse * 0.12f), 0.16f + (pulse * 0.14f), 1.0f);
 
         CommandBuffer commandBuffer = context.GraphicsQueue.CommandBuffer();
+
         commandBuffer.Transition(texture, default, TextureLayout.Undefined, TextureLayout.ColorAttachment);
+
         commandBuffer.BeginRenderPass([ColorAttachment.Clear(texture, clearColor)], null);
         commandBuffer.EndRenderPass();
 
@@ -180,10 +184,7 @@ public static class MauiProgram
 {
     public static MauiApp CreateMauiApp()
     {
-        return MauiApp.CreateBuilder()
-                      .UseMauiApp<App>()
-                      .UseZenithView()
-                      .Build();
+        return MauiApp.CreateBuilder().UseMauiApp<App>().UseZenithView().Build();
     }
 }
 ```
@@ -236,6 +237,7 @@ public class RenderView : ZenithView
 #endif
 
         context.InitializeViews();
+
         texture = context.CreateTexture(TextureDesc.ColorAttachment(PixelFormat.R8G8B8A8UNorm, 512, 512, 1, SampleCount.Count1));
 
         timer = Dispatcher.CreateTimer();
@@ -256,6 +258,7 @@ public class RenderView : ZenithView
         if (context is not null)
         {
             context.WaitIdle();
+
             texture?.Dispose();
             texture = null;
 
@@ -275,7 +278,9 @@ public class RenderView : ZenithView
         Vector4 clearColor = new(0.05f, 0.08f + (pulse * 0.12f), 0.16f + (pulse * 0.14f), 1.0f);
 
         CommandBuffer commandBuffer = context.GraphicsQueue.CommandBuffer();
+
         commandBuffer.Transition(texture, default, TextureLayout.Undefined, TextureLayout.ColorAttachment);
+
         commandBuffer.BeginRenderPass([ColorAttachment.Clear(texture, clearColor)], null);
         commandBuffer.EndRenderPass();
 
@@ -347,6 +352,7 @@ public partial class RenderView : ZenithView
         }
 
         context.InitializeViews();
+
         texture = context.CreateTexture(TextureDesc.ColorAttachment(PixelFormat.R8G8B8A8UNorm, 512, 512, 1, SampleCount.Count1));
 
         CompositionTarget.Rendering += OnRendering;
@@ -359,6 +365,7 @@ public partial class RenderView : ZenithView
         if (context is not null)
         {
             context.WaitIdle();
+
             texture?.Dispose();
             texture = null;
 
@@ -378,7 +385,9 @@ public partial class RenderView : ZenithView
         Vector4 clearColor = new(0.05f, 0.08f + (pulse * 0.12f), 0.16f + (pulse * 0.14f), 1.0f);
 
         CommandBuffer commandBuffer = context.GraphicsQueue.CommandBuffer();
+
         commandBuffer.Transition(texture, default, TextureLayout.Undefined, TextureLayout.ColorAttachment);
+
         commandBuffer.BeginRenderPass([ColorAttachment.Clear(texture, clearColor)], null);
         commandBuffer.EndRenderPass();
 
@@ -437,6 +446,7 @@ public class RenderView : ZenithView
 
         context = GraphicsContext.CreateDirectX12(useValidationLayer: true);
         context.InitializeViews();
+
         texture = context.CreateTexture(TextureDesc.ColorAttachment(PixelFormat.R8G8B8A8UNorm, 512, 512, 1, SampleCount.Count1));
 
         timer.Start();
@@ -451,6 +461,7 @@ public class RenderView : ZenithView
         if (context is not null)
         {
             context.WaitIdle();
+
             texture?.Dispose();
             texture = null;
 
@@ -480,7 +491,9 @@ public class RenderView : ZenithView
         Vector4 clearColor = new(0.05f, 0.08f + (pulse * 0.12f), 0.16f + (pulse * 0.14f), 1.0f);
 
         CommandBuffer commandBuffer = context.GraphicsQueue.CommandBuffer();
+
         commandBuffer.Transition(texture, default, TextureLayout.Undefined, TextureLayout.ColorAttachment);
+
         commandBuffer.BeginRenderPass([ColorAttachment.Clear(texture, clearColor)], null);
         commandBuffer.EndRenderPass();
 
@@ -544,6 +557,7 @@ public partial class RenderView : ZenithView
 
         context = GraphicsContext.CreateDirectX12(useValidationLayer: true);
         context.InitializeViews();
+
         texture = context.CreateTexture(TextureDesc.ColorAttachment(PixelFormat.R8G8B8A8UNorm, 512, 512, 1, SampleCount.Count1));
 
         CompositionTarget.Rendering += OnRendering;
@@ -556,6 +570,7 @@ public partial class RenderView : ZenithView
         if (context is not null)
         {
             context.WaitIdle();
+
             texture?.Dispose();
             texture = null;
 
@@ -575,7 +590,9 @@ public partial class RenderView : ZenithView
         Vector4 clearColor = new(0.05f, 0.08f + (pulse * 0.12f), 0.16f + (pulse * 0.14f), 1.0f);
 
         CommandBuffer commandBuffer = context.GraphicsQueue.CommandBuffer();
+
         commandBuffer.Transition(texture, default, TextureLayout.Undefined, TextureLayout.ColorAttachment);
+
         commandBuffer.BeginRenderPass([ColorAttachment.Clear(texture, clearColor)], null);
         commandBuffer.EndRenderPass();
 
@@ -635,6 +652,7 @@ public class RenderView : ZenithView
 
         context = GraphicsContext.CreateDirectX12(useValidationLayer: true);
         context.InitializeViews();
+
         texture = context.CreateTexture(TextureDesc.ColorAttachment(PixelFormat.R8G8B8A8UNorm, 512, 512, 1, SampleCount.Count1));
 
         CompositionTarget.Rendering += OnRendering;
@@ -647,6 +665,7 @@ public class RenderView : ZenithView
         if (context is not null)
         {
             context.WaitIdle();
+
             texture?.Dispose();
             texture = null;
 
@@ -666,7 +685,9 @@ public class RenderView : ZenithView
         Vector4 clearColor = new(0.05f, 0.08f + (pulse * 0.12f), 0.16f + (pulse * 0.14f), 1.0f);
 
         CommandBuffer commandBuffer = context.GraphicsQueue.CommandBuffer();
+
         commandBuffer.Transition(texture, default, TextureLayout.Undefined, TextureLayout.ColorAttachment);
+
         commandBuffer.BeginRenderPass([ColorAttachment.Clear(texture, clearColor)], null);
         commandBuffer.EndRenderPass();
 
