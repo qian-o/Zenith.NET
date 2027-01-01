@@ -8,7 +8,7 @@ struct GBufferConstants
 
     float4x4 InverseViewProjection;
 
-    private float4 CameraPositionAndBaseInstance;
+    private float4 CameraPositionAndPadding;
 
     private float4 ClipJitterAndTiming;
 
@@ -21,14 +21,7 @@ struct GBufferConstants
     property float3 CameraPosition
     {
         get {
-            return CameraPositionAndBaseInstance.xyz;
-        }
-    }
-
-    property uint BaseInstance
-    {
-        get {
-            return asuint(CameraPositionAndBaseInstance.w);
+            return CameraPositionAndPadding.xyz;
         }
     }
 
@@ -134,9 +127,9 @@ GBufferFSOutput SkyMotionFS(SkyVSOutput input)
 }
 
 [shader("vertex")]
-MeshVSOutput MainVS(MeshVSInput input, uint instanceId: SV_InstanceID)
+MeshVSOutput MainVS(MeshVSInput input, uint instanceId: SV_InstanceID, uint baseInstance: SV_StartInstanceLocation)
 {
-    SceneInstance instance = gBuffer.Instances[gBuffer.BaseInstance + instanceId];
+    SceneInstance instance = gBuffer.Instances[baseInstance + instanceId];
     float3 localPos = input.Position.xyz;
     float3 localNormal = input.NormalAndMaterial.xyz;
 
@@ -253,9 +246,10 @@ MotionDepthFSOutput SkyMotionDepthFS(SkyVSOutput input)
 }
 
 [shader("vertex")]
-MotionDepthVSOutput MotionDepthVS(PositionVSInput input, uint instanceId: SV_InstanceID)
+MotionDepthVSOutput MotionDepthVS(PositionVSInput input, uint instanceId: SV_InstanceID,
+                                  uint baseInstance: SV_StartInstanceLocation)
 {
-    SceneInstance instance = gBuffer.Instances[gBuffer.BaseInstance + instanceId];
+    SceneInstance instance = gBuffer.Instances[baseInstance + instanceId];
     float3 localPos = input.Position.xyz;
 
     float4 worldPos = mul(float4(localPos, 1.0), instance.ObjectToWorld);

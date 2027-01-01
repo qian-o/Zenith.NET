@@ -40,11 +40,6 @@ public class FrameGenerationSwapChain : GraphicsResource
 
         FlushPendingPresent();
 
-        if (waits.IsEmpty)
-        {
-            Context.WaitIdle();
-        }
-
         Copy(color, waits);
         swapChain.Present();
 
@@ -69,12 +64,6 @@ public class FrameGenerationSwapChain : GraphicsResource
         {
             args.Reset = true;
             hasPendingReset = false;
-        }
-
-        if (waits.IsEmpty)
-        {
-            FlushPendingPresent();
-            Context.WaitIdle();
         }
 
         CommandBuffer commandBuffer = Context.GraphicsQueue.CommandBuffer();
@@ -124,17 +113,6 @@ public class FrameGenerationSwapChain : GraphicsResource
         swapChain.Resize(width, height);
 
         cooldown.Restart();
-    }
-
-    public void Refresh(Surface surface)
-    {
-        Desc = Desc with { Surface = surface };
-
-        Reset();
-
-        swapChain.Refresh(surface);
-
-        cooldown.Reset();
     }
 
     public override nint GetNativeObject(NativeObjectType type)

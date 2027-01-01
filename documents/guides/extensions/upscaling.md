@@ -126,6 +126,7 @@ Texture upscaled = rayReconstruction.Output;
         <slot name="submission"><a class="xref" href="xref:Zenith.NET.Submission"><code>Submission</code></a></slot>
         <slot name="args"><a class="xref" href="xref:Zenith.NET.Extensions.Upscaling.FrameGenerationSwapChainArgs"><code>FrameGenerationSwapChainArgs</code></a></slot>
         <slot name="present"><a class="xref" href="xref:Zenith.NET.Extensions.Upscaling.FrameGenerationSwapChain.Present*"><code>Present</code></a></slot>
+        <slot name="resize"><a class="xref" href="xref:Zenith.NET.Extensions.Upscaling.FrameGenerationSwapChain.Resize(System.UInt32,System.UInt32)"><code>Resize</code></a></slot>
         <slot name="frameGeneration"><a class="xref" href="xref:Zenith.NET.Extensions.Upscaling.FrameGeneration"><code>FrameGeneration</code></a></slot>
     </resource>
 </p>

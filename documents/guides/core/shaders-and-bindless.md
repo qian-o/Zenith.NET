@@ -21,6 +21,7 @@ ShaderDesc vertexShaderDesc = ZenithCompiler.CompileFromFile(context.GraphicsApi
 ShaderDesc computeShaderDesc = ZenithCompiler.CompileFromFile(context.GraphicsApi, computePath, "MainCS", new() { ["USE_TONEMAP"] = "1" }, [searchPath]);
 
 using Shader vertexShader = context.CreateShader(vertexShaderDesc);
+using Shader computeShader = context.CreateShader(computeShaderDesc);
 ```
 
 <p>

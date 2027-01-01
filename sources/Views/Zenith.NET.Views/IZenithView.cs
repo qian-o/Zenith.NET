@@ -2,19 +2,5 @@
 
 public interface IZenithView
 {
-    GraphicsContext? GraphicsContext { get; set; }
-
-    event EventHandler<UpdateEventArgs>? UpdateRequested;
-
-    event EventHandler<RenderEventArgs>? RenderRequested;
-
-    void UI(Action action);
-
-    void EnsureResources();
-
-    void Tick();
-
-    void Present();
-
-    void ReleaseResources();
+    void Present(Texture texture, TextureLayout layout, params ReadOnlySpan<Submission> waits);
 }

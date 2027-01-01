@@ -9,8 +9,6 @@ namespace CornellBox.Passes;
 
 internal unsafe partial class GBufferPass : DisposableObject
 {
-    private const uint MaxBatchCount = 64;
-
     private readonly Buffer constantBuffer;
     private readonly GraphicsPipeline skyMotionPipeline;
     private readonly GraphicsPipeline skyMotionDepthPipeline;
@@ -34,7 +32,7 @@ internal unsafe partial class GBufferPass : DisposableObject
     {
         constantBuffer = App.Context.CreateBuffer(new()
         {
-            SizeInBytes = (uint)sizeof(GBufferConstants) * MaxBatchCount,
+            SizeInBytes = (uint)sizeof(GBufferConstants),
             Usages = BufferUsages.Constant,
             Residency = MemoryResidency.CpuWriteOnly
         });
@@ -120,11 +118,7 @@ internal unsafe partial class GBufferPass : DisposableObject
     {
         commandBuffer.BeginDebugEvent("GBuffer");
 
-        ReadOnlySpan<DrawBatch> batches = scene.DrawBatches;
-        uint strideInBytes = (uint)sizeof(GBufferConstants);
-        GBufferConstants* slots = stackalloc GBufferConstants[batches.Length];
-
-        GBufferConstants baseConstants = new()
+        GBufferConstants constants = new()
         {
             ViewProjection = frame.ViewProjection,
             PreviousViewProjection = frame.PreviousViewProjection,
@@ -137,15 +131,10 @@ internal unsafe partial class GBufferPass : DisposableObject
             StaticDepth = staticOutputDepth?.SampledHandle ?? default
         };
 
-        for (int i = 0; i < batches.Length; i++)
-        {
-            slots[i] = baseConstants with { BaseInstance = batches[i].BaseInstance };
-        }
-
         constantBuffer.Upload(0, new()
         {
-            Pointer = (nint)slots,
-            SizeInBytes = (uint)batches.Length * strideInBytes
+            Pointer = (nint)(&constants),
+            SizeInBytes = (uint)sizeof(GBufferConstants)
         });
 
         commandBuffer.Transition(AlbedoAndMaterial, default, TextureLayout.Undefined, TextureLayout.ColorAttachment);
@@ -156,7 +145,8 @@ internal unsafe partial class GBufferPass : DisposableObject
 
         commandBuffer.BeginRenderPass([ColorAttachment.DontCare(AlbedoAndMaterial), ColorAttachment.DontCare(NormalAndRoughness), ColorAttachment.DontCare(Depth), ColorAttachment.DontCare(MotionVectors)], DepthStencilAttachment.Clear(depthStencil, 1.0f, 0));
 
-        DrawMeshBatches(commandBuffer, scene, batches, meshPipeline, isStatic: null);
+        DrawMeshBatches(commandBuffer, scene, meshPipeline, isStatic: null);
+
         commandBuffer.SetPipeline(skyMotionPipeline);
         commandBuffer.SetConstantBuffer(constantBuffer, 0);
         commandBuffer.Draw(3, 1, 0, 0);
@@ -180,7 +170,7 @@ internal unsafe partial class GBufferPass : DisposableObject
                     commandBuffer.Transition(outputDepthStencil, default, TextureLayout.Undefined, TextureLayout.DepthStencilAttachment);
 
                     commandBuffer.BeginRenderPass([ColorAttachment.Clear(staticOutputDepth, Vector4.One)], DepthStencilAttachment.Clear(outputDepthStencil, 1.0f, 0));
-                    DrawMeshBatches(commandBuffer, scene, batches, staticDepthPipeline, isStatic: true);
+                    DrawMeshBatches(commandBuffer, scene, staticDepthPipeline, isStatic: true);
                     commandBuffer.EndRenderPass();
 
                     commandBuffer.Transition(staticOutputDepth, default, TextureLayout.ColorAttachment, TextureLayout.Sampled);
@@ -210,9 +200,7 @@ internal unsafe partial class GBufferPass : DisposableObject
                 }
 
                 commandBuffer.BeginRenderPass([ColorAttachment.Load(outputDepth), ColorAttachment.Clear(outputMotionVectors, Vector4.Zero)], DepthStencilAttachment.Clear(outputDepthStencil, 1.0f, 0));
-
-                DrawMeshBatches(commandBuffer, scene, batches, dynamicMotionDepthPipeline, isStatic: false);
-
+                DrawMeshBatches(commandBuffer, scene, dynamicMotionDepthPipeline, isStatic: false);
                 commandBuffer.EndRenderPass();
             }
             else
@@ -225,7 +213,7 @@ internal unsafe partial class GBufferPass : DisposableObject
 
                 commandBuffer.BeginRenderPass([ColorAttachment.Clear(outputDepth, Vector4.One), ColorAttachment.Clear(outputMotionVectors, Vector4.Zero)], DepthStencilAttachment.Clear(outputDepthStencil, 1.0f, 0));
 
-                DrawMeshBatches(commandBuffer, scene, batches, meshMotionDepthPipeline, isStatic: null);
+                DrawMeshBatches(commandBuffer, scene, meshMotionDepthPipeline, isStatic: null);
 
                 commandBuffer.SetPipeline(skyMotionDepthPipeline);
                 commandBuffer.SetConstantBuffer(constantBuffer, 0);
@@ -270,26 +258,20 @@ internal unsafe partial class GBufferPass : DisposableObject
         constantBuffer?.Dispose();
     }
 
-    private void DrawMeshBatches(CommandBuffer commandBuffer, SceneResources scene, ReadOnlySpan<DrawBatch> batches, GraphicsPipeline pipeline, bool? isStatic)
+    private void DrawMeshBatches(CommandBuffer commandBuffer, SceneResources scene, GraphicsPipeline pipeline, bool? isStatic)
     {
-        uint firstDynamic = scene.FirstDynamicInstance;
-        uint strideInBytes = (uint)sizeof(GBufferConstants);
+        (uint offsetInBytes, uint drawCount) = isStatic switch
+        {
+            true => (0u, scene.StaticDrawCount),
+            false => (scene.StaticDrawCount * (uint)sizeof(IndirectDrawIndexedArgs), scene.DynamicDrawCount),
+            _ => (0u, scene.StaticDrawCount + scene.DynamicDrawCount)
+        };
 
         commandBuffer.SetPipeline(pipeline);
+        commandBuffer.SetConstantBuffer(constantBuffer, 0);
         commandBuffer.SetVertexBuffer(scene.VertexBuffer, 0, 0);
         commandBuffer.SetIndexBuffer(scene.IndexBuffer, 0, IndexFormat.UInt32);
-
-        for (int i = 0; i < batches.Length; i++)
-        {
-            DrawBatch batch = batches[i];
-            if (isStatic is bool targetStatic && (batch.BaseInstance < firstDynamic) != targetStatic)
-            {
-                continue;
-            }
-
-            commandBuffer.SetConstantBuffer(constantBuffer, (uint)i * strideInBytes);
-            commandBuffer.DrawIndexed(batch.IndexCount, batch.InstanceCount, batch.FirstIndex, 0, 0);
-        }
+        commandBuffer.DrawIndexedIndirect(scene.IndirectBuffer, offsetInBytes, drawCount);
     }
 
     private void CreateResources(uint targetWidth, uint targetHeight, uint targetOutputWidth, uint targetOutputHeight, bool useOutputMotionDepth)
@@ -395,9 +377,6 @@ file struct GBufferConstants
 
     [FieldOffset(192)]
     public Vector3 CameraPosition;
-
-    [FieldOffset(204)]
-    public uint BaseInstance;
 
     [FieldOffset(208)]
     public Vector2 ClipJitter;

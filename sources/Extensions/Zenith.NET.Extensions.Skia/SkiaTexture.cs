@@ -13,16 +13,8 @@ public class SkiaTexture : GraphicsResource
     {
         this.bridge = bridge;
 
-        texture = bridge.Context.CreateTexture(new()
+        texture = bridge.Context.CreateTexture(TextureDesc.Texture2D(desc.Format, desc.Width, desc.Height, 1, SampleCount.Count1) with
         {
-            Type = TextureType.Texture2D,
-            Format = desc.Format,
-            Width = desc.Width,
-            Height = desc.Height,
-            Depth = 1,
-            MipLevels = 1,
-            ArrayLayers = 1,
-            SampleCount = SampleCount.Count1,
             Usages = TextureUsages.Sampled | TextureUsages.ColorAttachment | TextureUsages.TransferSrc | TextureUsages.TransferDst
         });
 

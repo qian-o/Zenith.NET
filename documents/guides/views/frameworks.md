@@ -49,97 +49,54 @@ description: '@guides.views.frameworks.description'
     </tbody>
 </table>
 
-<h2 id="shared-scene"><resource key="guides.views.frameworks.renderer.title"></resource></h2>
-<p>
-    <resource key="guides.views.frameworks.renderer.body">
-        <slot name="iZenithView"><a class="xref" href="xref:Zenith.NET.Views.IZenithView"><code>IZenithView</code></a></slot>
-        <slot name="renderRequested"><a class="xref" href="xref:Zenith.NET.Views.IZenithView.RenderRequested"><code>RenderRequested</code></a></slot>
-    </resource>
-</p>
-
-<p><code>AppRenderer.cs</code></p>
-
-```csharp
-using System.Numerics;
-using Zenith.NET;
-using Zenith.NET.Views;
-
-namespace MyApp;
-
-public class AppRenderer(GraphicsContext context) : DisposableObject
-{
-    public GraphicsContext Context { get; } = context;
-
-    public void Attach(IZenithView view)
-    {
-        view.GraphicsContext = Context;
-        view.RenderRequested += OnRenderRequested;
-    }
-
-    public void Detach(IZenithView view)
-    {
-        view.RenderRequested -= OnRenderRequested;
-        view.GraphicsContext = null;
-    }
-
-    protected override void Destroy()
-    {
-        Context.Dispose();
-    }
-
-    private static void OnRenderRequested(object? sender, RenderEventArgs args)
-    {
-        float pulse = 0.5f + (0.5f * MathF.Sin((float)args.TotalSeconds));
-        Vector4 clearColor = new(0.05f, 0.08f + (pulse * 0.12f), 0.16f + (pulse * 0.14f), 1.0f);
-
-        args.CommandBuffer.BeginRenderPass([ColorAttachment.Clear(args.Drawable, clearColor)], null);
-        args.CommandBuffer.EndRenderPass();
-    }
-}
-```
-
 <h2 id="host-setup"><resource key="guides.views.frameworks.templates.title"></resource></h2>
 <p>
     <resource key="guides.views.frameworks.templates.body">
         <slot name="zenithView"><code>ZenithView</code></slot>
-        <slot name="appRenderer"><code>AppRenderer</code></slot>
+        <slot name="renderView"><code>RenderView</code></slot>
+        <slot name="present"><code>Present</code></slot>
+        <slot name="useZenithView"><code>UseZenithView</code></slot>
     </resource>
 </p>
 
 # [Avalonia](#tab/avalonia)
 
-<p><code>MainWindow.axaml</code></p>
-
-```xml
-<Window xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:zenith="using:Zenith.NET.Views.Avalonia"
-        x:Class="MyApp.MainWindow"
-        Title="Zenith.NET - Avalonia">
-    <zenith:ZenithView x:Name="Viewport" />
-</Window>
-```
-
-<p><code>MainWindow.axaml.cs</code></p>
+<p><code>RenderView.cs</code></p>
 
 ```csharp
+using System.Numerics;
+using Avalonia;
 using Avalonia.Controls;
 using Zenith.NET;
 using Zenith.NET.DirectX12;
 using Zenith.NET.Metal;
+using Zenith.NET.Views;
+using Zenith.NET.Views.Avalonia;
 using Zenith.NET.Vulkan;
 
 namespace MyApp;
 
-public partial class MainWindow : Window
+public class RenderView : ZenithView
 {
-    private readonly AppRenderer renderer;
+    private readonly Action<TimeSpan> frameCallback;
 
-    public MainWindow()
+    private GraphicsContext? context;
+    private Texture? texture;
+
+    public RenderView()
     {
-        InitializeComponent();
+        frameCallback = OnFrame;
+    }
 
-        GraphicsContext context;
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+
+        if (context is not null)
+        {
+            return;
+        }
+
         if (OperatingSystem.IsWindows())
         {
             context = GraphicsContext.CreateDirectX12(useValidationLayer: true);
@@ -153,16 +110,61 @@ public partial class MainWindow : Window
             context = GraphicsContext.CreateVulkan(useValidationLayer: true);
         }
 
-        renderer = new(context);
-        renderer.Attach(Viewport);
+        context.InitializeViews();
+        texture = context.CreateTexture(TextureDesc.ColorAttachment(PixelFormat.R8G8B8A8UNorm, 512, 512, 1, SampleCount.Count1));
 
-        Closed += (_, _) =>
+        TopLevel.GetTopLevel(this)?.RequestAnimationFrame(frameCallback);
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+
+        if (context is not null)
         {
-            renderer.Detach(Viewport);
-            renderer.Dispose();
-        };
+            context.WaitIdle();
+            texture?.Dispose();
+            texture = null;
+
+            context.Dispose();
+            context = null;
+        }
+    }
+
+    private void OnFrame(TimeSpan elapsed)
+    {
+        if (context is null || texture is null)
+        {
+            return;
+        }
+
+        float pulse = 0.5f + (0.5f * MathF.Sin((float)elapsed.TotalSeconds * 2.0f));
+        Vector4 clearColor = new(0.05f, 0.08f + (pulse * 0.12f), 0.16f + (pulse * 0.14f), 1.0f);
+
+        CommandBuffer commandBuffer = context.GraphicsQueue.CommandBuffer();
+        commandBuffer.Transition(texture, default, TextureLayout.Undefined, TextureLayout.ColorAttachment);
+        commandBuffer.BeginRenderPass([ColorAttachment.Clear(texture, clearColor)], null);
+        commandBuffer.EndRenderPass();
+
+        Present(texture, TextureLayout.ColorAttachment, commandBuffer.Submit());
+
+        TopLevel.GetTopLevel(this)?.RequestAnimationFrame(frameCallback);
     }
 }
+```
+
+<p><code>MainWindow.axaml</code></p>
+
+```xml
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:MyApp"
+        x:Class="MyApp.MainWindow"
+        Title="Zenith.NET - Avalonia"
+        Width="960"
+        Height="600">
+    <local:RenderView />
+</Window>
 ```
 
 # [MAUI](#tab/maui)
@@ -186,91 +188,156 @@ public static class MauiProgram
 }
 ```
 
+<p><code>RenderView.cs</code></p>
+
+```csharp
+using System.Diagnostics;
+using System.Numerics;
+using Zenith.NET;
+using Zenith.NET.Views;
+using Zenith.NET.Views.Maui;
+#if ANDROID
+using Zenith.NET.Vulkan;
+#elif IOS || MACCATALYST
+using Zenith.NET.Metal;
+#else
+using Zenith.NET.DirectX12;
+#endif
+
+namespace MyApp;
+
+public class RenderView : ZenithView
+{
+    private readonly Stopwatch stopwatch = Stopwatch.StartNew();
+
+    private GraphicsContext? context;
+    private Texture? texture;
+    private IDispatcherTimer? timer;
+
+    public RenderView()
+    {
+        Loaded += OnLoaded;
+        Unloaded += OnUnloaded;
+    }
+
+    private void OnLoaded(object? sender, EventArgs e)
+    {
+        if (context is not null)
+        {
+            return;
+        }
+
+#if ANDROID
+        context = GraphicsContext.CreateVulkan(useValidationLayer: true);
+#elif IOS || MACCATALYST
+        context = GraphicsContext.CreateMetal(useValidationLayer: true);
+#else
+        context = GraphicsContext.CreateDirectX12(useValidationLayer: true);
+#endif
+
+        context.InitializeViews();
+        texture = context.CreateTexture(TextureDesc.ColorAttachment(PixelFormat.R8G8B8A8UNorm, 512, 512, 1, SampleCount.Count1));
+
+        timer = Dispatcher.CreateTimer();
+        timer.Interval = TimeSpan.FromMilliseconds(16);
+        timer.Tick += OnTick;
+        timer.Start();
+    }
+
+    private void OnUnloaded(object? sender, EventArgs e)
+    {
+        if (timer is not null)
+        {
+            timer.Stop();
+            timer.Tick -= OnTick;
+            timer = null;
+        }
+
+        if (context is not null)
+        {
+            context.WaitIdle();
+            texture?.Dispose();
+            texture = null;
+
+            context.Dispose();
+            context = null;
+        }
+    }
+
+    private void OnTick(object? sender, EventArgs e)
+    {
+        if (context is null || texture is null)
+        {
+            return;
+        }
+
+        float pulse = 0.5f + (0.5f * MathF.Sin((float)stopwatch.Elapsed.TotalSeconds * 2.0f));
+        Vector4 clearColor = new(0.05f, 0.08f + (pulse * 0.12f), 0.16f + (pulse * 0.14f), 1.0f);
+
+        CommandBuffer commandBuffer = context.GraphicsQueue.CommandBuffer();
+        commandBuffer.Transition(texture, default, TextureLayout.Undefined, TextureLayout.ColorAttachment);
+        commandBuffer.BeginRenderPass([ColorAttachment.Clear(texture, clearColor)], null);
+        commandBuffer.EndRenderPass();
+
+        Present(texture, TextureLayout.ColorAttachment, commandBuffer.Submit());
+    }
+}
+```
+
 <p><code>MainPage.xaml</code></p>
 
 ```xml
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:zenith="clr-namespace:Zenith.NET.Views.Maui;assembly=Zenith.NET.Views.Maui"
+             xmlns:local="clr-namespace:MyApp"
              x:Class="MyApp.MainPage">
-    <zenith:ZenithView x:Name="Viewport" />
+    <local:RenderView />
 </ContentPage>
-```
-
-<p><code>MainPage.xaml.cs</code></p>
-
-```csharp
-using Zenith.NET;
-#if ANDROID
-using Zenith.NET.Vulkan;
-#elif IOS || MACCATALYST
-using Zenith.NET.Metal;
-#else
-using Zenith.NET.DirectX12;
-#endif
-
-namespace MyApp;
-
-public partial class MainPage : ContentPage
-{
-    private readonly AppRenderer renderer;
-
-    public MainPage()
-    {
-        InitializeComponent();
-
-#if ANDROID
-        GraphicsContext context = GraphicsContext.CreateVulkan(useValidationLayer: true);
-#elif IOS || MACCATALYST
-        GraphicsContext context = GraphicsContext.CreateMetal(useValidationLayer: true);
-#else
-        GraphicsContext context = GraphicsContext.CreateDirectX12(useValidationLayer: true);
-#endif
-
-        renderer = new(context);
-        renderer.Attach(Viewport);
-    }
-}
 ```
 
 # [Uno Platform](#tab/uno)
 
-<p><code>MainPage.xaml</code></p>
-
-```xml
-<Page xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-      xmlns:zenith="using:Zenith.NET.Views.WinUI"
-      x:Class="MyApp.MainPage">
-    <zenith:ZenithView x:Name="Viewport" />
-</Page>
-```
-
-<p><code>MainPage.xaml.cs</code></p>
+<p><code>RenderView.cs</code></p>
 
 ```csharp
-using Microsoft.UI.Xaml.Controls;
+using System.Diagnostics;
+using System.Numerics;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Media;
 using Zenith.NET;
 using Zenith.NET.DirectX12;
 using Zenith.NET.Metal;
+using Zenith.NET.Views;
+using Zenith.NET.Views.WinUI;
 using Zenith.NET.Vulkan;
 
 namespace MyApp;
 
-public partial class MainPage : Page
+public partial class RenderView : ZenithView
 {
-    private readonly AppRenderer renderer;
+    private readonly Stopwatch stopwatch = Stopwatch.StartNew();
 
-    public MainPage()
+    private GraphicsContext? context;
+    private Texture? texture;
+
+    public RenderView()
     {
-        InitializeComponent();
+        Loaded += OnLoaded;
+        Unloaded += OnUnloaded;
+    }
 
-        GraphicsContext context;
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        if (context is not null)
+        {
+            return;
+        }
+
         if (OperatingSystem.IsWindows())
         {
             context = GraphicsContext.CreateDirectX12(useValidationLayer: true);
         }
-        else if (OperatingSystem.IsMacOS() || OperatingSystem.IsIOS())
+        else if (OperatingSystem.IsMacOS() || OperatingSystem.IsIOS() || OperatingSystem.IsMacCatalyst())
         {
             context = GraphicsContext.CreateMetal(useValidationLayer: true);
         }
@@ -279,135 +346,347 @@ public partial class MainPage : Page
             context = GraphicsContext.CreateVulkan(useValidationLayer: true);
         }
 
-        renderer = new(context);
-        renderer.Attach(Viewport);
+        context.InitializeViews();
+        texture = context.CreateTexture(TextureDesc.ColorAttachment(PixelFormat.R8G8B8A8UNorm, 512, 512, 1, SampleCount.Count1));
+
+        CompositionTarget.Rendering += OnRendering;
+    }
+
+    private void OnUnloaded(object sender, RoutedEventArgs e)
+    {
+        CompositionTarget.Rendering -= OnRendering;
+
+        if (context is not null)
+        {
+            context.WaitIdle();
+            texture?.Dispose();
+            texture = null;
+
+            context.Dispose();
+            context = null;
+        }
+    }
+
+    private void OnRendering(object? sender, object e)
+    {
+        if (context is null || texture is null)
+        {
+            return;
+        }
+
+        float pulse = 0.5f + (0.5f * MathF.Sin((float)stopwatch.Elapsed.TotalSeconds * 2.0f));
+        Vector4 clearColor = new(0.05f, 0.08f + (pulse * 0.12f), 0.16f + (pulse * 0.14f), 1.0f);
+
+        CommandBuffer commandBuffer = context.GraphicsQueue.CommandBuffer();
+        commandBuffer.Transition(texture, default, TextureLayout.Undefined, TextureLayout.ColorAttachment);
+        commandBuffer.BeginRenderPass([ColorAttachment.Clear(texture, clearColor)], null);
+        commandBuffer.EndRenderPass();
+
+        Present(texture, TextureLayout.ColorAttachment, commandBuffer.Submit());
     }
 }
 ```
 
+<p><code>MainPage.xaml</code></p>
+
+```xml
+<Page xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:local="using:MyApp"
+      x:Class="MyApp.MainPage">
+    <local:RenderView />
+</Page>
+```
+
 # [WinForms](#tab/winforms)
+
+<p><code>RenderView.cs</code></p>
+
+```csharp
+using System.Diagnostics;
+using System.Numerics;
+using Zenith.NET;
+using Zenith.NET.DirectX12;
+using Zenith.NET.Views;
+using Zenith.NET.Views.WinForms;
+using FormsTimer = System.Windows.Forms.Timer;
+
+namespace MyApp;
+
+public class RenderView : ZenithView
+{
+    private readonly Stopwatch stopwatch = Stopwatch.StartNew();
+    private readonly FormsTimer timer = new() { Interval = 16 };
+
+    private GraphicsContext? context;
+    private Texture? texture;
+
+    public RenderView()
+    {
+        timer.Tick += OnTick;
+    }
+
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
+
+        if (context is not null)
+        {
+            return;
+        }
+
+        context = GraphicsContext.CreateDirectX12(useValidationLayer: true);
+        context.InitializeViews();
+        texture = context.CreateTexture(TextureDesc.ColorAttachment(PixelFormat.R8G8B8A8UNorm, 512, 512, 1, SampleCount.Count1));
+
+        timer.Start();
+    }
+
+    protected override void OnHandleDestroyed(EventArgs e)
+    {
+        timer.Stop();
+
+        base.OnHandleDestroyed(e);
+
+        if (context is not null)
+        {
+            context.WaitIdle();
+            texture?.Dispose();
+            texture = null;
+
+            context.Dispose();
+            context = null;
+        }
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            timer.Dispose();
+        }
+
+        base.Dispose(disposing);
+    }
+
+    private void OnTick(object? sender, EventArgs e)
+    {
+        if (context is null || texture is null)
+        {
+            return;
+        }
+
+        float pulse = 0.5f + (0.5f * MathF.Sin((float)stopwatch.Elapsed.TotalSeconds * 2.0f));
+        Vector4 clearColor = new(0.05f, 0.08f + (pulse * 0.12f), 0.16f + (pulse * 0.14f), 1.0f);
+
+        CommandBuffer commandBuffer = context.GraphicsQueue.CommandBuffer();
+        commandBuffer.Transition(texture, default, TextureLayout.Undefined, TextureLayout.ColorAttachment);
+        commandBuffer.BeginRenderPass([ColorAttachment.Clear(texture, clearColor)], null);
+        commandBuffer.EndRenderPass();
+
+        Present(texture, TextureLayout.ColorAttachment, commandBuffer.Submit());
+    }
+}
+```
 
 <p><code>MainForm.cs</code></p>
 
 ```csharp
-using Zenith.NET;
-using Zenith.NET.DirectX12;
-using Zenith.NET.Views.WinForms;
-
 namespace MyApp;
 
 public class MainForm : Form
 {
-    private readonly ZenithView viewport;
-    private readonly AppRenderer renderer;
-
     public MainForm()
     {
         Text = "Zenith.NET - WinForms";
         ClientSize = new(960, 600);
 
-        viewport = new() { Dock = DockStyle.Fill };
-        Controls.Add(viewport);
-
-        renderer = new(GraphicsContext.CreateDirectX12(useValidationLayer: true));
-        renderer.Attach(viewport);
-    }
-
-    protected override void OnFormClosed(FormClosedEventArgs args)
-    {
-        renderer.Detach(viewport);
-        renderer.Dispose();
-
-        base.OnFormClosed(args);
+        Controls.Add(new RenderView { Dock = DockStyle.Fill });
     }
 }
 ```
 
 # [WinUI 3](#tab/winui)
 
+<p><code>RenderView.cs</code></p>
+
+```csharp
+using System.Diagnostics;
+using System.Numerics;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Media;
+using Zenith.NET;
+using Zenith.NET.DirectX12;
+using Zenith.NET.Views;
+using Zenith.NET.Views.WinUI;
+
+namespace MyApp;
+
+public partial class RenderView : ZenithView
+{
+    private readonly Stopwatch stopwatch = Stopwatch.StartNew();
+
+    private GraphicsContext? context;
+    private Texture? texture;
+
+    public RenderView()
+    {
+        Loaded += OnLoaded;
+        Unloaded += OnUnloaded;
+    }
+
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        if (context is not null)
+        {
+            return;
+        }
+
+        context = GraphicsContext.CreateDirectX12(useValidationLayer: true);
+        context.InitializeViews();
+        texture = context.CreateTexture(TextureDesc.ColorAttachment(PixelFormat.R8G8B8A8UNorm, 512, 512, 1, SampleCount.Count1));
+
+        CompositionTarget.Rendering += OnRendering;
+    }
+
+    private void OnUnloaded(object sender, RoutedEventArgs e)
+    {
+        CompositionTarget.Rendering -= OnRendering;
+
+        if (context is not null)
+        {
+            context.WaitIdle();
+            texture?.Dispose();
+            texture = null;
+
+            context.Dispose();
+            context = null;
+        }
+    }
+
+    private void OnRendering(object? sender, object e)
+    {
+        if (context is null || texture is null)
+        {
+            return;
+        }
+
+        float pulse = 0.5f + (0.5f * MathF.Sin((float)stopwatch.Elapsed.TotalSeconds * 2.0f));
+        Vector4 clearColor = new(0.05f, 0.08f + (pulse * 0.12f), 0.16f + (pulse * 0.14f), 1.0f);
+
+        CommandBuffer commandBuffer = context.GraphicsQueue.CommandBuffer();
+        commandBuffer.Transition(texture, default, TextureLayout.Undefined, TextureLayout.ColorAttachment);
+        commandBuffer.BeginRenderPass([ColorAttachment.Clear(texture, clearColor)], null);
+        commandBuffer.EndRenderPass();
+
+        Present(texture, TextureLayout.ColorAttachment, commandBuffer.Submit());
+    }
+}
+```
+
 <p><code>MainWindow.xaml</code></p>
 
 ```xml
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:zenith="using:Zenith.NET.Views.WinUI"
-        x:Class="MyApp.MainWindow">
-    <zenith:ZenithView x:Name="Viewport" />
+        xmlns:local="using:MyApp"
+        x:Class="MyApp.MainWindow"
+        Title="Zenith.NET - WinUI 3">
+    <local:RenderView />
 </Window>
-```
-
-<p><code>MainWindow.xaml.cs</code></p>
-
-```csharp
-using Microsoft.UI.Xaml;
-using Zenith.NET;
-using Zenith.NET.DirectX12;
-
-namespace MyApp;
-
-public partial class MainWindow : Window
-{
-    private readonly AppRenderer renderer;
-
-    public MainWindow()
-    {
-        InitializeComponent();
-
-        renderer = new(GraphicsContext.CreateDirectX12(useValidationLayer: true));
-        renderer.Attach(Viewport);
-
-        Closed += (_, _) =>
-        {
-            renderer.Detach(Viewport);
-            renderer.Dispose();
-        };
-    }
-}
 ```
 
 # [WPF](#tab/wpf)
 
+<p><code>RenderView.cs</code></p>
+
+```csharp
+using System.Diagnostics;
+using System.Numerics;
+using System.Windows;
+using System.Windows.Media;
+using Zenith.NET;
+using Zenith.NET.DirectX12;
+using Zenith.NET.Views;
+using Zenith.NET.Views.WPF;
+using PixelFormat = Zenith.NET.PixelFormat;
+
+namespace MyApp;
+
+public class RenderView : ZenithView
+{
+    private readonly Stopwatch stopwatch = Stopwatch.StartNew();
+
+    private GraphicsContext? context;
+    private Texture? texture;
+
+    public RenderView()
+    {
+        Loaded += OnLoaded;
+        Unloaded += OnUnloaded;
+    }
+
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        if (context is not null)
+        {
+            return;
+        }
+
+        context = GraphicsContext.CreateDirectX12(useValidationLayer: true);
+        context.InitializeViews();
+        texture = context.CreateTexture(TextureDesc.ColorAttachment(PixelFormat.R8G8B8A8UNorm, 512, 512, 1, SampleCount.Count1));
+
+        CompositionTarget.Rendering += OnRendering;
+    }
+
+    private void OnUnloaded(object sender, RoutedEventArgs e)
+    {
+        CompositionTarget.Rendering -= OnRendering;
+
+        if (context is not null)
+        {
+            context.WaitIdle();
+            texture?.Dispose();
+            texture = null;
+
+            context.Dispose();
+            context = null;
+        }
+    }
+
+    private void OnRendering(object? sender, EventArgs e)
+    {
+        if (context is null || texture is null)
+        {
+            return;
+        }
+
+        float pulse = 0.5f + (0.5f * MathF.Sin((float)stopwatch.Elapsed.TotalSeconds * 2.0f));
+        Vector4 clearColor = new(0.05f, 0.08f + (pulse * 0.12f), 0.16f + (pulse * 0.14f), 1.0f);
+
+        CommandBuffer commandBuffer = context.GraphicsQueue.CommandBuffer();
+        commandBuffer.Transition(texture, default, TextureLayout.Undefined, TextureLayout.ColorAttachment);
+        commandBuffer.BeginRenderPass([ColorAttachment.Clear(texture, clearColor)], null);
+        commandBuffer.EndRenderPass();
+
+        Present(texture, TextureLayout.ColorAttachment, commandBuffer.Submit());
+    }
+}
+```
+
 <p><code>MainWindow.xaml</code></p>
 
 ```xml
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:zenith="clr-namespace:Zenith.NET.Views.WPF;assembly=Zenith.NET.Views.WPF"
+        xmlns:local="clr-namespace:MyApp"
         x:Class="MyApp.MainWindow"
         Title="Zenith.NET - WPF"
         Width="960"
         Height="600">
-    <zenith:ZenithView x:Name="Viewport" />
+    <local:RenderView />
 </Window>
-```
-
-<p><code>MainWindow.xaml.cs</code></p>
-
-```csharp
-using System.Windows;
-using Zenith.NET;
-using Zenith.NET.DirectX12;
-
-namespace MyApp;
-
-public partial class MainWindow : Window
-{
-    private readonly AppRenderer renderer;
-
-    public MainWindow()
-    {
-        InitializeComponent();
-
-        renderer = new(GraphicsContext.CreateDirectX12(useValidationLayer: true));
-        renderer.Attach(Viewport);
-
-        Closed += (_, _) =>
-        {
-            renderer.Detach(Viewport);
-            renderer.Dispose();
-        };
-    }
-}
 ```
 
 ***

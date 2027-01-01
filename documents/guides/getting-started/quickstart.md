@@ -56,7 +56,8 @@ using Zenith.NET.Metal;
 using Zenith.NET.Vulkan;
 using Buffer = Zenith.NET.Buffer;
 
-const string ShaderSource = """
+const string ShaderSource =
+    """
     struct VSInput
     {
         float3 Position : POSITION0;
@@ -305,7 +306,7 @@ file readonly struct Vertex(Vector3 position, Vector4 color)
     <li>
         <resource key="guides.gettingStarted.quickstart.nextSteps.views">
             <slot name="link"><a href="~/guides/views/architecture.md"><resource key="guides.views.title"></resource></a></slot>
-            <slot name="zenithView"><a class="xref" href="xref:Zenith.NET.Views.IZenithView"><code>IZenithView</code></a></slot>
+            <slot name="zenithView"><code>ZenithView</code></slot>
         </resource>
     </li>
     <li>

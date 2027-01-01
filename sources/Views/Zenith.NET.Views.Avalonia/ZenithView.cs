@@ -1,134 +1,60 @@
-﻿using System.Globalization;
-using Avalonia;
+﻿using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Avalonia.Media;
-using Avalonia.Threading;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
+using Zenith.NET.Views.Presenters;
+using AvaloniaPixelFormat = Avalonia.Platform.PixelFormat;
 
 namespace Zenith.NET.Views.Avalonia;
 
-public class ZenithView : TemplatedControl, IZenithView
+public class ZenithView : Control, IZenithView
 {
-    public static readonly StyledProperty<GraphicsContext?> GraphicsContextProperty = AvaloniaProperty.Register<ZenithView, GraphicsContext?>(nameof(GraphicsContext));
+    private readonly BufferViewPresenter presenter = new();
 
-    private readonly FrameScheduler scheduler;
+    private WriteableBitmap? bitmap;
 
-    private Surface? surface;
-
-    public ZenithView()
+    public void Present(Texture texture, TextureLayout layout, params ReadOnlySpan<Submission> waits)
     {
-        scheduler = new(this);
-
-        Loaded += async (_, _) => await scheduler.StartAsync();
-        Unloaded += async (_, _) => await scheduler.StopAsync();
-    }
-
-    public GraphicsContext? GraphicsContext
-    {
-        get => GetValue(GraphicsContextProperty);
-        set => SetValue(GraphicsContextProperty, value);
-    }
-
-    public event EventHandler<UpdateEventArgs>? UpdateRequested;
-
-    public event EventHandler<RenderEventArgs>? RenderRequested;
-
-    public override void Render(DrawingContext context)
-    {
-        if (surface is not null)
+        if (TopLevel.GetTopLevel(this) is not TopLevel topLevel)
         {
-            context.DrawImage(surface.Bitmap, new(0, 0, Bounds.Width, Bounds.Height));
+            presenter.Present(texture, layout, 0, 0, waits);
+
+            return;
         }
 
-        if (Design.IsDesignMode)
-        {
-            LinearGradientBrush brush = new()
-            {
-                StartPoint = new(0.0, 0.0, RelativeUnit.Relative),
-                EndPoint = new(1.0, 1.0, RelativeUnit.Relative),
-                SpreadMethod = GradientSpreadMethod.Reflect,
-                GradientStops = [new(Color.FromRgb(0x51, 0x2B, 0xD4), 0.0), new(Color.FromRgb(0x8A, 0x58, 0xFF), 0.45), new(Color.FromRgb(0x00, 0xA4, 0xEF), 1.0)],
-                Transform = new TranslateTransform(scheduler.TotalSeconds * 0.06 % 1.0, scheduler.TotalSeconds * 0.06 % 1.0)
-            };
-
-            context.DrawRectangle(brush, null, new(0.0, 0.0, Bounds.Width, Bounds.Height));
-
-            Typeface typeface = new(FontFamily, FontStyle, FontWeight, FontStretch);
-            double fontSize = Math.Clamp(Bounds.Height / 15.0, 14.0, 48.0);
-            double dpi = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1.0;
-
-            FormattedText shadowText = new("ZenithView",
-                                           CultureInfo.CurrentCulture,
-                                           FlowDirection.LeftToRight,
-                                           typeface,
-                                           fontSize * dpi,
-                                           new SolidColorBrush(Color.FromArgb(0x66, 0, 0, 0)));
-
-            FormattedText mainText = new("ZenithView",
-                                         CultureInfo.CurrentCulture,
-                                         FlowDirection.LeftToRight,
-                                         typeface,
-                                         fontSize * dpi,
-                                         new SolidColorBrush(Colors.White) { Opacity = 0.98 });
-
-            double x = (Bounds.Width - mainText.Width) / 2.0;
-            double y = (Bounds.Height - mainText.Height) / 2.0;
-
-            context.DrawText(shadowText, new(x + 1.0, y + 1.0));
-            context.DrawText(mainText, new(x, y));
-        }
-    }
-
-    void IZenithView.UI(Action action)
-    {
-        Dispatcher.InvokeAsync(action);
-    }
-
-    void IZenithView.EnsureResources()
-    {
-        if (GraphicsContext is null)
+        if (!presenter.Present(texture, layout, (uint)Math.Ceiling(Bounds.Width * topLevel.RenderScaling), (uint)Math.Ceiling(Bounds.Height * topLevel.RenderScaling), waits))
         {
             return;
         }
 
-        uint width = Math.Clamp((uint)Math.Ceiling(Bounds.Width), 1, uint.MaxValue);
-        uint height = Math.Clamp((uint)Math.Ceiling(Bounds.Height), 1, uint.MaxValue);
-
-        if (surface is null || surface.Width != width || surface.Height != height)
+        if (bitmap is null || bitmap.PixelSize.Width != (int)presenter.Width || bitmap.PixelSize.Height != (int)presenter.Height)
         {
-            ((IZenithView)this).ReleaseResources();
-
-            surface = new(GraphicsContext, width, height);
-        }
-    }
-
-    void IZenithView.Tick()
-    {
-        if (GraphicsContext is null || surface is null)
-        {
-            return;
+            bitmap?.Dispose();
+            bitmap = new(new((int)presenter.Width, (int)presenter.Height), new(96.0, 96.0), AvaloniaPixelFormat.Bgra8888, AlphaFormat.Opaque);
         }
 
-        CommandBuffer commandBuffer = GraphicsContext.GraphicsQueue.CommandBuffer();
+        using ILockedFramebuffer framebuffer = bitmap.Lock();
+        presenter.CopyTo(framebuffer.Address, (uint)framebuffer.RowBytes);
 
-        commandBuffer.Transition(surface.Drawable, default, TextureLayout.Undefined, TextureLayout.ColorAttachment);
-
-        UpdateRequested?.Invoke(this, new(scheduler.UpdateSeconds, scheduler.TotalSeconds));
-        RenderRequested?.Invoke(this, new(scheduler.RenderSeconds, scheduler.TotalSeconds, commandBuffer, surface.Drawable));
-
-        commandBuffer.Transition(surface.Drawable, default, TextureLayout.ColorAttachment, TextureLayout.CopySrc);
-
-        surface.Flush(commandBuffer);
-    }
-
-    void IZenithView.Present()
-    {
         InvalidateVisual();
     }
 
-    void IZenithView.ReleaseResources()
+    public override void Render(DrawingContext context)
     {
-        surface?.Dispose();
-        surface = null;
+        if (bitmap is not null)
+        {
+            context.DrawImage(bitmap, new(Bounds.Size));
+        }
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        bitmap?.Dispose();
+        bitmap = null;
+
+        presenter.Release();
+
+        base.OnDetachedFromVisualTree(e);
     }
 }

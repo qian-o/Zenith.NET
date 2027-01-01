@@ -1,131 +1,71 @@
 ﻿#if !WINDOWS
-using System.Runtime.InteropServices.WindowsRuntime;
-using Microsoft.UI.Xaml.Media;
-using Microsoft.UI.Xaml.Media.Imaging;
+using SkiaSharp;
+using Uno.WinUI.Graphics2DSK;
+using Windows.Foundation;
+using Zenith.NET.Views.Presenters;
 
 namespace Zenith.NET.Views.WinUI;
 
 public partial class ZenithView
 {
-    private Surface? surface;
+    private readonly BufferViewPresenter presenter = new();
+    private readonly CanvasElement canvas;
 
-    void IZenithView.EnsureResources()
+    private SKImageInfo info;
+    private SKData? data;
+
+    public ZenithView()
     {
-        if (GraphicsContext is null)
+        Children.Add(canvas = new(this));
+
+        Unloaded += (_, _) =>
+        {
+            data?.Dispose();
+            data = null;
+
+            presenter.Release();
+        };
+    }
+
+    public partial void Present(Texture texture, TextureLayout layout, params ReadOnlySpan<Submission> waits)
+    {
+        if (!IsLoaded)
+        {
+            presenter.Present(texture, layout, 0, 0, waits);
+
+            return;
+        }
+
+        if (!presenter.Present(texture, layout, (uint)Math.Ceiling(ActualWidth * XamlRoot!.RasterizationScale), (uint)Math.Ceiling(ActualHeight * XamlRoot.RasterizationScale), waits))
         {
             return;
         }
 
-        uint width = Math.Clamp((uint)Math.Ceiling(ActualWidth), 1, uint.MaxValue);
-        uint height = Math.Clamp((uint)Math.Ceiling(ActualHeight), 1, uint.MaxValue);
-
-        if (surface is null || surface.Width != width || surface.Height != height)
+        if (data is null || info.Width != (int)presenter.Width || info.Height != (int)presenter.Height)
         {
-            ((IZenithView)this).ReleaseResources();
+            data?.Dispose();
 
-            Background = new ImageBrush() { ImageSource = (surface = new(GraphicsContext, width, height)).Bitmap };
-        }
-    }
-
-    void IZenithView.Tick()
-    {
-        if (GraphicsContext is null || surface is null)
-        {
-            return;
+            info = new((int)presenter.Width, (int)presenter.Height, SKColorType.Bgra8888, SKAlphaType.Opaque);
+            data = SKData.Create(info.BytesSize);
         }
 
-        CommandBuffer commandBuffer = GraphicsContext.GraphicsQueue.CommandBuffer();
+        presenter.CopyTo(data.Data, (uint)info.RowBytes);
 
-        commandBuffer.Transition(surface.Drawable, default, TextureLayout.Undefined, TextureLayout.ColorAttachment);
-
-        UpdateRequested?.Invoke(this, new(scheduler.UpdateSeconds, scheduler.TotalSeconds));
-        RenderRequested?.Invoke(this, new(scheduler.RenderSeconds, scheduler.TotalSeconds, commandBuffer, surface.Drawable));
-
-        commandBuffer.Transition(surface.Drawable, default, TextureLayout.ColorAttachment, TextureLayout.CopySrc);
-
-        surface.Flush(commandBuffer);
+        canvas.Invalidate();
     }
 
-    void IZenithView.Present()
+    private class CanvasElement(ZenithView view) : SKCanvasElement
     {
-        surface?.Present();
-    }
-
-    void IZenithView.ReleaseResources()
-    {
-        surface?.Dispose();
-        surface = null;
-    }
-}
-
-internal unsafe class Surface(GraphicsContext context, uint width, uint height) : DisposableObject
-{
-    private readonly byte[] pixels = new byte[width * height * 4];
-
-    public Texture Drawable { get; } = context.CreateTexture(new()
-    {
-        Type = TextureType.Texture2D,
-        Format = ZenithViewHelper.DrawableFormat,
-        Width = width,
-        Height = height,
-        Depth = 1,
-        MipLevels = 1,
-        ArrayLayers = 1,
-        SampleCount = SampleCount.Count1,
-        Usages = TextureUsages.ColorAttachment | TextureUsages.TransferSrc | TextureUsages.TransferDst
-    });
-
-    public WriteableBitmap Bitmap { get; } = new((int)width, (int)height);
-
-    public uint Width { get; } = width;
-
-    public uint Height { get; } = height;
-
-    public void Flush(CommandBuffer commandBuffer)
-    {
-        fixed (byte* pPixels = pixels)
+        protected override void RenderOverride(SKCanvas canvas, Size area)
         {
-            Extent3D extent = new()
+            if (view.data is not null)
             {
-                Width = Width,
-                Height = Height,
-                Depth = 1
-            };
+                using SKImage image = SKImage.FromPixels(view.info, view.data, view.info.RowBytes);
 
-            TextureData data = new()
-            {
-                Pointer = (nint)pPixels,
-                SizeInBytes = (uint)pixels.Length,
-                RowStrideInBytes = Width * 4,
-                SliceStrideInBytes = (uint)pixels.Length
-            };
-
-            commandBuffer.Download(Drawable, default, default, extent, data);
-
-            commandBuffer.Submit().Wait();
-        }
-
-        if (ZenithViewHelper.DrawableFormat is PixelFormat.R8G8B8A8UNorm)
-        {
-            for (int i = 0; i < pixels.Length; i += 4)
-            {
-                (pixels[i], pixels[i + 2]) = (pixels[i + 2], pixels[i]);
+                canvas.Scale((float)(area.Width / view.info.Width), (float)(area.Height / view.info.Height));
+                canvas.DrawImage(image, 0.0f, 0.0f, SKSamplingOptions.Default);
             }
         }
-
-        using Stream stream = Bitmap.PixelBuffer.AsStream();
-        stream.Write(pixels);
-    }
-
-    public void Present()
-    {
-        Bitmap.Invalidate();
-    }
-
-    protected override void Destroy()
-    {
-        Bitmap.Dispose();
-        Drawable.Dispose();
     }
 }
 #endif

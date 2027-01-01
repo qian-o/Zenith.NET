@@ -17,13 +17,13 @@ internal partial class SkyPass
                 Y = 8,
                 Z = 1
             }),
-            GraphicsApi.Metal => LoadShader(18644, 27316, "BakeSkyMip0CS", new()
+            GraphicsApi.Metal => LoadShader(18591, 27316, "BakeSkyMip0CS", new()
             {
                 X = 8,
                 Y = 8,
                 Z = 1
             }),
-            GraphicsApi.Vulkan => LoadShader(36899, 73124, "BakeSkyMip0CS", new()
+            GraphicsApi.Vulkan => LoadShader(36837, 73124, "BakeSkyMip0CS", new()
             {
                 X = 8,
                 Y = 8,
@@ -37,19 +37,19 @@ internal partial class SkyPass
     {
         return graphicsApi switch
         {
-            GraphicsApi.DirectX12 => LoadShader(53312, 5412, "PrefilterSkyMipCS", new()
+            GraphicsApi.DirectX12 => LoadShader(53250, 5412, "PrefilterSkyMipCS", new()
             {
                 X = 8,
                 Y = 8,
                 Z = 1
             }),
-            GraphicsApi.Metal => LoadShader(56762, 8568, "PrefilterSkyMipCS", new()
+            GraphicsApi.Metal => LoadShader(56710, 8568, "PrefilterSkyMipCS", new()
             {
                 X = 8,
                 Y = 8,
                 Z = 1
             }),
-            GraphicsApi.Vulkan => LoadShader(62099, 4860, "PrefilterSkyMipCS", new()
+            GraphicsApi.Vulkan => LoadShader(62028, 4860, "PrefilterSkyMipCS", new()
             {
                 X = 8,
                 Y = 8,

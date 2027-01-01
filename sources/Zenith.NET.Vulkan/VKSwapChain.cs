@@ -18,8 +18,75 @@ internal unsafe class VKSwapChain : SwapChain
     {
         fence = new(context);
 
+        switch (desc.Surface.Type)
+        {
+            case SurfaceType.Win32:
+                {
+                    Win32SurfaceCreateInfoKHR surfaceCreateInfo = new()
+                    {
+                        SType = StructureType.Win32SurfaceCreateInfoKhr,
+                        Hinstance = Process.GetCurrentProcess().Handle,
+                        Hwnd = desc.Surface.Handles[0]
+                    };
+
+                    context.Win32Surface?.CreateWin32Surface(context.Instance, &surfaceCreateInfo, default, out Surface).Success();
+                }
+                break;
+
+            case SurfaceType.Wayland:
+                {
+                    WaylandSurfaceCreateInfoKHR surfaceCreateInfo = new()
+                    {
+                        SType = StructureType.WaylandSurfaceCreateInfoKhr,
+                        Display = (nint*)desc.Surface.Handles[0],
+                        Surface = (nint*)desc.Surface.Handles[1]
+                    };
+
+                    context.WaylandSurface?.CreateWaylandSurface(context.Instance, &surfaceCreateInfo, default, out Surface).Success();
+                }
+                break;
+
+            case SurfaceType.Xlib:
+                {
+                    XlibSurfaceCreateInfoKHR surfaceCreateInfo = new()
+                    {
+                        SType = StructureType.XlibSurfaceCreateInfoKhr,
+                        Dpy = (nint*)desc.Surface.Handles[0],
+                        Window = desc.Surface.Handles[1]
+                    };
+
+                    context.XlibSurface?.CreateXlibSurface(context.Instance, &surfaceCreateInfo, default, out Surface).Success();
+                }
+                break;
+
+            case SurfaceType.Android:
+                {
+                    AndroidSurfaceCreateInfoKHR surfaceCreateInfo = new()
+                    {
+                        SType = StructureType.AndroidSurfaceCreateInfoKhr,
+                        Window = (nint*)desc.Surface.Handles[0]
+                    };
+
+                    context.AndroidSurface?.CreateAndroidSurface(context.Instance, &surfaceCreateInfo, default, out Surface).Success();
+                }
+                break;
+
+            case SurfaceType.Apple:
+                {
+                    MetalSurfaceCreateInfoEXT surfaceCreateInfo = new()
+                    {
+                        SType = StructureType.MetalSurfaceCreateInfoExt,
+                        PLayer = (nint*)desc.Surface.Handles[0]
+                    };
+
+                    context.MetalSurface?.CreateMetalSurface(context.Instance, &surfaceCreateInfo, default, out Surface).Success();
+                }
+                break;
+        }
+
         CreateSwapChain();
         CreateTextures();
+
         AcquireNextImage();
     }
 
@@ -64,17 +131,6 @@ internal unsafe class VKSwapChain : SwapChain
         AcquireNextImage();
     }
 
-    protected override void RefreshImpl()
-    {
-        DestroyTextures();
-        DestroySwapChain();
-
-        CreateSwapChain();
-        CreateTextures();
-
-        AcquireNextImage();
-    }
-
     protected override void SetResourceName(string name)
     {
     }
@@ -84,78 +140,14 @@ internal unsafe class VKSwapChain : SwapChain
         DestroyTextures();
         DestroySwapChain();
 
+        Context.Surface?.DestroySurface(Context.Instance, Surface, default);
+
         fence.Dispose();
     }
 
     private void CreateSwapChain()
     {
         using ZenithMarshal.Scope scope = new();
-
-        switch (Desc.Surface.Type)
-        {
-            case SurfaceType.Win32:
-                {
-                    Win32SurfaceCreateInfoKHR surfaceCreateInfo = new()
-                    {
-                        SType = StructureType.Win32SurfaceCreateInfoKhr,
-                        Hinstance = Process.GetCurrentProcess().Handle,
-                        Hwnd = Desc.Surface.Handles[0]
-                    };
-
-                    Context.Win32Surface?.CreateWin32Surface(Context.Instance, &surfaceCreateInfo, default, out Surface).Success();
-                }
-                break;
-
-            case SurfaceType.Wayland:
-                {
-                    WaylandSurfaceCreateInfoKHR surfaceCreateInfo = new()
-                    {
-                        SType = StructureType.WaylandSurfaceCreateInfoKhr,
-                        Display = (nint*)Desc.Surface.Handles[0],
-                        Surface = (nint*)Desc.Surface.Handles[1]
-                    };
-
-                    Context.WaylandSurface?.CreateWaylandSurface(Context.Instance, &surfaceCreateInfo, default, out Surface).Success();
-                }
-                break;
-
-            case SurfaceType.Xlib:
-                {
-                    XlibSurfaceCreateInfoKHR surfaceCreateInfo = new()
-                    {
-                        SType = StructureType.XlibSurfaceCreateInfoKhr,
-                        Dpy = (nint*)Desc.Surface.Handles[0],
-                        Window = Desc.Surface.Handles[1]
-                    };
-
-                    Context.XlibSurface?.CreateXlibSurface(Context.Instance, &surfaceCreateInfo, default, out Surface).Success();
-                }
-                break;
-
-            case SurfaceType.Android:
-                {
-                    AndroidSurfaceCreateInfoKHR surfaceCreateInfo = new()
-                    {
-                        SType = StructureType.AndroidSurfaceCreateInfoKhr,
-                        Window = (nint*)Desc.Surface.Handles[0]
-                    };
-
-                    Context.AndroidSurface?.CreateAndroidSurface(Context.Instance, &surfaceCreateInfo, default, out Surface).Success();
-                }
-                break;
-
-            case SurfaceType.Apple:
-                {
-                    MetalSurfaceCreateInfoEXT surfaceCreateInfo = new()
-                    {
-                        SType = StructureType.MetalSurfaceCreateInfoExt,
-                        PLayer = (nint*)Desc.Surface.Handles[0]
-                    };
-
-                    Context.MetalSurface?.CreateMetalSurface(Context.Instance, &surfaceCreateInfo, default, out Surface).Success();
-                }
-                break;
-        }
 
         SurfaceCapabilitiesKHR capabilities = default;
         Context.Surface?.GetPhysicalDeviceSurfaceCapabilities(Context.PhysicalDevice, Surface, &capabilities).Success();
@@ -230,8 +222,8 @@ internal unsafe class VKSwapChain : SwapChain
             ImageColorSpace = surfaceFormat.ColorSpace,
             ImageExtent = new()
             {
-                Width = uint.Clamp(Desc.Surface.Width, capabilities.MinImageExtent.Width, capabilities.MaxImageExtent.Width),
-                Height = uint.Clamp(Desc.Surface.Height, capabilities.MinImageExtent.Height, capabilities.MaxImageExtent.Height)
+                Width = Desc.Surface.Width,
+                Height = Desc.Surface.Height
             },
             ImageArrayLayers = 1,
             ImageUsage = ImageUsageFlags.TransferDstBit | ImageUsageFlags.ColorAttachmentBit,
@@ -250,7 +242,6 @@ internal unsafe class VKSwapChain : SwapChain
     private void DestroySwapChain()
     {
         Context.Swapchain?.DestroySwapchain(Context.Device, Swapchain, default);
-        Context.Surface?.DestroySurface(Context.Instance, Surface, default);
 
         index = 0;
     }
