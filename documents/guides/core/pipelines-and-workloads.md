@@ -75,41 +75,6 @@ commandBuffer.SetConstantBuffer(constantBuffer, 0);
 commandBuffer.Dispatch(groupCountX, groupCountY, 1);
 ```
 
-<h2 id="indirect-workloads"><resource key="guides.core.pipelines.indirect.title"></resource></h2>
-<p>
-    <resource key="guides.core.pipelines.indirect.body">
-        <slot name="indirectUsage"><a class="xref" href="xref:Zenith.NET.BufferUsages.Indirect"><code>BufferUsages.Indirect</code></a></slot>
-        <slot name="drawIndirect"><a class="xref" href="xref:Zenith.NET.CommandBuffer.DrawIndirect(Zenith.NET.Buffer,System.UInt32,System.UInt32)"><code>DrawIndirect</code></a></slot>
-        <slot name="drawIndexedIndirect"><a class="xref" href="xref:Zenith.NET.CommandBuffer.DrawIndexedIndirect(Zenith.NET.Buffer,System.UInt32,System.UInt32)"><code>DrawIndexedIndirect</code></a></slot>
-        <slot name="dispatchIndirect"><a class="xref" href="xref:Zenith.NET.CommandBuffer.DispatchIndirect(Zenith.NET.Buffer,System.UInt32)"><code>DispatchIndirect</code></a></slot>
-        <slot name="dispatchMeshIndirect"><a class="xref" href="xref:Zenith.NET.CommandBuffer.DispatchMeshIndirect(Zenith.NET.Buffer,System.UInt32,System.UInt32)"><code>DispatchMeshIndirect</code></a></slot>
-    </resource>
-</p>
-
-```csharp
-Buffer indirectBuffer = context.CreateBuffer(BufferDesc.Indirect((uint)sizeof(IndirectDrawIndexedArgs)));
-
-IndirectDrawIndexedArgs args = new()
-{
-    IndexCount = indexCount,
-    InstanceCount = instanceCount
-};
-
-indirectBuffer.Upload(0, new()
-{
-    Pointer = (nint)(&args),
-    SizeInBytes = (uint)sizeof(IndirectDrawIndexedArgs)
-});
-
-commandBuffer.BeginRenderPass([ColorAttachment.Clear(colorTarget, clearColor)], DepthStencilAttachment.Clear(depthTarget, 1.0f, 0));
-commandBuffer.SetPipeline(graphicsPipeline);
-commandBuffer.SetVertexBuffer(vertexBuffer, 0, 0);
-commandBuffer.SetIndexBuffer(indexBuffer, 0, IndexFormat.UInt32);
-commandBuffer.SetConstantBuffer(constantBuffer, 0);
-commandBuffer.DrawIndexedIndirect(indirectBuffer, 0, 1);
-commandBuffer.EndRenderPass();
-```
-
 <h2 id="ray-tracing"><resource key="guides.core.pipelines.rayTracing.title"></resource></h2>
 <p>
     <resource key="guides.core.pipelines.rayTracing.body">
@@ -250,10 +215,49 @@ MeshShadingPipeline meshPipeline = context.CreateMeshShadingPipeline(new()
     }
 });
 
+commandBuffer.Transition(colorTarget, default, TextureLayout.Undefined, TextureLayout.ColorAttachment);
+commandBuffer.Transition(depthTarget, default, TextureLayout.Undefined, TextureLayout.DepthStencilAttachment);
 commandBuffer.BeginRenderPass([ColorAttachment.Clear(colorTarget, clearColor)], DepthStencilAttachment.Clear(depthTarget, 1.0f, 0));
 commandBuffer.SetPipeline(meshPipeline);
 commandBuffer.SetConstantBuffer(constantBuffer, 0);
 commandBuffer.DispatchMesh(taskGroupCount, 1, 1);
+commandBuffer.EndRenderPass();
+```
+
+<h2 id="indirect-workloads"><resource key="guides.core.pipelines.indirect.title"></resource></h2>
+<p>
+    <resource key="guides.core.pipelines.indirect.body">
+        <slot name="indirectUsage"><a class="xref" href="xref:Zenith.NET.BufferUsages.Indirect"><code>BufferUsages.Indirect</code></a></slot>
+        <slot name="drawIndirect"><a class="xref" href="xref:Zenith.NET.CommandBuffer.DrawIndirect(Zenith.NET.Buffer,System.UInt32,System.UInt32)"><code>DrawIndirect</code></a></slot>
+        <slot name="drawIndexedIndirect"><a class="xref" href="xref:Zenith.NET.CommandBuffer.DrawIndexedIndirect(Zenith.NET.Buffer,System.UInt32,System.UInt32)"><code>DrawIndexedIndirect</code></a></slot>
+        <slot name="dispatchIndirect"><a class="xref" href="xref:Zenith.NET.CommandBuffer.DispatchIndirect(Zenith.NET.Buffer,System.UInt32)"><code>DispatchIndirect</code></a></slot>
+        <slot name="dispatchMeshIndirect"><a class="xref" href="xref:Zenith.NET.CommandBuffer.DispatchMeshIndirect(Zenith.NET.Buffer,System.UInt32,System.UInt32)"><code>DispatchMeshIndirect</code></a></slot>
+    </resource>
+</p>
+
+```csharp
+Buffer indirectBuffer = context.CreateBuffer(BufferDesc.Indirect((uint)sizeof(IndirectDrawIndexedArgs)));
+
+IndirectDrawIndexedArgs args = new()
+{
+    IndexCount = indexCount,
+    InstanceCount = instanceCount
+};
+
+indirectBuffer.Upload(0, new()
+{
+    Pointer = (nint)(&args),
+    SizeInBytes = (uint)sizeof(IndirectDrawIndexedArgs)
+});
+
+commandBuffer.Transition(colorTarget, default, TextureLayout.Undefined, TextureLayout.ColorAttachment);
+commandBuffer.Transition(depthTarget, default, TextureLayout.Undefined, TextureLayout.DepthStencilAttachment);
+commandBuffer.BeginRenderPass([ColorAttachment.Clear(colorTarget, clearColor)], DepthStencilAttachment.Clear(depthTarget, 1.0f, 0));
+commandBuffer.SetPipeline(graphicsPipeline);
+commandBuffer.SetVertexBuffer(vertexBuffer, 0, 0);
+commandBuffer.SetIndexBuffer(indexBuffer, 0, IndexFormat.UInt32);
+commandBuffer.SetConstantBuffer(constantBuffer, 0);
+commandBuffer.DrawIndexedIndirect(indirectBuffer, 0, 1);
 commandBuffer.EndRenderPass();
 ```
 

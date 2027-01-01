@@ -113,6 +113,8 @@ commandBuffer.Submit().Wait();
 <p>
     <resource key="guides.core.resources.textures.transfers">
         <slot name="textureUpload"><a class="xref" href="xref:Zenith.NET.Texture.Upload(Zenith.NET.TextureSubresource,Zenith.NET.TextureLayout,Zenith.NET.TextureLayout,Zenith.NET.Offset3D,Zenith.NET.Extent3D,Zenith.NET.TextureData)"><code>Texture.Upload</code></a></slot>
+        <slot name="transferDst"><a class="xref" href="xref:Zenith.NET.TextureUsages.TransferDst"><code>TextureUsages.TransferDst</code></a></slot>
+        <slot name="copyDst"><a class="xref" href="xref:Zenith.NET.TextureLayout.CopyDst"><code>TextureLayout.CopyDst</code></a></slot>
         <slot name="commandUpload"><a class="xref" href="xref:Zenith.NET.CommandBuffer.Upload(Zenith.NET.Texture,Zenith.NET.TextureSubresource,Zenith.NET.Offset3D,Zenith.NET.Extent3D,Zenith.NET.TextureData)"><code>CommandBuffer.Upload</code></a></slot>
         <slot name="imageSharp"><a href="~/guides/extensions/imagesharp.md"><code>Zenith.NET.Extensions.ImageSharp</code></a></slot>
     </resource>
@@ -141,7 +143,7 @@ Texture depthTarget = context.CreateTexture(TextureDesc.DepthStencilAttachment(P
 Texture computeOutput = context.CreateTexture(new()
 {
     Type = TextureType.Texture2D,
-    Format = PixelFormat.B8G8R8A8UNorm,
+    Format = PixelFormat.R8G8B8A8UNorm,
     Width = width,
     Height = height,
     Depth = 1,

@@ -102,7 +102,7 @@ swapChain.Present();
 | [Zenith.NET.Extensions.ImGui](https://www.nuget.org/packages/Zenith.NET.Extensions.ImGui) | Dear ImGui rendering and input integration |
 | [Zenith.NET.Extensions.Skia](https://www.nuget.org/packages/Zenith.NET.Extensions.Skia) | SkiaSharp 2D vector drawing on GPU textures |
 | [Zenith.NET.Extensions.Upscaling](https://www.nuget.org/packages/Zenith.NET.Extensions.Upscaling) | Super resolution, ray reconstruction, and frame generation via DLSS, FSR, and MetalFX |
-| [Zenith.NET.Views](https://www.nuget.org/packages/Zenith.NET.Views) | Shared view interface and frame scheduler for UI rendering controls |
+| [Zenith.NET.Views](https://www.nuget.org/packages/Zenith.NET.Views) | Shared context initialization and texture presentation for UI rendering controls |
 | [Zenith.NET.Views.Avalonia](https://www.nuget.org/packages/Zenith.NET.Views.Avalonia) | Rendering control for Avalonia |
 | [Zenith.NET.Views.Maui](https://www.nuget.org/packages/Zenith.NET.Views.Maui) | Rendering control for MAUI |
 | [Zenith.NET.Views.WinForms](https://www.nuget.org/packages/Zenith.NET.Views.WinForms) | Rendering control for WinForms |

@@ -40,7 +40,7 @@ canvasTexture.Render(static canvas =>
 
     using SKPaint paint = new()
     {
-        Color = new SKColor(56, 189, 248),
+        Color = new(56, 189, 248),
         IsAntialias = true
     };
 

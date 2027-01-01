@@ -101,12 +101,7 @@ flowchart TD
     <tbody>
         <tr>
             <td><a href="~/guides/views/architecture.md"><code>Zenith.NET.Views</code></a></td>
-            <td>
-                <resource key="guides.gettingStarted.overview.packages.views.base">
-                    <slot name="iZenithView"><a class="xref" href="xref:Zenith.NET.Views.IZenithView"><code>IZenithView</code></a></slot>
-                    <slot name="frameScheduler"><a class="xref" href="xref:Zenith.NET.Views.FrameScheduler"><code>FrameScheduler</code></a></slot>
-                </resource>
-            </td>
+            <td><resource key="guides.gettingStarted.overview.packages.views.base"></resource></td>
         </tr>
         <tr>
             <td><a href="~/guides/views/frameworks.md"><code>Zenith.NET.Views.Avalonia</code></a></td>
