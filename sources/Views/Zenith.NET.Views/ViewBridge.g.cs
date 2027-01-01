@@ -47,9 +47,9 @@ internal partial class ViewBridge
     {
         return graphicsApi switch
         {
-            GraphicsApi.DirectX12 => LoadShader(12164, 4280, "BlitTextureFS", default),
-            GraphicsApi.Metal => LoadShader(14587, 5628, "BlitTextureFS", default),
-            GraphicsApi.Vulkan => LoadShader(18226, 1584, "BlitTextureFS", default),
+            GraphicsApi.DirectX12 => LoadShader(12173, 4280, "BlitTextureFS", default),
+            GraphicsApi.Metal => LoadShader(14596, 5628, "BlitTextureFS", default),
+            GraphicsApi.Vulkan => LoadShader(18235, 1584, "BlitTextureFS", default),
             _ => default
         };
     }
