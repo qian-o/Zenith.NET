@@ -46,7 +46,9 @@ context.InitializeViews();
 Texture renderTexture = context.CreateTexture(TextureDesc.ColorAttachment(PixelFormat.R8G8B8A8UNorm, width, height, 1, SampleCount.Count1));
 
 CommandBuffer commandBuffer = context.GraphicsQueue.CommandBuffer();
+
 commandBuffer.Transition(renderTexture, default, TextureLayout.Undefined, TextureLayout.ColorAttachment);
+
 commandBuffer.BeginRenderPass([ColorAttachment.Clear(renderTexture, new(0.05f, 0.12f, 0.22f, 1.0f))], null);
 commandBuffer.EndRenderPass();
 
