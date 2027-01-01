@@ -52,9 +52,9 @@ description: '@guides.views.frameworks.description'
 <h2 id="host-setup"><resource key="guides.views.frameworks.templates.title"></resource></h2>
 <p>
     <resource key="guides.views.frameworks.templates.body">
-        <slot name="zenithView"><code>ZenithView</code></slot>
+        <slot name="zenithView"><a class="xref" href="xref:Zenith.NET.Views.IZenithView"><code>ZenithView</code></a></slot>
         <slot name="renderView"><code>RenderView</code></slot>
-        <slot name="present"><code>Present</code></slot>
+        <slot name="present"><a class="xref" href="xref:Zenith.NET.Views.IZenithView.Present(Zenith.NET.Texture,Zenith.NET.TextureLayout,System.ReadOnlySpan{Zenith.NET.Submission})"><code>Present</code></a></slot>
         <slot name="useZenithView"><code>UseZenithView</code></slot>
     </resource>
 </p>
