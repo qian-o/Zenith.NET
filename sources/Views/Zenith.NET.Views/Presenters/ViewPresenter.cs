@@ -29,14 +29,14 @@ public closed class ViewPresenter
             bridge = Extensions.GetBridge(texture.Context);
             bridge.Register(this);
 
-            CreateImpl(texture.Context, width, height);
+            Create(texture.Context, width, height);
 
             Width = width;
             Height = height;
         }
         else if (Width != width || Height != height)
         {
-            ResizeImpl(texture.Context, width, height);
+            Resize(texture.Context, width, height);
 
             Width = width;
             Height = height;
@@ -63,9 +63,9 @@ public closed class ViewPresenter
         bridge = null;
     }
 
-    protected abstract void CreateImpl(GraphicsContext context, uint width, uint height);
+    protected abstract void Create(GraphicsContext context, uint width, uint height);
 
-    protected abstract void ResizeImpl(GraphicsContext context, uint width, uint height);
+    protected abstract void Resize(GraphicsContext context, uint width, uint height);
 
     protected abstract void PresentImpl(Texture texture, TextureLayout layout, ReadOnlySpan<Submission> waits);
 

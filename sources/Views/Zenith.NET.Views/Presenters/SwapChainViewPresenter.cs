@@ -4,7 +4,7 @@ public class SwapChainViewPresenter(Func<uint, uint, Surface> createSurface) : V
 {
     private SwapChain swapChain = null!;
 
-    protected override void CreateImpl(GraphicsContext context, uint width, uint height)
+    protected override void Create(GraphicsContext context, uint width, uint height)
     {
         swapChain = context.CreateSwapChain(new()
         {
@@ -14,7 +14,7 @@ public class SwapChainViewPresenter(Func<uint, uint, Surface> createSurface) : V
         });
     }
 
-    protected override void ResizeImpl(GraphicsContext context, uint width, uint height)
+    protected override void Resize(GraphicsContext context, uint width, uint height)
     {
         swapChain.Resize(width, height);
     }

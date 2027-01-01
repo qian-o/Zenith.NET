@@ -13,12 +13,12 @@ public class D3D9SurfaceViewPresenter : ViewPresenter
 
     public nint Surface => d3d9RenderSurface;
 
-    protected override void CreateImpl(GraphicsContext context, uint width, uint height)
+    protected override void Create(GraphicsContext context, uint width, uint height)
     {
         CreateResources(context, width, height);
     }
 
-    protected override void ResizeImpl(GraphicsContext context, uint width, uint height)
+    protected override void Resize(GraphicsContext context, uint width, uint height)
     {
         DestroyResources();
         CreateResources(context, width, height);

@@ -17,14 +17,14 @@ public class D3D11SwapChainViewPresenter(nint panel) : ViewPresenter
         this.scaleY = scaleY;
     }
 
-    protected override void CreateImpl(GraphicsContext context, uint width, uint height)
+    protected override void Create(GraphicsContext context, uint width, uint height)
     {
         swapChain = D3DInterop.CreateSwapChain(width, height);
         D3DInterop.SetPanelSwapChain(panel, swapChain);
         D3DInterop.CreateSharedTexture(context, width, height, out sharedTexture, out drawable);
     }
 
-    protected override void ResizeImpl(GraphicsContext context, uint width, uint height)
+    protected override void Resize(GraphicsContext context, uint width, uint height)
     {
         D3DInterop.DestroySharedTexture(ref sharedTexture, ref drawable);
         D3DInterop.ResizeSwapChain(swapChain, width, height);

@@ -12,12 +12,12 @@ public class BufferViewPresenter : ViewPresenter
         cpuBuffer.Unmap();
     }
 
-    protected override void CreateImpl(GraphicsContext context, uint width, uint height)
+    protected override void Create(GraphicsContext context, uint width, uint height)
     {
         CreateBuffers(context, ViewHelper.SizeInBytes(width, height));
     }
 
-    protected override void ResizeImpl(GraphicsContext context, uint width, uint height)
+    protected override void Resize(GraphicsContext context, uint width, uint height)
     {
         uint sizeInBytes = ViewHelper.SizeInBytes(width, height);
         if (gpuBuffer.Desc.SizeInBytes >= sizeInBytes)
